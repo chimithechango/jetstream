@@ -52,6 +52,7 @@ It works at a subfolder (`/repo/`) or at a root domain (`<you>.github.io`) with 
   Alt+R reload, Alt+H start page, Alt+D shortcut. Double-click a tab to duplicate it.
 * **Language:** pick one in Settings. Searches use that language and region, and every site receives it as `Accept-Language`, so results don't follow the Wisp server's location.
 * Deep link: `https://<you>.github.io/jetstream/#https://example.com`
+* **GitHub Pages sites** work with any capitalisation: `you.github.io/my-game` opens `you.github.io/My-Game`. If GitHub says the page doesn't exist, Jetstream looks up that account's repositories and retries with the right spelling. Pages on the same site as Jetstream load directly, without the proxy.
 * The **eye** button in the toolbar opens the proxy in a tab whose address bar shows `about:blank` and which isn't saved in history.
 
 ## Speed tips

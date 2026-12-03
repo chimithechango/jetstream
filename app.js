@@ -585,6 +585,7 @@ function newTab(input, { background = false } = {}) {
 		hookFrameKeys(iframe);
 		hookFrameLinks(tab);
 		syncTab(tab);
+		checkPagesCase(tab);
 	});
 	tabs.push(tab);
 	if (!background || !activeTab) selectTab(tab);
@@ -675,6 +676,77 @@ function ownSitePage(url) {
 	if (u.origin !== location.origin) return null;
 	if (u.pathname.startsWith(BASE) || u.pathname + "/" === BASE) return "jetstream";
 	return "other";
+}
+
+// ---------- GitHub Pages: ignore capitalisation ----------
+// GitHub Pages project addresses are case-sensitive (user.github.io/Wasteland-RPG works,
+// /wasteland-rpg is "not found"). When a *.github.io page comes back as GitHub's "not found"
+// page, look up that account's repositories and retry with the right capitalisation.
+
+const pagesRepoCache = new Map(); // "user" -> Promise<string[]> of repo names with Pages
+function pagesRepos(user) {
+	if (!pagesRepoCache.has(user)) {
+		pagesRepoCache.set(user, (async () => {
+			const names = [];
+			for (let page = 1; page <= 10; page++) {
+				const res = await fetch(`https://api.github.com/users/${encodeURIComponent(user)}/repos?per_page=100&page=${page}`, {
+					headers: { Accept: "application/vnd.github+json" },
+				});
+				if (!res.ok) break;
+				const list = await res.json();
+				for (const r of list) if (r.has_pages) names.push(r.name);
+				if (list.length < 100) break;
+			}
+			// Folders at the top of the account's own site (user.github.io repository) count too.
+			try {
+				const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(user)}/${encodeURIComponent(user)}.github.io/contents/`, {
+					headers: { Accept: "application/vnd.github+json" },
+				});
+				if (res.ok) for (const f of await res.json()) if (f.type === "dir" || /\.html?$/i.test(f.name)) names.push(f.name);
+			} catch {}
+			return names;
+		})().catch(() => []));
+	}
+	return pagesRepoCache.get(user);
+}
+
+// The same address with the repository name spelled the way GitHub has it, or null.
+async function fixPagesCase(url) {
+	let u;
+	try {
+		u = new URL(url);
+	} catch {
+		return null;
+	}
+	const m = u.hostname.toLowerCase().match(/^([a-z0-9-]+)\.github\.io$/);
+	if (!m) return null;
+	const parts = u.pathname.split("/");
+	const first = parts[1];
+	if (!first) return null;
+	const repos = await pagesRepos(m[1]);
+	const want = decodeURIComponent(first).toLowerCase();
+	const hit = repos.find((name) => name.toLowerCase() === want);
+	if (!hit || hit === decodeURIComponent(first)) return null;
+	parts[1] = encodeURIComponent(hit);
+	u.pathname = parts.join("/");
+	return u.href;
+}
+
+const isPagesNotFound = (doc) => /^(Site|Page) not found · GitHub Pages$/.test(doc?.title || "");
+
+// Called when a tab finishes loading.
+async function checkPagesCase(tab) {
+	let doc;
+	try {
+		doc = tab.iframe.contentDocument;
+	} catch {
+		return;
+	}
+	if (!tab.url || tab.internal || !isPagesNotFound(doc)) return;
+	const fixed = await fixPagesCase(tab.url);
+	if (!fixed || tab.caseFixed === fixed) return;
+	tab.caseFixed = fixed;
+	navigate(tab, fixed);
 }
 
 // Open a built-in page, reusing its tab if one is already open.
