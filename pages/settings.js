@@ -30,10 +30,23 @@ function writeControl(el, v) {
 	else el.value = v ?? "";
 }
 
+// Sliders: fill the track up to the thumb.
+function paintRange(el) {
+	const min = +el.min || 0, max = +el.max || 100;
+	el.style.setProperty("--p", ((el.value - min) / (max - min)) * 100 + "%");
+}
+document.addEventListener("input", (e) => {
+	if (e.target.type !== "range") return;
+	paintRange(e.target);
+	const pill = document.querySelector(`[data-value-for="${e.target.dataset.key}"]`);
+	if (pill) pill.textContent = e.target.value;
+});
+
 function fill() {
 	const s = J.settings;
 	for (const el of controls) if (document.activeElement !== el) writeControl(el, s[el.dataset.key]);
 	for (const v of document.querySelectorAll("[data-value-for]")) v.textContent = s[v.dataset.valueFor];
+	for (const r of document.querySelectorAll('input[type="range"]')) paintRange(r);
 	document.documentElement.style.setProperty("--accent", s.accent);
 	for (const b of document.querySelectorAll(".bg-mode")) b.classList.toggle("active", b.dataset.mode === s.background);
 	$("bg-source").textContent = s.bgImage === "upload" ? "Your uploaded picture" : s.bgImage ? s.bgImage : "Built-in photo";
