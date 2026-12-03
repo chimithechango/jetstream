@@ -384,6 +384,14 @@ function installPlugins(f) {
 function createFrame(iframe) {
 	const f = controller.createFrame(iframe);
 	installPlugins(f);
+	// Add lib/shims.js to the scripts Scramjet puts at the top of every proxied page.
+	const iface = f.fetchHandler?.context?.interface;
+	if (iface && !iface.__jetShims) {
+		const original = iface.getInjectScripts;
+		const shims = new URL(BASE + "lib/shims.js", location.href).href;
+		iface.getInjectScripts = (...args) => [...original(...args), args[3](shims)];
+		iface.__jetShims = true;
+	}
 	return f;
 }
 
