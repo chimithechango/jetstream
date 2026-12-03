@@ -6,7 +6,76 @@ const BASE = new URL("./", location.href).pathname;
 const DEFAULTS = {
 	wisp: "wss://wisp.mercurywork.shop/",
 	transport: "libcurl",
-	search: "https://duckduckgo.com/?q=%s",
+	search: "duckduckgo",
+	lang: "auto",
+	rain: true,
+	rainAmount: 40,
+	lightning: false,
+	showShortcuts: true,
+};
+
+const DEFAULT_SHORTCUTS = [
+	{ name: "Google", url: "https://www.google.com" },
+	{ name: "YouTube", url: "https://www.youtube.com" },
+	{ name: "Wikipedia", url: "https://en.wikipedia.org" },
+	{ name: "Reddit", url: "https://www.reddit.com" },
+	{ name: "GitHub", url: "https://github.com" },
+	{ name: "Discord", url: "https://discord.com/app" },
+	{ name: "Spotify", url: "https://open.spotify.com" },
+	{ name: "Twitch", url: "https://www.twitch.tv" },
+];
+
+// ---------- Languages ----------
+// tag: BCP-47 tag sent to sites. ddg: DuckDuckGo region code (kl), where it isn't "<region>-<lang>".
+const LANGUAGES = [
+	{ tag: "en-US", name: "English (US)" },
+	{ tag: "en-GB", name: "English (UK)" },
+	{ tag: "es-ES", name: "Español (España)" },
+	{ tag: "es-MX", name: "Español (Latinoamérica)" },
+	{ tag: "fr-FR", name: "Français" },
+	{ tag: "de-DE", name: "Deutsch" },
+	{ tag: "it-IT", name: "Italiano" },
+	{ tag: "pt-BR", name: "Português (Brasil)" },
+	{ tag: "pt-PT", name: "Português (Portugal)" },
+	{ tag: "nl-NL", name: "Nederlands" },
+	{ tag: "pl-PL", name: "Polski" },
+	{ tag: "sv-SE", name: "Svenska" },
+	{ tag: "tr-TR", name: "Türkçe" },
+	{ tag: "ru-RU", name: "Русский" },
+	{ tag: "uk-UA", name: "Українська" },
+	{ tag: "ar-SA", name: "العربية", ddg: "xa-ar" },
+	{ tag: "hi-IN", name: "हिन्दी", ddg: "in-en" },
+	{ tag: "id-ID", name: "Bahasa Indonesia" },
+	{ tag: "vi-VN", name: "Tiếng Việt" },
+	{ tag: "th-TH", name: "ไทย" },
+	{ tag: "ja-JP", name: "日本語", ddg: "jp-jp" },
+	{ tag: "ko-KR", name: "한국어", ddg: "kr-kr" },
+	{ tag: "zh-CN", name: "中文 (简体)" },
+	{ tag: "zh-TW", name: "中文 (繁體)", ddg: "tw-tzh" },
+];
+
+// Resolve the chosen language (or "auto" = this browser's language) to the codes each engine wants.
+function currentLanguage() {
+	let tag = settings.lang;
+	if (!tag || tag === "auto") tag = navigator.language || "en-US";
+	const known = LANGUAGES.find((l) => l.tag.toLowerCase() === tag.toLowerCase());
+	let [lang, region] = tag.split("-");
+	lang = lang.toLowerCase();
+	region = (region || (lang === "en" ? "US" : lang)).toUpperCase();
+	return {
+		tag: `${lang}-${region}`,
+		lang,
+		region,
+		ddg: known?.ddg || `${region.toLowerCase()}-${lang}`,
+		acceptLanguage: lang === "en" ? `${lang}-${region},en;q=0.9` : `${lang}-${region},${lang};q=0.9,en;q=0.5`,
+	};
+}
+
+const SEARCH_ENGINES = {
+	duckduckgo: (q, l) => `https://duckduckgo.com/?q=${q}&kl=${l.ddg}&kad=${l.lang}_${l.region}`,
+	google: (q, l) => `https://www.google.com/search?q=${q}&hl=${l.lang}&gl=${l.region.toLowerCase()}`,
+	bing: (q, l) => `https://www.bing.com/search?q=${q}&setlang=${l.lang}&cc=${l.region}&mkt=${l.lang}-${l.region}`,
+	brave: (q, l) => `https://search.brave.com/search?q=${q}&country=${l.region.toLowerCase()}&lang=${l.lang}`,
 };
 
 const TRANSPORTS = {
@@ -30,23 +99,43 @@ const TRANSPORTS = {
 
 const $ = (id) => document.getElementById(id);
 const els = {
-	home: $("home"), bar: $("bar"), frame: $("frame"), status: $("status"),
+	home: $("home"), viewport: $("viewport"), status: $("status"), rain: $("rain"), tabs: $("tabs"),
 	homeForm: $("home-form"), homeInput: $("home-input"),
 	barForm: $("bar-form"), barInput: $("bar-input"),
+	scGrid: $("sc-grid"), scSection: document.querySelector(".shortcuts"),
 	settings: $("settings"), setWisp: $("set-wisp"), setTransport: $("set-transport"), setSearch: $("set-search"),
+	setLang: $("set-lang"), setRain: $("set-rain"), setRainAmount: $("set-rain-amount"), setLightning: $("set-lightning"),
+	setShortcuts: $("set-shortcuts"),
 };
 
-function loadSettings() {
+const ICONS = {
+	close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>',
+	globe: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>',
+	plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>',
+};
+
+// ---------- Storage ----------
+
+function loadJSON(key, fallback) {
 	try {
-		return { ...DEFAULTS, ...JSON.parse(localStorage.getItem("jetstream:settings") || "{}") };
+		const v = JSON.parse(localStorage.getItem(key));
+		return v ?? fallback;
 	} catch {
-		return { ...DEFAULTS };
+		return fallback;
 	}
 }
-function saveSettings(s) {
-	localStorage.setItem("jetstream:settings", JSON.stringify(s));
+function loadSettings() {
+	const s = { ...DEFAULTS, ...loadJSON("jetstream:settings", {}) };
+	// Older versions stored a search URL template instead of an engine name.
+	if (!SEARCH_ENGINES[s.search]) {
+		s.search = Object.keys(SEARCH_ENGINES).find((k) => String(s.search).includes(k)) || DEFAULTS.search;
+	}
+	return s;
 }
 let settings = loadSettings();
+let shortcuts = loadJSON("jetstream:shortcuts", DEFAULT_SHORTCUTS);
+const saveSettings = () => localStorage.setItem("jetstream:settings", JSON.stringify(settings));
+const saveShortcuts = () => localStorage.setItem("jetstream:shortcuts", JSON.stringify(shortcuts));
 
 function setStatus(msg, isErr = false) {
 	els.status.textContent = msg;
@@ -66,7 +155,7 @@ function loadScript(src) {
 // ---------- Proxy boot ----------
 
 let controller = null;
-let frame = null;
+let iconFrame = null; // a frame that is never shown, used to load favicons through the proxy
 let booting = null;
 
 async function makeTransport() {
@@ -77,6 +166,22 @@ async function makeTransport() {
 	return transport;
 }
 
+// Send the chosen language to every site, so results don't follow the Wisp server's location.
+function installLanguagePlugin(f) {
+	const plugin = new $scramjet.Plugin("jetstream-language");
+	plugin.tap(f.hooks.fetch.request, (context, props) => {
+		const headers = (props.init.headers || []).filter(([k]) => k.toLowerCase() !== "accept-language");
+		headers.push(["Accept-Language", currentLanguage().acceptLanguage]);
+		props.init.headers = headers;
+	});
+}
+
+function createFrame(iframe) {
+	const f = controller.createFrame(iframe);
+	installLanguagePlugin(f);
+	return f;
+}
+
 async function boot() {
 	if (!("serviceWorker" in navigator)) {
 		throw new Error("Service workers are unavailable. Use HTTPS (GitHub Pages is) and a non-private window.");
@@ -84,14 +189,13 @@ async function boot() {
 	setStatus("Starting service worker…");
 	await navigator.serviceWorker.register(BASE + "sw.js", { scope: BASE });
 	const reg = await navigator.serviceWorker.ready;
-	const sw = reg.active;
 
 	setStatus("Connecting to Wisp server…");
 	const transport = await makeTransport();
 
 	const { Controller } = $scramjetController;
 	controller = new Controller({
-		serviceworker: sw,
+		serviceworker: reg.active,
 		transport,
 		config: {
 			prefix: BASE + "~/sj/",
@@ -101,8 +205,10 @@ async function boot() {
 		},
 	});
 	await controller.wait();
-	frame = controller.createFrame(els.frame);
+	iconFrame = createFrame();
 	setStatus("");
+	renderShortcuts();
+	renderTabs();
 }
 
 function ensureBooted() {
@@ -117,7 +223,18 @@ function ensureBooted() {
 	return booting;
 }
 
-// ---------- Navigation ----------
+// A site's favicon, fetched through the proxy (so it isn't blocked and doesn't leak to a third party).
+function proxiedIcon(url) {
+	if (!iconFrame) return null;
+	try {
+		const origin = new URL(url).origin;
+		return new URL(iconFrame.prefix + controller.config.codec.encode(origin + "/favicon.ico"), location.href).href;
+	} catch {
+		return null;
+	}
+}
+
+// ---------- URL helpers ----------
 
 function toUrl(input) {
 	input = input.trim();
@@ -125,10 +242,64 @@ function toUrl(input) {
 	if (/^[a-z][a-z0-9+.-]*:\/\//i.test(input)) return input;
 	// "example.com", "example.com/path", "localhost:8080"
 	if (!/\s/.test(input) && /^[^\s]+\.[a-z]{2,}(?::\d+)?(\/.*)?$/i.test(input)) return "https://" + input;
-	return settings.search.replace("%s", encodeURIComponent(input));
+	const engine = SEARCH_ENGINES[settings.search] || SEARCH_ENGINES.duckduckgo;
+	return engine(encodeURIComponent(input), currentLanguage());
 }
 
-async function go(input) {
+// Scramjet tags navigations with internal "$..." params; hide them from the user.
+const stripInternal = (s) =>
+	s.replace(/([?&])\$[\w-]+=[^&#]*/g, "$1").replace(/\?&+/, "?").replace(/&{2,}/g, "&").replace(/[?&]+(#|$)/, "$1");
+
+// Read the real URL back out of a tab's proxied iframe.
+function realUrl(tab) {
+	try {
+		const href = tab.iframe.contentWindow.location.href;
+		const prefix = new URL(tab.frame.prefix, location.href).href;
+		if (!href.startsWith(prefix)) return null;
+		return stripInternal(controller.config.codec.decode(stripInternal(href.slice(prefix.length))));
+	} catch {
+		return null;
+	}
+}
+
+// ---------- Tabs ----------
+
+let tabs = [];
+let activeTab = null;
+let nextTabId = 1;
+
+function newTab(input) {
+	const iframe = document.createElement("iframe");
+	iframe.hidden = true;
+	els.viewport.appendChild(iframe);
+	const tab = { id: nextTabId++, iframe, frame: null, url: null, title: "New Tab", icon: null, loading: false };
+	iframe.addEventListener("load", () => {
+		tab.loading = false;
+		syncTab(tab);
+	});
+	tabs.push(tab);
+	selectTab(tab);
+	if (input) navigate(tab, input);
+	else els.homeInput.focus();
+	return tab;
+}
+
+function closeTab(tab) {
+	const i = tabs.indexOf(tab);
+	if (i < 0) return;
+	tab.iframe.remove();
+	tabs.splice(i, 1);
+	if (!tabs.length) return newTab();
+	if (activeTab === tab) selectTab(tabs[Math.min(i, tabs.length - 1)]);
+	else renderTabs();
+}
+
+function selectTab(tab) {
+	activeTab = tab;
+	update();
+}
+
+async function navigate(tab, input) {
 	const url = toUrl(input);
 	if (!url) return;
 	try {
@@ -136,119 +307,298 @@ async function go(input) {
 	} catch {
 		return;
 	}
-	els.home.hidden = true;
-	els.bar.hidden = false;
-	els.frame.hidden = false;
-	els.barInput.value = url;
-	frame.go(url);
+	if (!tab.frame) tab.frame = createFrame(tab.iframe);
+	tab.url = url;
+	tab.title = new URL(url).hostname.replace(/^www\./, "");
+	tab.icon = proxiedIcon(url);
+	tab.loading = true;
+	tab.frame.go(url);
+	update();
 }
 
-// Read the real URL back out of the proxied iframe so the address bar stays in sync.
-function currentRealUrl() {
-	try {
-		const href = els.frame.contentWindow.location.href;
-		const prefix = new URL(frame.prefix, location.href).href;
-		if (!href.startsWith(prefix)) return null;
-		// Scramjet tags navigations with internal "$..." params; hide them from the user.
-		const stripInternal = (s) =>
-			s.replace(/([?&])\$[\w-]+=[^&#]*/g, "$1").replace(/\?&+/, "?").replace(/&{2,}/g, "&").replace(/[?&]+(#|$)/, "$1");
-		const raw = stripInternal(href.slice(prefix.length));
-		return stripInternal(controller.config.codec.decode(raw));
-	} catch {
-		return null;
-	}
-}
-
-function syncBar() {
-	if (els.frame.hidden) return;
-	const real = currentRealUrl();
-	if (real && document.activeElement !== els.barInput && els.barInput.value !== real) els.barInput.value = real;
-	try {
-		const title = els.frame.contentDocument?.title;
-		const want = title ? title + " · Jetstream" : "Jetstream";
-		if (document.title !== want) document.title = want;
-	} catch {}
-}
-els.frame.addEventListener("load", syncBar);
-// Single-page apps change the URL with pushState, which fires no load event.
-setInterval(syncBar, 1000);
-
-function showHome() {
-	els.frame.hidden = true;
-	els.bar.hidden = true;
-	els.home.hidden = false;
-	els.frame.src = "about:blank";
-	document.title = "Jetstream";
+function goHome(tab) {
+	tab.url = null;
+	tab.title = "New Tab";
+	tab.icon = null;
+	tab.loading = false;
+	tab.iframe.src = "about:blank";
+	update();
 	els.homeInput.value = "";
 	els.homeInput.focus();
 }
 
-els.homeForm.addEventListener("submit", (e) => { e.preventDefault(); go(els.homeInput.value); });
-els.barForm.addEventListener("submit", (e) => { e.preventDefault(); els.barInput.blur(); go(els.barInput.value); });
-document.querySelectorAll(".quick button").forEach((b) => b.addEventListener("click", () => go(b.dataset.url)));
-$("btn-home").addEventListener("click", showHome);
-$("btn-back").addEventListener("click", () => frame?.back());
-$("btn-fwd").addEventListener("click", () => frame?.forward());
-$("btn-reload").addEventListener("click", () => frame?.reload());
-$("btn-full").addEventListener("click", () => els.frame.requestFullscreen?.());
-els.barInput.addEventListener("focus", () => els.barInput.select());
-
-// ---------- Settings ----------
-
-function openSettings() {
-	els.setWisp.value = settings.wisp;
-	els.setTransport.value = settings.transport;
-	els.setSearch.value = settings.search;
-	els.settings.showModal();
-}
-$("btn-settings").addEventListener("click", openSettings);
-$("btn-settings-2").addEventListener("click", openSettings);
-
-els.settings.addEventListener("close", async () => {
-	if (els.settings.returnValue !== "save") return;
-	const next = {
-		wisp: els.setWisp.value.trim() || DEFAULTS.wisp,
-		transport: els.setTransport.value,
-		search: els.setSearch.value,
-	};
-	const transportChanged = next.wisp !== settings.wisp || next.transport !== settings.transport;
-	settings = next;
-	saveSettings(settings);
-	if (transportChanged && controller) {
-		try {
-			controller.setTransport(await makeTransport());
-			frame?.reload();
-		} catch (e) {
-			setStatus("Error: " + e.message, true);
-		}
+// Pull the title/URL out of a tab's page (also catches pushState navigations).
+function syncTab(tab) {
+	if (!tab.url || !tab.frame) return;
+	const real = realUrl(tab);
+	if (real && real !== tab.url) {
+		if (new URL(real).origin !== new URL(tab.url).origin) tab.icon = proxiedIcon(real);
+		tab.url = real;
 	}
+	try {
+		const t = tab.iframe.contentDocument?.title;
+		if (t) tab.title = t;
+	} catch {}
+	if (tab === activeTab) updateBar();
+	renderTabs();
+}
+setInterval(() => tabs.forEach(syncTab), 1000);
+
+function updateBar() {
+	const tab = activeTab;
+	if (document.activeElement !== els.barInput) els.barInput.value = tab.url || "";
+	document.title = tab.url ? tab.title + " · Jetstream" : "Jetstream";
+}
+
+// Show the active tab's page, or the start page if it has none.
+function update() {
+	const onHome = !activeTab.url;
+	for (const t of tabs) t.iframe.hidden = t !== activeTab || !t.url;
+	els.home.hidden = !onHome;
+	els.rain.classList.toggle("off", !onHome);
+	updateBar();
+	renderTabs();
+	applyRain();
+}
+
+function renderTabs() {
+	const html = tabs.map((t) => {
+		const icon = t.icon ? `<img class="fav" alt="" src="${t.icon}" />` : ICONS.globe;
+		const title = t.title.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+		return `<div class="tab${t === activeTab ? " active" : ""}${t.loading ? " loading" : ""}" role="tab" data-id="${t.id}" title="${title}">
+			${icon}<span class="title">${title}</span>
+			<button class="close" aria-label="Close tab">${ICONS.close}</button>
+		</div>`;
+	}).join("");
+	if (els.tabs.innerHTML !== html) {
+		els.tabs.innerHTML = html;
+		els.tabs.querySelectorAll("img.fav").forEach((img) =>
+			img.addEventListener("error", () => img.replaceWith(Object.assign(document.createElement("span"), { innerHTML: ICONS.globe }).firstChild)),
+		);
+	}
+}
+
+els.tabs.addEventListener("click", (e) => {
+	const el = e.target.closest(".tab");
+	if (!el) return;
+	const tab = tabs.find((t) => t.id === +el.dataset.id);
+	if (e.target.closest(".close")) closeTab(tab);
+	else selectTab(tab);
+});
+els.tabs.addEventListener("auxclick", (e) => {
+	const el = e.target.closest(".tab");
+	if (e.button === 1 && el) closeTab(tabs.find((t) => t.id === +el.dataset.id));
 });
 
-$("set-reset").addEventListener("click", () => {
-	els.setWisp.value = DEFAULTS.wisp;
-	els.setTransport.value = DEFAULTS.transport;
-	els.setSearch.value = DEFAULTS.search;
+// ---------- Toolbar ----------
+
+$("tab-new").addEventListener("click", () => newTab());
+$("btn-back").addEventListener("click", () => activeTab.frame?.back());
+$("btn-fwd").addEventListener("click", () => activeTab.frame?.forward());
+$("btn-reload").addEventListener("click", () => activeTab.url && activeTab.frame?.reload());
+$("btn-home").addEventListener("click", () => goHome(activeTab));
+$("btn-full").addEventListener("click", () => (activeTab.url ? activeTab.iframe : document.documentElement).requestFullscreen?.());
+els.barInput.addEventListener("focus", () => els.barInput.select());
+els.barForm.addEventListener("submit", (e) => {
+	e.preventDefault();
+	els.barInput.blur();
+	navigate(activeTab, els.barInput.value);
+});
+els.homeForm.addEventListener("submit", (e) => {
+	e.preventDefault();
+	navigate(activeTab, els.homeInput.value);
 });
 
 // Opens the proxy inside an about:blank tab so the real address never shows in history.
-$("set-cloak").addEventListener("click", () => {
+$("btn-cloak").addEventListener("click", () => {
 	const w = window.open("about:blank", "_blank");
 	if (!w) return alert("Pop-up blocked. Allow pop-ups for this site and try again.");
 	w.document.title = "New Tab";
 	const f = w.document.createElement("iframe");
-	f.src = location.href;
+	f.src = location.href.split("#")[0];
 	f.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0";
 	w.document.body.style.margin = "0";
 	w.document.body.appendChild(f);
 });
 
-// Allow deep links: https://you.github.io/repo/#https://example.com
-window.addEventListener("hashchange", () => {
-	if (location.hash.length > 1) go(decodeURIComponent(location.hash.slice(1)));
-});
-if (location.hash.length > 1) {
-	go(decodeURIComponent(location.hash.slice(1)));
-} else {
-	// Warm up in the background so the first navigation is fast.
-	ensureBooted().catch(() => {});
+// ---------- Start page: rain, clock, shortcuts ----------
+
+let rainReady = null;
+function applyRain(s = settings) {
+	RainBackground.set({ intensity: s.rainAmount / 100, lightning: s.lightning });
+	const want = s.rain && !els.home.hidden;
+	els.rain.classList.toggle("off", els.home.hidden);
+	if (!want) return RainBackground.pause();
+	if (!rainReady) {
+		// Without WebGL the still background image stays in place.
+		rainReady = RainBackground.init(els.rain, BASE).catch((e) => {
+			console.warn("Rain background disabled:", e);
+			throw e;
+		});
+	}
+	rainReady.then(() => (s.rain && !els.home.hidden ? RainBackground.play() : RainBackground.pause())).catch(() => {});
 }
+
+function tickClock() {
+	const now = new Date();
+	const locale = currentLanguage().tag;
+	const h = now.getHours();
+	$("greeting").textContent = h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+	$("clock-time").textContent = now.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
+	$("clock-date").textContent = now.toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" });
+}
+tickClock();
+setInterval(tickClock, 1000);
+
+const AVATAR_COLORS = ["#4f7cff", "#e5484d", "#30a46c", "#f76b15", "#8e4ec6", "#12a594", "#d6409f", "#ffb224"];
+function renderShortcuts() {
+	els.scSection.hidden = !settings.showShortcuts;
+	els.scGrid.innerHTML = "";
+	shortcuts.forEach((sc, i) => {
+		const b = document.createElement("button");
+		b.className = "sc";
+		b.title = sc.url;
+		const ico = document.createElement("span");
+		ico.className = "ico";
+		ico.style.background = AVATAR_COLORS[[...sc.name].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_COLORS.length];
+		ico.textContent = sc.name.trim().charAt(0).toUpperCase();
+		const src = proxiedIcon(sc.url);
+		if (src) {
+			const img = new Image();
+			img.alt = "";
+			img.onload = () => {
+				ico.textContent = "";
+				ico.style.background = "transparent";
+				ico.appendChild(img);
+			};
+			img.src = src;
+		}
+		const name = document.createElement("span");
+		name.className = "name";
+		name.textContent = sc.name;
+		const rm = document.createElement("span");
+		rm.className = "remove";
+		rm.title = "Remove";
+		rm.innerHTML = ICONS.close;
+		rm.addEventListener("click", (e) => {
+			e.stopPropagation();
+			shortcuts.splice(i, 1);
+			saveShortcuts();
+			renderShortcuts();
+		});
+		b.append(ico, name, rm);
+		b.addEventListener("click", () => {
+			if (!els.scSection.classList.contains("editing")) navigate(activeTab, sc.url);
+		});
+		els.scGrid.appendChild(b);
+	});
+	if (els.scSection.classList.contains("editing")) {
+		const add = document.createElement("button");
+		add.className = "sc add";
+		add.innerHTML = ICONS.plus + "<span class='name'>Add</span>";
+		add.addEventListener("click", () => {
+			$("sc-name").value = "";
+			$("sc-url").value = "";
+			$("sc-dialog").showModal();
+		});
+		els.scGrid.appendChild(add);
+	}
+}
+
+$("sc-edit").addEventListener("click", (e) => {
+	const editing = els.scSection.classList.toggle("editing");
+	e.target.textContent = editing ? "Done" : "Edit";
+	renderShortcuts();
+});
+$("sc-dialog").addEventListener("close", () => {
+	if ($("sc-dialog").returnValue !== "add") return;
+	const name = $("sc-name").value.trim();
+	let url = $("sc-url").value.trim();
+	if (!name || !url) return;
+	if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) url = "https://" + url;
+	shortcuts.push({ name, url });
+	saveShortcuts();
+	renderShortcuts();
+});
+
+// ---------- Settings ----------
+
+const autoName = (() => {
+	try {
+		return new Intl.DisplayNames([navigator.language], { type: "language" }).of(navigator.language);
+	} catch {
+		return navigator.language;
+	}
+})();
+els.setLang.append(new Option(`Auto (this browser: ${autoName})`, "auto"));
+for (const l of LANGUAGES) els.setLang.append(new Option(l.name, l.tag));
+
+function fillSettingsForm(s) {
+	els.setWisp.value = s.wisp;
+	els.setTransport.value = s.transport;
+	els.setSearch.value = s.search;
+	els.setLang.value = s.lang;
+	els.setRain.checked = s.rain;
+	els.setRainAmount.value = s.rainAmount;
+	els.setLightning.checked = s.lightning;
+	els.setShortcuts.checked = s.showShortcuts;
+}
+function readSettingsForm() {
+	return {
+		wisp: els.setWisp.value.trim() || DEFAULTS.wisp,
+		transport: els.setTransport.value,
+		search: els.setSearch.value,
+		lang: els.setLang.value,
+		rain: els.setRain.checked,
+		rainAmount: +els.setRainAmount.value,
+		lightning: els.setLightning.checked,
+		showShortcuts: els.setShortcuts.checked,
+	};
+}
+
+function openSettings() {
+	fillSettingsForm(settings);
+	els.settings.showModal();
+}
+$("btn-settings").addEventListener("click", openSettings);
+$("foot-settings").addEventListener("click", openSettings);
+
+// Preview rain changes live while the dialog is open.
+for (const el of [els.setRain, els.setRainAmount, els.setLightning]) {
+	el.addEventListener("input", () => applyRain(readSettingsForm()));
+}
+$("set-reset").addEventListener("click", () => fillSettingsForm(DEFAULTS));
+
+els.settings.addEventListener("close", async () => {
+	if (els.settings.returnValue !== "save") return applyRain(); // undo any live preview
+	const next = readSettingsForm();
+	const transportChanged = next.wisp !== settings.wisp || next.transport !== settings.transport;
+	const langChanged = next.lang !== settings.lang;
+	settings = next;
+	saveSettings();
+	applyRain();
+	tickClock();
+	renderShortcuts();
+	if (transportChanged && controller) {
+		try {
+			controller.setTransport(await makeTransport());
+			tabs.forEach((t) => t.url && t.frame?.reload());
+		} catch (e) {
+			setStatus("Error: " + e.message, true);
+		}
+	} else if (langChanged && activeTab.url) {
+		activeTab.frame?.reload();
+	}
+});
+
+// ---------- Start ----------
+
+renderShortcuts();
+// Deep links: https://you.github.io/repo/#https://example.com
+const initial = location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : null;
+newTab(initial);
+window.addEventListener("hashchange", () => {
+	if (location.hash.length > 1) newTab(decodeURIComponent(location.hash.slice(1)));
+});
+// Warm up in the background so the first navigation is fast.
+ensureBooted().catch(() => {});

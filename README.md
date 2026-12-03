@@ -36,8 +36,11 @@ It works at a subfolder (`/repo/`) or at a root domain (`<you>.github.io`) with 
 ## Using it
 
 * Type a URL or a search in the box. Searches go to your chosen engine.
+* **Tabs:** use **+** for a new tab. Click a tab's **×** or middle-click the tab to close it. Each tab has its own history.
+* **Start page:** shows a rainy-window animation, a clock and shortcut tiles. Click **Edit** to add or remove shortcuts. Shortcuts are saved in your browser.
+* **Language:** pick one in **⚙ Settings → Language**. Searches use that language and region, and every site receives it as `Accept-Language`, so results don't follow the Wisp server's location.
 * Deep link: `https://<you>.github.io/jetstream/#https://example.com`
-* **⚙ Settings → Open in about:blank tab** opens the proxy in a tab whose address bar shows `about:blank` and which isn't saved in history.
+* The **eye** button in the toolbar opens the proxy in a tab whose address bar shows `about:blank` and which isn't saved in history.
 
 ## Running your own Wisp server (recommended)
 
@@ -79,6 +82,7 @@ Scramjet and the controller must have the same major.minor version.
 | `index.html`, `style.css`, `app.js` | UI, settings, controller setup |
 | `sw.js` | Service worker that routes proxied requests to Scramjet |
 | `404.html` | Sends stale proxied URLs back to the home page |
+| `rain/` | Rain shader, background image and its license; `rain.js` is a small WebGL host for the shader |
 | `vendor/scramjet/` | Scramjet core and WASM rewriter |
 | `vendor/controller/` | Scramjet controller (page, service worker, inject) |
 | `vendor/libcurl/`, `vendor/epoxy/` | Wisp transports. Only the selected one is loaded. |
@@ -87,3 +91,8 @@ Scramjet and the controller must have the same major.minor version.
 
 Scramjet, its controller and the transports are licensed under **AGPL-3.0**. If you host this
 publicly, keep the source available, for example by keeping the repository public.
+
+The rain effect (`rain/rain.frag`) is [Rain by rocksdanister](https://github.com/rocksdanister/rain),
+based on "Heartfelt" by Martijn Steinrucken. It is licensed under **CC BY-NC-SA 3.0**: keep the credit,
+don't use it commercially, and share changes to it under the same license. The background photo is
+"Mountain Surrounded With Fog" by Stephan Seeber (Pexels). See `rain/LICENSE.txt`.

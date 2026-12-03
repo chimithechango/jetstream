@@ -4,47 +4,114 @@
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
 	<title>Jetstream</title>
-	<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛰️</text></svg>" />
+	<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌧️</text></svg>" />
 	<link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-	<!-- Browser chrome (hidden until a page is opened) -->
-	<header id="bar" hidden>
-		<button id="btn-home" title="Home">⌂</button>
-		<button id="btn-back" title="Back">←</button>
-		<button id="btn-fwd" title="Forward">→</button>
-		<button id="btn-reload" title="Reload">↻</button>
-		<form id="bar-form">
-			<input id="bar-input" type="text" autocomplete="off" spellcheck="false" placeholder="Search or enter address" />
-		</form>
-		<button id="btn-full" title="Fullscreen">⛶</button>
-		<button id="btn-settings-2" title="Settings">⚙</button>
-	</header>
+	<!-- Rainy-window background, behind the start page -->
+	<canvas id="rain"></canvas>
 
-	<!-- Home screen -->
-	<main id="home">
-		<h1>Jetstream</h1>
-		<p class="sub">A web proxy that runs entirely on static hosting. Powered by Scramjet.</p>
-		<form id="home-form">
-			<input id="home-input" type="text" autocomplete="off" spellcheck="false" placeholder="Search the web or type a URL" autofocus />
-		</form>
-		<div id="status" class="status"></div>
-		<div class="quick">
-			<button data-url="https://duckduckgo.com">DuckDuckGo</button>
-			<button data-url="https://en.wikipedia.org">Wikipedia</button>
-			<button data-url="https://www.youtube.com">YouTube</button>
-			<button data-url="https://www.reddit.com">Reddit</button>
-			<button data-url="https://github.com">GitHub</button>
+	<!-- Browser chrome: tabs + toolbar -->
+	<div id="chrome">
+		<div id="tabstrip">
+			<div class="brand">🌧️ <span>Jetstream</span></div>
+			<div id="tabs" role="tablist"></div>
+			<button id="tab-new" class="icon-btn" title="New tab" aria-label="New tab">
+				<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+			</button>
 		</div>
-		<button id="btn-settings" class="link">⚙ Settings</button>
-	</main>
+		<div id="toolbar">
+			<button id="btn-back" class="icon-btn" title="Back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></svg></button>
+			<button id="btn-fwd" class="icon-btn" title="Forward" aria-label="Forward"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6" /></svg></button>
+			<button id="btn-reload" class="icon-btn" title="Reload" aria-label="Reload"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8" /><path d="M21 3v5h-5" /></svg></button>
+			<button id="btn-home" class="icon-btn" title="Start page" aria-label="Start page"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z" /></svg></button>
+			<form id="bar-form">
+				<svg class="bar-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
+				<input id="bar-input" type="text" autocomplete="off" spellcheck="false" placeholder="Search or enter address" />
+			</form>
+			<button id="btn-cloak" class="icon-btn" title="Open in about:blank tab" aria-label="Open in about:blank tab"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /><path d="M3 3l18 18" /></svg></button>
+			<button id="btn-full" class="icon-btn" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" /></svg></button>
+			<button id="btn-settings" class="icon-btn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg></button>
+		</div>
+	</div>
 
-	<iframe id="frame" hidden></iframe>
+	<!-- Page area: the start page, or the active tab's proxied page -->
+	<div id="viewport">
+		<main id="home">
+			<div class="home-inner">
+				<div class="hero">
+					<div id="greeting">Hello</div>
+					<div class="clock"><span id="clock-time">--:--</span><span id="clock-date"></span></div>
+				</div>
+
+				<form id="home-form" class="glass search">
+					<svg class="search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+					<input id="home-input" type="text" autocomplete="off" spellcheck="false" placeholder="Search the web or enter a URL" />
+					<button class="go" aria-label="Go"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
+				</form>
+				<div id="status" class="status"></div>
+
+				<section class="glass shortcuts">
+					<header>
+						<h2>Shortcuts</h2>
+						<button id="sc-edit" class="link">Edit</button>
+					</header>
+					<div id="sc-grid"></div>
+				</section>
+
+				<footer class="home-footer">
+					<span>Settings and history stay on this device · traffic is end-to-end encrypted</span>
+					<span class="links">
+						<button id="foot-settings" class="link">Settings</button> ·
+						<a href="https://github.com/MercuryWorkshop/scramjet" target="_blank" rel="noopener">Scramjet</a> ·
+						<a href="https://github.com/rocksdanister/rain" target="_blank" rel="noopener">Rain by rocksdanister</a>
+					</span>
+				</footer>
+			</div>
+		</main>
+	</div>
+
+	<!-- Add shortcut -->
+	<dialog id="sc-dialog">
+		<form method="dialog">
+			<h2>Add shortcut</h2>
+			<label>Name <input id="sc-name" type="text" required maxlength="24" /></label>
+			<label>URL <input id="sc-url" type="text" required spellcheck="false" placeholder="example.com" /></label>
+			<div class="row">
+				<button value="cancel" formnovalidate>Cancel</button>
+				<button value="add" class="primary">Add</button>
+			</div>
+		</form>
+	</dialog>
 
 	<!-- Settings -->
 	<dialog id="settings">
 		<form method="dialog" id="settings-form">
 			<h2>Settings</h2>
+
+			<h3>Search &amp; language</h3>
+			<label>Language
+				<select id="set-lang"></select>
+			</label>
+			<small>Used for search results and sent to every site you visit (Accept-Language), so pages come back in this language instead of the proxy server's.</small>
+			<label>Search engine
+				<select id="set-search">
+					<option value="duckduckgo">DuckDuckGo</option>
+					<option value="google">Google</option>
+					<option value="bing">Bing</option>
+					<option value="brave">Brave</option>
+				</select>
+			</label>
+
+			<h3>Start page</h3>
+			<label class="check"><input id="set-rain" type="checkbox" /> Rain animation</label>
+			<label>Rain intensity
+				<input id="set-rain-amount" type="range" min="0" max="100" />
+			</label>
+			<label class="check"><input id="set-lightning" type="checkbox" /> Lightning</label>
+			<label class="check"><input id="set-shortcuts" type="checkbox" /> Show shortcuts</label>
+
+			<h3>Connection</h3>
 			<label>Wisp server
 				<input id="set-wisp" type="text" spellcheck="false" />
 			</label>
@@ -55,22 +122,16 @@
 					<option value="epoxy">epoxy-tls (end-to-end TLS)</option>
 				</select>
 			</label>
-			<label>Search engine
-				<select id="set-search">
-					<option value="https://duckduckgo.com/?q=%s">DuckDuckGo</option>
-					<option value="https://www.google.com/search?q=%s">Google</option>
-					<option value="https://www.bing.com/search?q=%s">Bing</option>
-					<option value="https://search.brave.com/search?q=%s">Brave</option>
-				</select>
-			</label>
+
 			<div class="row">
-				<button id="set-cloak" type="button">Open in about:blank tab</button>
 				<button id="set-reset" type="button">Reset</button>
+				<button value="cancel" formnovalidate>Cancel</button>
 				<button value="save" class="primary">Save</button>
 			</div>
 		</form>
 	</dialog>
 
+	<script src="./rain/rain.js"></script>
 	<script src="./vendor/scramjet/scramjet.js"></script>
 	<script src="./vendor/controller/controller.api.js"></script>
 	<script src="./app.js"></script>
