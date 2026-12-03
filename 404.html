@@ -3,12 +3,45 @@
 <head>
 	<meta charset="utf-8" />
 	<title>Jetstream</title>
+	<style>body{font:15px/1.5 system-ui,sans-serif;background:#0f1218;color:#9aa5b4;display:grid;place-items:center;min-height:90vh;margin:0}a{color:#8cc4ff}</style>
 	<script>
-		// GitHub Pages serves this for unknown paths (e.g. a stale proxied URL after the
-		// service worker restarted). Send the visitor back to the proxy home page.
-		var parts = location.pathname.split("/~/")[0];
-		location.replace(parts.endsWith("/") ? parts : parts + "/");
+		// GitHub Pages serves this for any unknown path. That happens when a proxied page
+		// (".../~/sj/<id>/<id>/<encoded url>") is opened somewhere the proxy isn't running:
+		// a new browser tab or pop-up, "Open in new tab", or a stale link after a restart.
+		// Instead of showing a blank copy of Jetstream, open the page that was asked for.
+		(function () {
+			var path = location.pathname;
+			var cut = path.indexOf("/~/");
+			var base = cut >= 0 ? path.slice(0, cut + 1) : "/";
+			var url = "";
+			var m = path.match(/\/~\/sj\/[^/]+\/[^/]+\/(.*)$/);
+			if (m) {
+				try {
+					var clean = function (s) {
+						return s.replace(/([?&])(?:\$|%24)[\w-]+=[^&#]*/g, "$1").replace(/\?&+/, "?").replace(/&{2,}/g, "&").replace(/[?&]+(#|$)/, "$1");
+					};
+					url = clean(decodeURIComponent(m[1]) + clean(location.search) + location.hash);
+					if (!/^https?:\/\//i.test(url)) url = "";
+				} catch (e) {
+					url = "";
+				}
+			}
+
+			// Inside one of Jetstream's own tabs: ask it to load the page again.
+			try {
+				if (window.parent !== window && window.parent.Jetstream) {
+					if (url && window.parent.Jetstream.reopenFrame(window, url)) return;
+					document.addEventListener("DOMContentLoaded", function () {
+						document.body.innerHTML = "<p>This page couldn't be loaded through the proxy. <a href='#' onclick='history.back();return false'>Go back</a></p>";
+					});
+					return;
+				}
+			} catch (e) {}
+
+			// A tab of its own: open Jetstream with the page in a tab (deep link).
+			location.replace(base + (url ? "#" + encodeURIComponent(url) : ""));
+		})();
 	</script>
 </head>
-<body>Redirecting…</body>
+<body>Opening…</body>
 </html>

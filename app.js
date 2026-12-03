@@ -522,6 +522,18 @@ function realUrl(tab) {
 	}
 }
 
+// Turn a proxied address (".../~/sj/<id>/<id>/<encoded url>") back into the real URL.
+// Anything that isn't a proxied address is returned unchanged.
+function unproxy(href) {
+	const m = String(href).match(/\/~\/sj\/[^/]+\/[^/]+\/([^?#]*)(\?[^#]*)?(#.*)?$/);
+	if (!m) return href;
+	try {
+		return stripInternal(decodeURIComponent(m[1]) + stripInternal(m[2] || "") + (m[3] || ""));
+	} catch {
+		return href;
+	}
+}
+
 // ---------- History ----------
 
 function recordHistory(url, title) {
@@ -559,6 +571,7 @@ function newTab(input, { background = false } = {}) {
 	iframe.addEventListener("load", () => {
 		tab.loading = false;
 		hookFrameKeys(iframe);
+		hookFrameLinks(tab);
 		syncTab(tab);
 	});
 	tabs.push(tab);
@@ -882,6 +895,43 @@ function hookFrameKeys(iframe) {
 	} catch {}
 }
 
+// Links that open a new window (target="_blank", middle-click) would open a browser tab at the
+// proxy's own address, which isn't connected to the proxy and just shows Jetstream again.
+// Open them as Jetstream tabs instead.
+function hookFrameLinks(tab) {
+	let w;
+	try {
+		w = tab.iframe.contentWindow;
+		if (!w || w.__jetLinks || tab.internal) return;
+		w.__jetLinks = true;
+	} catch {
+		return;
+	}
+	const linkFrom = (e) => {
+		const a = e.target.closest?.("a[href]");
+		if (!a) return null;
+		const url = unproxy(a.href);
+		return /^https?:/i.test(url) ? { a, url } : null;
+	};
+	w.document.addEventListener("click", (e) => {
+		const hit = linkFrom(e);
+		if (!hit || e.defaultPrevented) return;
+		const target = (hit.a.getAttribute("target") || "").toLowerCase();
+		const wantsNew = e.ctrlKey || e.metaKey || e.shiftKey || (target && !["_self", "_parent", "_top"].includes(target));
+		if (!wantsNew) return;
+		e.preventDefault();
+		e.stopPropagation();
+		newTab(hit.url, { background: e.ctrlKey || e.metaKey });
+	}, true);
+	w.document.addEventListener("auxclick", (e) => {
+		if (e.button !== 1) return;
+		const hit = linkFrom(e);
+		if (!hit) return;
+		e.preventDefault();
+		newTab(hit.url, { background: true });
+	}, true);
+}
+
 window.addEventListener("beforeunload", (e) => {
 	if (settings.confirmLeave && tabs.some((t) => t.url && !t.internal)) {
 		e.preventDefault();
@@ -1114,6 +1164,15 @@ window.Jetstream = {
 	clearHistory() {
 		visits = [];
 		saveHistory();
+	},
+	// Used by 404.html when a proxied page ends up outside the proxy.
+	unproxy,
+	reopenFrame(win, url) {
+		const tab = tabs.find((t) => t.iframe.contentWindow === win);
+		if (!tab || tab.reopened === url) return false; // don't loop if it fails twice
+		tab.reopened = url;
+		navigate(tab, url);
+		return true;
 	},
 	open(url, { newTab: inNew = false } = {}) {
 		if (inNew) newTab(url);

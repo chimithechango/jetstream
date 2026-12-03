@@ -107,7 +107,7 @@ Scramjet and the controller must have the same major.minor version.
 |---|---|
 | `index.html`, `style.css`, `app.js` | UI, settings, controller setup |
 | `sw.js` | Service worker that routes proxied requests to Scramjet |
-| `404.html` | Sends stale proxied URLs back to the home page |
+| `404.html` | Catches proxied pages opened outside the proxy (a new browser tab, a pop-up, a stale link) and reopens them inside Jetstream |
 | `pages/` | Built-in pages: settings and history. They talk to `app.js` through `window.Jetstream`. |
 | `lib/` | Resource cache, ad/tracker blocklist, small IndexedDB store (for an uploaded background) |
 | `rain/` | Rain shader, background image and its license; `rain.js` is a small WebGL host for the shader |
