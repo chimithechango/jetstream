@@ -53,7 +53,8 @@ It works at a subfolder (`/repo/`) or at a root domain (`<you>.github.io`) with 
 * **Language:** pick one in Settings. Searches use that language and region, and every site receives it as `Accept-Language`, so results don't follow the Wisp server's location.
 * Deep link: `https://<you>.github.io/jetstream/#https://example.com`
 * **GitHub Pages sites** work with any capitalisation: `you.github.io/my-game` opens `you.github.io/My-Game`. If GitHub says the page doesn't exist, Jetstream looks up that account's repositories and retries with the right spelling. Pages on the same site as Jetstream load directly, without the proxy.
-* The **eye** button in the toolbar opens the proxy in a tab whose address bar shows `about:blank` and which isn't saved in history.
+* The **eye** button in the toolbar opens the proxy in a tab whose address bar shows `about:blank`. With **Hide from history** on (the default), the original tab then turns into your panic page with `location.replace`, so it leaves no history entry and Back can't return to Jetstream. **Always open in about:blank** does this on every visit; if the browser blocks the pop-up, your first click does it instead.
+* The tab disguise can be set to appear only while you're on another tab.
 
 ## Speed tips
 

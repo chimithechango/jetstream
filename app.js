@@ -42,7 +42,9 @@ const DEFAULTS = {
 	// Privacy
 	cloakTitle: "",
 	cloakIcon: "",
+	cloakWhenAway: false,
 	autoBlank: false,
+	blankLeave: true,
 	panicKey: "",
 	panicUrl: "https://www.google.com",
 	// Connection
@@ -841,7 +843,7 @@ function updateBar() {
 	const tab = activeTab;
 	if (!tab) return;
 	if (document.activeElement !== els.barInput) els.barInput.value = tab.url || "";
-	if (!settings.cloakTitle) document.title = tab.url ? tab.title + " · Jetstream" : "Jetstream";
+	if (!disguised() || !settings.cloakTitle) document.title = tab.url ? tab.title + " · Jetstream" : "Jetstream";
 	els.progress.classList.toggle("on", !!tab.loading);
 	const saved = tab.url && !tab.internal && shortcuts.some((s) => s.url === tab.url);
 	els.star.classList.toggle("on", !!saved);
@@ -864,6 +866,8 @@ function saveOpenTabs() {
 	localStorage.setItem("jetstream:tabs", JSON.stringify(urls));
 }
 
+const TAB_GLASS = { bezel: 10, refract: false, specular: 0.6, tint: "rgba(255, 255, 255, 0.06)" };
+let lastTabsHtml = null;
 function renderTabs() {
 	const html = tabs.map((t) => {
 		const page = t.internal && INTERNAL_PAGES[t.internal];
@@ -874,8 +878,13 @@ function renderTabs() {
 			<button class="close" aria-label="Close tab">${ICONS.close}</button>
 		</div>`;
 	}).join("");
-	if (els.tabs.innerHTML !== html) {
+	// Compared with what was last drawn (the glass adds classes and styles to the live elements).
+	if (lastTabsHtml !== html) {
+		lastTabsHtml = html;
+		for (const el of els.tabs.children) LiquidGlass.detach(el);
 		els.tabs.innerHTML = html;
+		// Liquid glass rim on each tab (no per-frame filter, so any number of tabs stays cheap).
+		for (const el of els.tabs.children) LiquidGlass.attach(el, TAB_GLASS);
 		els.tabs.querySelectorAll("img.fav").forEach((img) => {
 			const t = tabFromEl(img.closest(".tab"));
 			img.addEventListener("load", () => t?.url && rememberIcon(t.url, img.getAttribute("src"), true));
@@ -964,27 +973,73 @@ els.homeForm.addEventListener("submit", (e) => {
 els.homeInput.addEventListener("focus", () => preconnect());
 els.homeInput.addEventListener("input", () => preconnect());
 
-// Opens the proxy inside an about:blank tab so the real address never shows in history.
-function openCloaked() {
+// ---------- about:blank cloak ----------
+//
+// Opens Jetstream inside an about:blank tab: the address bar and the history entry only ever say
+// "about:blank". With "Hide from history" on, this tab then turns into an ordinary site (the
+// panic page) with location.replace, which swaps out its history entry instead of adding one, so
+// Back can't return to Jetstream either.
+
+// The about:blank page we're running inside, if any (it's ours, so we can reach it).
+function cloakHost() {
+	try {
+		if (window.top !== window && window.top.location.href === "about:blank") return window.top;
+	} catch {}
+	return null;
+}
+
+function openCloaked({ leave = settings.blankLeave } = {}) {
+	if (cloakHost()) return true; // already inside one
 	const w = window.open("about:blank", "_blank");
-	if (!w) return false;
-	w.document.title = settings.cloakTitle || "New Tab";
-	if (settings.cloakIcon) {
-		const link = w.document.createElement("link");
-		link.rel = "icon";
-		link.href = settings.cloakIcon;
-		w.document.head.appendChild(link);
-	}
-	const f = w.document.createElement("iframe");
-	f.src = location.href.split("#")[0];
+	if (!w || w.closed) return false;
+	const d = w.document;
+	d.title = settings.cloakTitle || "New Tab";
+	const link = d.createElement("link");
+	link.rel = "icon";
+	// An empty data: icon stops the browser showing a globe or the real site's icon.
+	link.href = settings.cloakIcon || "data:,";
+	d.head.appendChild(link);
+	const f = d.createElement("iframe");
+	// Open tabs come back by themselves when "Reopen tabs" is on; otherwise carry over the current page.
+	const carry = !settings.restoreTabs && activeTab?.url && !activeTab.internal;
+	f.src = location.href.split("#")[0] + (carry ? "#" + encodeURIComponent(activeTab.url) : "");
+	f.allow = "fullscreen; autoplay; clipboard-read; clipboard-write; encrypted-media; picture-in-picture; gamepad";
+	f.setAttribute("allowfullscreen", "");
 	f.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0";
-	w.document.body.style.margin = "0";
-	w.document.body.appendChild(f);
+	d.body.style.margin = "0";
+	d.body.appendChild(f);
+	if (leave) {
+		window.onbeforeunload = null;
+		leaving = true;
+		location.replace(settings.panicUrl || DEFAULTS.panicUrl);
+	}
 	return true;
 }
+let leaving = false;
+
+$("btn-cloak").hidden = !!cloakHost(); // already in one
 $("btn-cloak").addEventListener("click", () => {
 	if (!openCloaked()) alert("Pop-up blocked. Allow pop-ups for this site and try again.");
 });
+
+// Pop-ups need a click or key press. If the automatic cloak was blocked, ask for one and try again.
+function cloakOnNextGesture() {
+	const note = $("cloak-note");
+	note.hidden = false;
+	const go = (e) => {
+		if (e.target.closest?.("#cloak-note-close")) return;
+		stop();
+		if (!openCloaked()) setStatus("Pop-up blocked. Allow pop-ups for this site to use the about:blank tab.", true);
+	};
+	const stop = () => {
+		note.hidden = true;
+		document.removeEventListener("pointerdown", go, true);
+		document.removeEventListener("keydown", go, true);
+	};
+	document.addEventListener("pointerdown", go, true);
+	document.addEventListener("keydown", go, true);
+	$("cloak-note-close").addEventListener("click", stop, { once: true });
+}
 
 // ---------- Keyboard shortcuts & panic key ----------
 
@@ -1001,6 +1056,7 @@ function comboOf(e) {
 
 function panic() {
 	const url = settings.panicUrl || "https://www.google.com";
+	leaving = true;
 	try {
 		window.top.location.replace(url);
 	} catch {
@@ -1098,12 +1154,16 @@ function hookFrameLinks(tab) {
 	}, true);
 }
 
-window.addEventListener("beforeunload", (e) => {
-	if (settings.confirmLeave && tabs.some((t) => t.url && !t.internal)) {
-		e.preventDefault();
-		e.returnValue = "";
-	}
-});
+// "Ask before leaving": a "Leave site?" prompt when the tab is closed or navigated away. Inside the
+// about:blank cloak the prompt has to come from the about:blank tab itself.
+function confirmLeaving(e) {
+	if (leaving || !settings.confirmLeave) return;
+	if (!tabs.some((t) => t.url && !t.internal)) return;
+	e.preventDefault();
+	e.returnValue = "";
+}
+window.addEventListener("beforeunload", confirmLeaving);
+cloakHost()?.addEventListener("beforeunload", confirmLeaving);
 
 // ---------- Start page: background, clock, shortcuts ----------
 
@@ -1283,13 +1343,31 @@ function applyLook() {
 	RainBackground.setLowPower(isLite());
 }
 
+// Tab disguise: a fake title and icon, always or only while you're on another tab.
+const disguised = () => !!(settings.cloakTitle || settings.cloakIcon) && (!settings.cloakWhenAway || document.hidden);
 function applyCloak() {
-	let link = document.querySelector('link[rel="icon"]');
+	const on = disguised();
+	const link = document.querySelector('link[rel="icon"]');
 	if (!link.dataset.original) link.dataset.original = link.href;
-	link.href = settings.cloakIcon || link.dataset.original;
-	if (settings.cloakTitle) document.title = settings.cloakTitle;
+	link.href = (on && settings.cloakIcon) || link.dataset.original;
+	if (on && settings.cloakTitle) document.title = settings.cloakTitle;
 	else updateBar();
+	// Inside the about:blank tab, that tab's own title and icon are the ones you see.
+	const host = cloakHost();
+	if (host) {
+		const d = host.document;
+		const hostOn = !settings.cloakWhenAway || d.hidden;
+		d.title = (hostOn && settings.cloakTitle) || "New Tab";
+		let l = d.querySelector('link[rel="icon"]');
+		if (!l) {
+			l = d.createElement("link");
+			l.rel = "icon";
+			d.head.appendChild(l);
+		}
+		l.href = (hostOn && settings.cloakIcon) || "data:,";
+	}
 }
+document.addEventListener("visibilitychange", applyCloak);
 
 async function applySettings(prev) {
 	applyLook();
@@ -1424,9 +1502,9 @@ window.addEventListener("hashchange", () => {
 });
 
 // Optionally reopen inside an about:blank tab right away (needs pop-ups allowed for this site).
+// Browsers usually block a pop-up nobody clicked for, so if it's blocked, the next click does it.
 if (settings.autoBlank && window.top === window && !initial) {
-	if (openCloaked()) location.replace(settings.panicUrl || "https://www.google.com");
-	else setStatus("Allow pop-ups for this site to open Jetstream in an about:blank tab automatically.");
+	if (!openCloaked({ leave: true })) cloakOnNextGesture();
 }
 
 // Warm up in the background so the first navigation is fast.

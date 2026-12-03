@@ -242,11 +242,19 @@
 				</div>
 			</div>
 			<div class="setting">
-				<div class="label"><b>about:blank tab</b><small>Opens Jetstream inside a blank tab, so its address doesn't show in the browser's history or tab bar.</small></div>
+				<div class="label"><b>Disguise only when I switch away</b><small>Keep Jetstream's real title and icon while you're using it, and swap in the disguise the moment you go to another tab.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="cloakWhenAway" /></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>about:blank tab</b><small>Opens Jetstream inside a blank tab, so its address doesn't show in the address bar, tab or history entry.</small></div>
 				<div class="control"><button id="open-blank">Open now</button></div>
 			</div>
 			<div class="setting">
-				<div class="label"><b>Always open in about:blank</b><small>Do this automatically every time Jetstream is opened. Pop-ups must be allowed for this site.</small></div>
+				<div class="label"><b>Hide from history</b><small>After opening the about:blank tab, turn this tab into the panic page below. It replaces this tab's history entry instead of adding one, so the Back button can't return to Jetstream.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="blankLeave" /></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Always open in about:blank</b><small>Do this automatically every time Jetstream is opened, and hide this tab from history. If the browser blocks the pop-up, your first click does it instead (allow pop-ups for this site to skip that).</small></div>
 				<div class="control"><input type="checkbox" class="switch" data-key="autoBlank" /></div>
 			</div>
 			<div class="setting">
@@ -254,7 +262,7 @@
 				<div class="control"><button id="panic-record" style="min-width:140px">Off</button><button id="panic-clear" class="link">Turn off</button></div>
 			</div>
 			<div class="setting">
-				<div class="label"><b>Panic page</b><small>Where the panic key (and the about:blank option) sends this tab.</small></div>
+				<div class="label"><b>Panic page</b><small>Where the panic key and "Hide from history" send this tab.</small></div>
 				<div class="control"><input type="url" data-key="panicUrl" spellcheck="false" placeholder="https://www.google.com" /></div>
 			</div>
 		</section>
