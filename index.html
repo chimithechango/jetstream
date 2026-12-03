@@ -31,6 +31,7 @@
 			</form>
 			<button id="btn-cloak" class="icon-btn" title="Open in about:blank tab" aria-label="Open in about:blank tab"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /><path d="M3 3l18 18" /></svg></button>
 			<button id="btn-full" class="icon-btn" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" /></svg></button>
+			<div id="progress" aria-hidden="true"></div>
 			<button id="btn-settings" class="icon-btn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg></button>
 		</div>
 	</div>
@@ -97,13 +98,22 @@
 			<label>Search engine
 				<select id="set-search">
 					<option value="duckduckgo">DuckDuckGo</option>
-					<option value="google">Google</option>
-					<option value="bing">Bing</option>
-					<option value="brave">Brave</option>
+					<option value="bing">Bing (fastest)</option>
+					<option value="brave">Brave (fast)</option>
+					<option value="google">Google (slowest through a proxy)</option>
 				</select>
 			</label>
+			<small>Google's results pages make many more requests, so they load several times slower through the proxy.</small>
 
 			<h3>Start page</h3>
+			<label>Performance
+				<select id="set-perf">
+					<option value="auto">Auto (Lite on Chromebooks and low-end devices)</option>
+					<option value="fast">Lite: fastest, for Chromebooks</option>
+					<option value="quality">Full quality</option>
+				</select>
+			</label>
+			<small>Lite renders the rain at lower resolution and turns off background blur behind panels.</small>
 			<label class="check"><input id="set-rain" type="checkbox" /> Rain animation</label>
 			<label>Rain intensity
 				<input id="set-rain-amount" type="range" min="0" max="100" />
@@ -113,9 +123,9 @@
 
 			<h3>Connection</h3>
 			<label>Wisp server
-				<input id="set-wisp" type="text" spellcheck="false" />
+				<input id="set-wisp" type="text" spellcheck="false" placeholder="Automatic (fastest public server)" />
 			</label>
-			<small>The WebSocket relay that actually reaches the web. GitHub Pages can't run one, so this points at an external server. Self-host one with <code>npx -p @mercuryworkshop/wisp-js wisp-js-server</code> or any Wisp server.</small>
+			<small>The WebSocket relay that actually reaches the web. Leave empty to use whichever public server answers first. A server near you is the biggest speed-up. Self-host one with <code>npx -p @mercuryworkshop/wisp-js wisp-js-server</code> or any Wisp server.</small>
 			<label>Transport
 				<select id="set-transport">
 					<option value="libcurl">libcurl.js (end-to-end TLS)</option>

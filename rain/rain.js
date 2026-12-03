@@ -2,6 +2,10 @@
 // Shader: "Rain" by Rocksdanister (https://github.com/rocksdanister/rain), based on
 // "Heartfelt" by Martijn Steinrucken. CC BY-NC-SA 3.0, see rain/LICENSE.txt.
 // This file is a small plain-WebGL host for that shader (no three.js needed).
+//
+// Performance: the shader runs per pixel, so the canvas is rendered at a fraction of the
+// screen resolution and stretched with CSS (the effect is soft, so this is hard to see).
+// If frames take too long, quality steps down on its own (scale, then blur samples).
 "use strict";
 
 window.RainBackground = (() => {
@@ -13,11 +17,23 @@ void main() {
 	gl_Position = vec4(a_pos, 0.0, 1.0);
 }`;
 
-	let gl, prog, canvas, tex, raf = 0, timer = 0, running = false;
+	// Quality steps, best first: [resolution scale, blur samples, fps].
+	const LEVELS = [
+		[0.75, 16, 30],
+		[0.5, 12, 30],
+		[0.4, 8, 24],
+		[0.3, 6, 20],
+	];
+
+	let gl, prog, canvas, raf = 0, timer = 0, running = false;
 	let start = performance.now();
-	let texSize = [1920, 1080];
+	let level = 0;
+	let lowPower = false;
 	const u = {};
-	const opts = { intensity: 0.4, lightning: false, fps: 30 };
+	const opts = { intensity: 0.4, lightning: false };
+
+	// Adaptive quality: average the time each frame really took vs. the target.
+	let lastFrame = 0, slowFrames = 0, sampled = 0;
 
 	function compile(type, src) {
 		const s = gl.createShader(type);
@@ -27,31 +43,55 @@ void main() {
 		return s;
 	}
 
-	function resize() {
-		const scale = Math.min(window.devicePixelRatio || 1, 1.5);
-		const w = Math.floor(innerWidth * scale), h = Math.floor(innerHeight * scale);
-		if (canvas.width !== w || canvas.height !== h) {
+	function applyLevel() {
+		gl.uniform1i(u.u_blur_iterations, LEVELS[level][1]);
+		resize(true);
+	}
+
+	function resize(force) {
+		const scale = Math.min(window.devicePixelRatio || 1, 1) * LEVELS[level][0];
+		const w = Math.max(1, Math.floor(innerWidth * scale));
+		const h = Math.max(1, Math.floor(innerHeight * scale));
+		if (force || canvas.width !== w || canvas.height !== h) {
 			canvas.width = w;
 			canvas.height = h;
+			gl.viewport(0, 0, w, h);
+			gl.uniform2f(u.u_resolution, w, h);
 		}
-		gl.viewport(0, 0, w, h);
 	}
 
-	function frame() {
+	function frame(now) {
 		if (!running) return;
-		resize();
-		const t = (performance.now() - start) / 1000;
-		gl.uniform1f(u.u_time, t);
+		const fps = LEVELS[level][2];
+		const target = 1000 / fps;
+
+		// Step quality down when frames keep arriving late (slow GPU, e.g. Chromebooks).
+		if (lastFrame) {
+			const took = now - lastFrame;
+			sampled++;
+			if (took > target * 1.6) slowFrames++;
+			if (sampled >= fps * 2) {
+				if (slowFrames > sampled * 0.4 && level < LEVELS.length - 1) {
+					level++;
+					applyLevel();
+				}
+				sampled = slowFrames = 0;
+			}
+		}
+		lastFrame = now;
+
+		gl.uniform1f(u.u_time, (now - start) / 1000);
 		gl.uniform1f(u.u_intensity, opts.intensity);
 		gl.uniform1i(u.u_lightning, opts.lightning ? 1 : 0);
-		gl.uniform2f(u.u_resolution, canvas.width, canvas.height);
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
-		timer = setTimeout(() => (raf = requestAnimationFrame(frame)), 1000 / opts.fps);
+		timer = setTimeout(() => (raf = requestAnimationFrame(frame)), Math.max(0, target - 4));
 	}
 
-	async function init(target, base) {
+	async function init(target, base, options = {}) {
 		canvas = target;
-		gl = canvas.getContext("webgl", { antialias: false, alpha: false, powerPreference: "low-power" });
+		lowPower = !!options.lowPower;
+		level = lowPower ? 2 : 0;
+		gl = canvas.getContext("webgl", { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "low-power" });
 		if (!gl) throw new Error("WebGL unavailable");
 
 		const [fragSrc, img] = await Promise.all([
@@ -85,7 +125,7 @@ void main() {
 		}
 
 		// The image isn't a power of two, so WebGL 1 needs clamping and no mipmaps.
-		tex = gl.createTexture();
+		const tex = gl.createTexture();
 		gl.bindTexture(gl.TEXTURE_2D, tex);
 		gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
 		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
@@ -93,29 +133,31 @@ void main() {
 		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
 		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
 		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-		texSize = [img.naturalWidth, img.naturalHeight];
 
 		// Defaults from the original wallpaper.
 		gl.uniform1i(u.u_tex0, 0);
-		gl.uniform2f(u.u_tex0_resolution, texSize[0], texSize[1]);
+		gl.uniform2f(u.u_tex0_resolution, img.naturalWidth, img.naturalHeight);
 		gl.uniform1f(u.u_speed, 0.25);
 		gl.uniform1f(u.u_normal, 0.5);
 		gl.uniform1f(u.u_brightness, 0.8);
 		gl.uniform1f(u.u_blur_intensity, 0.5);
 		gl.uniform1f(u.u_zoom, 2.61);
-		gl.uniform1i(u.u_blur_iterations, 16);
 		gl.uniform1i(u.u_panning, 0);
 		gl.uniform1i(u.u_post_processing, 1);
 		gl.uniform1i(u.u_texture_fill, 1);
+		applyLevel();
 
 		start = performance.now();
+		window.addEventListener("resize", () => resize(false));
 		document.addEventListener("visibilitychange", () => (document.hidden ? pause() : play()));
 	}
 
 	function play() {
 		if (running || !gl || document.hidden) return;
 		running = true;
-		frame();
+		lastFrame = 0;
+		sampled = slowFrames = 0;
+		raf = requestAnimationFrame(frame);
 	}
 
 	function pause() {
@@ -128,5 +170,12 @@ void main() {
 		Object.assign(opts, next);
 	}
 
-	return { init, play, pause, set };
+	// Switch between the normal and low-power starting quality.
+	function setLowPower(on) {
+		lowPower = on;
+		level = on ? 2 : 0;
+		if (gl) applyLevel();
+	}
+
+	return { init, play, pause, set, setLowPower, get level() { return level; } };
 })();

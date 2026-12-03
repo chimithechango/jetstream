@@ -4,7 +4,7 @@
 const BASE = new URL("./", location.href).pathname;
 
 const DEFAULTS = {
-	wisp: "wss://wisp.mercurywork.shop/",
+	wisp: "", // empty = pick the fastest of WISP_SERVERS
 	transport: "libcurl",
 	search: "duckduckgo",
 	lang: "auto",
@@ -12,6 +12,27 @@ const DEFAULTS = {
 	rainAmount: 40,
 	lightning: false,
 	showShortcuts: true,
+	performance: "auto", // auto | fast | quality
+};
+
+// Public Wisp servers. On startup all are tried at once and the first to answer is used,
+// so one being slow or down doesn't break the proxy.
+const WISP_SERVERS = ["wss://wisp.mercurywork.shop/", "wss://anura.pro/"];
+
+// Chromebooks and other low-end devices get the lighter start page by default.
+const LOW_END_DEVICE =
+	/\bCrOS\b/.test(navigator.userAgent) ||
+	(navigator.hardwareConcurrency || 8) <= 4 ||
+	(navigator.deviceMemory || 8) <= 4;
+const isLite = () => settings.performance === "fast" || (settings.performance === "auto" && LOW_END_DEVICE);
+
+// Servers each search engine's results page loads from. Connecting to them ahead of time
+// (TLS through the Wisp relay costs several round trips) makes the first search much faster.
+const ENGINE_HOSTS = {
+	duckduckgo: ["duckduckgo.com", "links.duckduckgo.com", "external-content.duckduckgo.com", "improving.duckduckgo.com"],
+	google: ["www.google.com", "www.gstatic.com", "ssl.gstatic.com", "encrypted-tbn0.gstatic.com"],
+	bing: ["www.bing.com", "th.bing.com", "r.bing.com"],
+	brave: ["search.brave.com", "cdn.search.brave.com", "imgs.search.brave.com"],
 };
 
 const DEFAULT_SHORTCUTS = [
@@ -99,6 +120,7 @@ const TRANSPORTS = {
 
 const $ = (id) => document.getElementById(id);
 const els = {
+	progress: $("progress"), setPerf: $("set-perf"),
 	home: $("home"), viewport: $("viewport"), status: $("status"), rain: $("rain"), tabs: $("tabs"),
 	homeForm: $("home-form"), homeInput: $("home-input"),
 	barForm: $("bar-form"), barInput: $("bar-input"),
@@ -130,6 +152,8 @@ function loadSettings() {
 	if (!SEARCH_ENGINES[s.search]) {
 		s.search = Object.keys(SEARCH_ENGINES).find((k) => String(s.search).includes(k)) || DEFAULTS.search;
 	}
+	// Older versions saved the old default server; switch those users to automatic selection.
+	if (s.wisp === "wss://wisp.mercurywork.shop/") s.wisp = "";
 	return s;
 }
 let settings = loadSettings();
@@ -158,12 +182,79 @@ let controller = null;
 let iconFrame = null; // a frame that is never shown, used to load favicons through the proxy
 let booting = null;
 
+// Resolve after the first server that completes a Wisp handshake (it sends a CONTINUE packet).
+function probeWisp(url, timeout = 4000) {
+	return new Promise((resolve, reject) => {
+		let ws;
+		const fail = () => {
+			clearTimeout(t);
+			try { ws.close(); } catch {}
+			reject(new Error("unreachable"));
+		};
+		const t = setTimeout(fail, timeout);
+		try {
+			ws = new WebSocket(url);
+		} catch {
+			return fail();
+		}
+		ws.onmessage = () => {
+			clearTimeout(t);
+			ws.close();
+			resolve(url);
+		};
+		ws.onerror = fail;
+	});
+}
+
+let wispInUse = null;
+async function chooseWisp() {
+	if (settings.wisp) return settings.wisp;
+	try {
+		return await Promise.any(WISP_SERVERS.map((u) => probeWisp(u)));
+	} catch {
+		throw new Error("None of the public Wisp servers answered. Check your connection, or set your own server in Settings.");
+	}
+}
+
+const transportScripts = {};
 async function makeTransport() {
 	const t = TRANSPORTS[settings.transport] || TRANSPORTS.libcurl;
-	await loadScript(BASE + t.src);
-	const transport = t.make(settings.wisp);
+	transportScripts[t.src] ||= loadScript(BASE + t.src).catch((e) => {
+		delete transportScripts[t.src]; // allow a retry
+		throw e;
+	});
+	const [wisp] = await Promise.all([chooseWisp(), transportScripts[t.src]]);
+	wispInUse = wisp;
+	const transport = t.make(wisp);
 	if (typeof transport.init === "function" && !transport.ready) await transport.init();
 	return transport;
+}
+
+// Open connections to the search engine's servers before they're needed.
+let lastWarm = 0;
+function preconnect(force = false) {
+	if (!controller || (!force && Date.now() - lastWarm < 45000)) return;	lastWarm = Date.now();
+	const hosts = ENGINE_HOSTS[settings.search] || [];
+	for (const host of hosts) {
+		controller.transport
+			.request(new URL(`https://${host}/`), "HEAD", null, [["User-Agent", navigator.userAgent]], undefined)
+			.then((r) => r.body?.cancel?.())
+			.catch(() => {});
+	}
+}
+
+// A readable page instead of "Internal Service Worker Error" when a site can't be reached.
+function errorPage(error) {
+	const msg = String(error?.message || error).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+	return `<!DOCTYPE html><meta charset="utf-8"><title>Couldn't load page</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;background:#0f1218;color:#e8edf4;display:grid;place-items:center;min-height:90vh;margin:0}
+main{max-width:520px;padding:24px}h1{font-size:22px;margin:0 0 8px}p{color:#9aa5b4}
+button{font:inherit;background:#8cc4ff;color:#0d1117;border:0;border-radius:8px;padding:8px 16px;font-weight:600;cursor:pointer}
+details{margin-top:18px;color:#9aa5b4;font-size:12px}code{word-break:break-all}</style>
+<main><h1>This page didn't load</h1>
+<p>The site or the proxy server didn't answer in time. This is usually temporary.</p>
+<button onclick="location.reload()">Try again</button>
+<details><summary>Details</summary><code>${msg}</code></details></main>`;
 }
 
 // Send the chosen language to every site, so results don't follow the Wisp server's location.
@@ -176,9 +267,25 @@ function installLanguagePlugin(f) {
 	});
 }
 
+function installErrorPage(f) {
+	const plugin = new $scramjet.Plugin("jetstream-errors");
+	plugin.tap(f.hooks.error.request, (context, props) => {
+		const dest = context.rawrequest.destination;
+		if (dest !== "document" && dest !== "iframe") return;
+		props.suppressError = true;
+		props.setResponse = {
+			body: errorPage(context.error),
+			status: 502,
+			statusText: "Bad Gateway",
+			headers: [["Content-Type", "text/html; charset=utf-8"]],
+		};
+	});
+}
+
 function createFrame(iframe) {
 	const f = controller.createFrame(iframe);
 	installLanguagePlugin(f);
+	installErrorPage(f);
 	return f;
 }
 
@@ -186,12 +293,12 @@ async function boot() {
 	if (!("serviceWorker" in navigator)) {
 		throw new Error("Service workers are unavailable. Use HTTPS (GitHub Pages is) and a non-private window.");
 	}
-	setStatus("Starting service worker…");
-	await navigator.serviceWorker.register(BASE + "sw.js", { scope: BASE });
-	const reg = await navigator.serviceWorker.ready;
-
-	setStatus("Connecting to Wisp server…");
-	const transport = await makeTransport();
+	// Register the service worker and connect to the Wisp server at the same time.
+	setStatus("Connecting…");
+	const [reg, transport] = await Promise.all([
+		navigator.serviceWorker.register(BASE + "sw.js", { scope: BASE }).then(() => navigator.serviceWorker.ready),
+		makeTransport(),
+	]);
 
 	const { Controller } = $scramjetController;
 	controller = new Controller({
@@ -207,8 +314,11 @@ async function boot() {
 	await controller.wait();
 	iconFrame = createFrame();
 	setStatus("");
-	renderShortcuts();
+	preconnect(true);
 	renderTabs();
+	// Shortcut icons are nice-to-have: load them once the browser is idle so they don't
+	// compete with a search the user may already be typing.
+	(window.requestIdleCallback || ((cb) => setTimeout(cb, 1500)))(renderShortcuts, { timeout: 3000 });
 }
 
 function ensureBooted() {
@@ -342,12 +452,13 @@ function syncTab(tab) {
 	if (tab === activeTab) updateBar();
 	renderTabs();
 }
-setInterval(() => tabs.forEach(syncTab), 1000);
+setInterval(() => document.hidden || tabs.forEach(syncTab), 1000);
 
 function updateBar() {
 	const tab = activeTab;
 	if (document.activeElement !== els.barInput) els.barInput.value = tab.url || "";
 	document.title = tab.url ? tab.title + " · Jetstream" : "Jetstream";
+	els.progress.classList.toggle("on", !!tab.loading);
 }
 
 // Show the active tab's page, or the start page if it has none.
@@ -398,7 +509,13 @@ $("btn-fwd").addEventListener("click", () => activeTab.frame?.forward());
 $("btn-reload").addEventListener("click", () => activeTab.url && activeTab.frame?.reload());
 $("btn-home").addEventListener("click", () => goHome(activeTab));
 $("btn-full").addEventListener("click", () => (activeTab.url ? activeTab.iframe : document.documentElement).requestFullscreen?.());
-els.barInput.addEventListener("focus", () => els.barInput.select());
+els.barInput.addEventListener("focus", () => {
+	els.barInput.select();
+	preconnect();
+});
+// Warm up connections as soon as the user starts on a search.
+els.homeInput.addEventListener("focus", () => preconnect());
+els.homeInput.addEventListener("input", () => preconnect());
 els.barForm.addEventListener("submit", (e) => {
 	e.preventDefault();
 	els.barInput.blur();
@@ -431,7 +548,7 @@ function applyRain(s = settings) {
 	if (!want) return RainBackground.pause();
 	if (!rainReady) {
 		// Without WebGL the still background image stays in place.
-		rainReady = RainBackground.init(els.rain, BASE).catch((e) => {
+		rainReady = RainBackground.init(els.rain, BASE, { lowPower: isLite() }).catch((e) => {
 			console.warn("Rain background disabled:", e);
 			throw e;
 		});
@@ -542,10 +659,12 @@ function fillSettingsForm(s) {
 	els.setRainAmount.value = s.rainAmount;
 	els.setLightning.checked = s.lightning;
 	els.setShortcuts.checked = s.showShortcuts;
+	els.setPerf.value = s.performance;
 }
 function readSettingsForm() {
 	return {
-		wisp: els.setWisp.value.trim() || DEFAULTS.wisp,
+		performance: els.setPerf.value,
+		wisp: els.setWisp.value.trim(),
 		transport: els.setTransport.value,
 		search: els.setSearch.value,
 		lang: els.setLang.value,
@@ -574,9 +693,12 @@ els.settings.addEventListener("close", async () => {
 	const next = readSettingsForm();
 	const transportChanged = next.wisp !== settings.wisp || next.transport !== settings.transport;
 	const langChanged = next.lang !== settings.lang;
+	const searchChanged = next.search !== settings.search;
 	settings = next;
 	saveSettings();
+	applyLiteMode();
 	applyRain();
+	if (searchChanged) preconnect(true);
 	tickClock();
 	renderShortcuts();
 	if (transportChanged && controller) {
@@ -591,8 +713,16 @@ els.settings.addEventListener("close", async () => {
 	}
 });
 
+// Lite mode: lower-resolution rain and no live background blur behind panels (that blur is
+// recomputed on every rain frame, which is expensive on Chromebook GPUs).
+function applyLiteMode() {
+	document.documentElement.classList.toggle("lite", isLite());
+	RainBackground.setLowPower(isLite());
+}
+
 // ---------- Start ----------
 
+applyLiteMode();
 renderShortcuts();
 // Deep links: https://you.github.io/repo/#https://example.com
 const initial = location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : null;

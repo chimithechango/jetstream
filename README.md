@@ -42,6 +42,16 @@ It works at a subfolder (`/repo/`) or at a root domain (`<you>.github.io`) with 
 * Deep link: `https://<you>.github.io/jetstream/#https://example.com`
 * The **eye** button in the toolbar opens the proxy in a tab whose address bar shows `about:blank` and which isn't saved in history.
 
+## Speed tips
+
+* **Search engine matters most.** Through the proxy, Bing and Brave results load in about 1 s and
+  DuckDuckGo in about 1.5 s. Google often takes 3–15 s because its results pages make many more requests.
+* **Chromebooks:** Settings → Performance → *Lite* (on automatically for Chromebooks and low-end
+  devices) renders the rain at low resolution and drops the background blur behind panels.
+* **Wisp server:** leave it empty to use whichever public server answers first. A server close to you
+  (see below) is the single biggest speed-up, because every new connection costs several round trips to it.
+* The proxy opens connections to your search engine's servers ahead of time, so the first search doesn't pay for them.
+
 ## Running your own Wisp server (recommended)
 
 Public Wisp servers can be slow, rate-limited or blocked. Running your own takes one command on any
