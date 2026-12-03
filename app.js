@@ -360,6 +360,18 @@ function installPlugins(f) {
 		const dest = context.rawrequest.destination;
 		if (dest !== "document" && dest !== "iframe") return;
 		props.suppressError = true;
+		// A link from a proxied page to Jetstream's own site: open it directly instead.
+		const raw = context.rawrequest;
+		const target = unproxy(String(raw.rawUrl?.href || raw.rawUrl || raw.url || ""));
+		if (ownSitePage(target)) {
+			props.setResponse = {
+				body: `<!DOCTYPE html><script>location.replace(${JSON.stringify(ownSitePage(target) === "other" ? target : "about:blank")})</script>`,
+				status: 200,
+				statusText: "OK",
+				headers: [["Content-Type", "text/html; charset=utf-8"]],
+			};
+			return;
+		}
 		props.setResponse = {
 			body: errorPage(context.error),
 			status: 502,
@@ -616,6 +628,24 @@ async function navigate(tab, input) {
 		return;
 	}
 
+	// Pages on Jetstream's own site (e.g. your other GitHub Pages projects) can't go through
+	// the proxy: Scramjet refuses to fetch its own origin. They don't need it, so load them directly.
+	const own = ownSitePage(url);
+	if (own === "jetstream") return goHome(tab);
+	if (own) {
+		tab.internal = null;
+		tab.direct = true;
+		tab.url = url;
+		tab.title = new URL(url).pathname.split("/").filter(Boolean).pop() || new URL(url).hostname;
+		tab.iconTried = new Set();
+		tab.icon = new URL("/favicon.ico", url).href;
+		tab.loading = true;
+		tab.iframe.src = url;
+		recordHistory(url, "");
+		update();
+		return;
+	}
+
 	try {
 		await ensureBooted();
 	} catch {
@@ -623,6 +653,7 @@ async function navigate(tab, input) {
 	}
 	if (!tab.frame) tab.frame = createFrame(tab.iframe);
 	tab.internal = null;
+	tab.direct = false;
 	tab.url = url;
 	tab.title = new URL(url).hostname.replace(/^www\./, "");
 	tab.iconTried = new Set();
@@ -631,6 +662,19 @@ async function navigate(tab, input) {
 	tab.frame.go(url);
 	recordHistory(url, "");
 	update();
+}
+
+// Is this URL on the same site Jetstream is served from? "jetstream" = Jetstream itself.
+function ownSitePage(url) {
+	let u;
+	try {
+		u = new URL(url);
+	} catch {
+		return null;
+	}
+	if (u.origin !== location.origin) return null;
+	if (u.pathname.startsWith(BASE) || u.pathname + "/" === BASE) return "jetstream";
+	return "other";
 }
 
 // Open a built-in page, reusing its tab if one is already open.
@@ -657,6 +701,26 @@ function goHome(tab) {
 function syncTab(tab) {
 	if (!tab.url) return;
 	if (tab.internal) {
+		if (tab === activeTab) updateBar();
+		renderTabs();
+		return;
+	}
+	let direct = null;
+	try {
+		const href = tab.iframe.contentWindow.location.href;
+		if (ownSitePage(href) === "other") direct = href;
+	} catch {}
+	if (direct || (tab.direct && !tab.frame)) {
+		// A page from Jetstream's own site, loaded without the proxy.
+		tab.direct = true;
+		if (direct) tab.url = direct;
+		try {
+			const doc = tab.iframe.contentDocument;
+			if (doc?.title) tab.title = doc.title;
+			const icon = doc?.querySelector('link[rel~="icon"][href]')?.href;
+			if (icon && !tab.iconTried.has(icon)) tab.icon = icon;
+		} catch {}
+		if (!tab.loading) recordHistory(tab.url, tab.title);
 		if (tab === activeTab) updateBar();
 		renderTabs();
 		return;
@@ -917,6 +981,20 @@ function hookFrameLinks(tab) {
 		const hit = linkFrom(e);
 		if (!hit || e.defaultPrevented) return;
 		const target = (hit.a.getAttribute("target") || "").toLowerCase();
+		// On a page from Jetstream's own site (loaded directly), send links to other sites through the proxy.
+		if (tab.direct && !ownSitePage(hit.url) && !(e.ctrlKey || e.metaKey || e.shiftKey || (target && !["_self", "_parent", "_top"].includes(target)))) {
+			e.preventDefault();
+			e.stopPropagation();
+			navigate(tab, hit.url);
+			return;
+		}
+		// Links to Jetstream's own site can't go through the proxy; open them directly.
+		if (ownSitePage(hit.url) && !(e.ctrlKey || e.metaKey || e.shiftKey || (target && !["_self", "_parent", "_top"].includes(target)))) {
+			e.preventDefault();
+			e.stopPropagation();
+			navigate(tab, hit.url);
+			return;
+		}
 		const wantsNew = e.ctrlKey || e.metaKey || e.shiftKey || (target && !["_self", "_parent", "_top"].includes(target));
 		if (!wantsNew) return;
 		e.preventDefault();
