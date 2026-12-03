@@ -425,12 +425,72 @@ function proxiedUrl(url) {
 	if (!iconFrame) return null;
 	return new URL(iconFrame.prefix + controller.config.codec.encode(url), location.href).href;
 }
-function proxiedIcon(url) {
+// Places to get a site's icon from, best first. Many sites (Discord, for one) have no
+// /favicon.ico, so fall back to Google's and DuckDuckGo's icon services.
+function iconSources(url) {
 	try {
-		return proxiedUrl(new URL(url).origin + "/favicon.ico");
+		const { origin, hostname } = new URL(url);
+		if (!iconFrame) return [];
+		return [
+			origin + "/favicon.ico",
+			`https://www.google.com/s2/favicons?domain=${hostname}&sz=64`,
+			`https://icons.duckduckgo.com/ip3/${hostname}.ico`,
+		].map(proxiedUrl);
 	} catch {
-		return null;
+		return [];
 	}
+}
+
+// Remember which icon worked (or didn't) for each site, so the next visit skips failed ones.
+// Stored without the proxy prefix, which changes every session.
+const iconMemory = loadJSON("jetstream:icons", {});
+const iconKey = (src) => src.replace(/^.*?\/~\/sj\/[^/]+\/[^/]+\//, "");
+let iconSaveTimer = 0;
+function rememberIcon(url, src, ok) {
+	let host;
+	try {
+		host = new URL(url).hostname;
+	} catch {
+		return;
+	}
+	const m = (iconMemory[host] ||= { bad: [] });
+	const key = iconKey(src);
+	if (ok) m.good = key;
+	else if (!m.bad.includes(key)) m.bad.push(key);
+	clearTimeout(iconSaveTimer);
+	iconSaveTimer = setTimeout(() => localStorage.setItem("jetstream:icons", JSON.stringify(iconMemory)), 2000);
+}
+// The icon to try next for a site, skipping any that already failed. `extra` are icons the page declares.
+function nextIcon(url, extra = [], tried = new Set()) {
+	let m = null;
+	try {
+		m = iconMemory[new URL(url).hostname];
+	} catch {}
+	const list = [...extra, ...iconSources(url)];
+	const good = m?.good && list.find((src) => iconKey(src) === m.good);
+	if (good && !tried.has(good)) return good;
+	return list.find((src) => !tried.has(src) && !m?.bad.includes(iconKey(src))) || null;
+}
+const proxiedIcon = (url) => nextIcon(url);
+
+// Load a site's icon into an <img>, moving on to the next source whenever one fails.
+function loadIcon(img, url, onLoad) {
+	const tried = new Set();
+	const attempt = () => {
+		const src = nextIcon(url, [], tried);
+		if (!src) return;
+		tried.add(src);
+		img.onload = () => {
+			rememberIcon(url, src, true);
+			onLoad?.();
+		};
+		img.onerror = () => {
+			rememberIcon(url, src, false);
+			attempt();
+		};
+		img.src = src;
+	};
+	attempt();
 }
 
 // ---------- URL helpers ----------
@@ -495,7 +555,7 @@ function newTab(input, { background = false } = {}) {
 	iframe.hidden = true;
 	iframe.setAttribute("allow", "fullscreen; autoplay; clipboard-read; clipboard-write; encrypted-media; picture-in-picture");
 	els.viewport.appendChild(iframe);
-	const tab = { id: nextTabId++, iframe, frame: null, url: null, internal: null, title: "New Tab", icon: null, loading: false };
+	const tab = { id: nextTabId++, iframe, frame: null, url: null, internal: null, title: "New Tab", icon: null, iconTried: new Set(), loading: false };
 	iframe.addEventListener("load", () => {
 		tab.loading = false;
 		hookFrameKeys(iframe);
@@ -552,6 +612,7 @@ async function navigate(tab, input) {
 	tab.internal = null;
 	tab.url = url;
 	tab.title = new URL(url).hostname.replace(/^www\./, "");
+	tab.iconTried = new Set();
 	tab.icon = proxiedIcon(url);
 	tab.loading = true;
 	tab.frame.go(url);
@@ -590,12 +651,21 @@ function syncTab(tab) {
 	if (!tab.frame) return;
 	const real = realUrl(tab);
 	if (real && real !== tab.url) {
-		if (new URL(real).origin !== new URL(tab.url).origin) tab.icon = proxiedIcon(real);
+		if (new URL(real).origin !== new URL(tab.url).origin) {
+			tab.iconTried = new Set();
+			tab.icon = proxiedIcon(real);
+		}
 		tab.url = real;
 	}
 	try {
-		const t = tab.iframe.contentDocument?.title;
-		if (t) tab.title = t;
+		const doc = tab.iframe.contentDocument;
+		if (doc?.title) tab.title = doc.title;
+		// Prefer the icon the page itself declares (already rewritten to go through the proxy).
+		const declared = [...(doc?.querySelectorAll('link[rel~="icon"][href]') || [])]
+			.map((l) => l.href)
+			.filter((h) => h.startsWith(location.origin));
+		const best = nextIcon(tab.url, declared.reverse(), tab.iconTried);
+		if (best && declared.includes(best) && best !== tab.icon) tab.icon = best;
 	} catch {}
 	if (!tab.loading) recordHistory(tab.url, tab.title);
 	if (tab === activeTab) updateBar();
@@ -642,9 +712,19 @@ function renderTabs() {
 	}).join("");
 	if (els.tabs.innerHTML !== html) {
 		els.tabs.innerHTML = html;
-		els.tabs.querySelectorAll("img.fav").forEach((img) =>
-			img.addEventListener("error", () => img.replaceWith(Object.assign(document.createElement("span"), { innerHTML: ICONS.globe }).firstChild)),
-		);
+		els.tabs.querySelectorAll("img.fav").forEach((img) => {
+			const t = tabFromEl(img.closest(".tab"));
+			img.addEventListener("load", () => t?.url && rememberIcon(t.url, img.getAttribute("src"), true));
+			img.addEventListener("error", () => {
+				// Try the next icon source; show a globe once they've all failed.
+				if (!t) return;
+				const bad = img.getAttribute("src");
+				t.iconTried.add(bad);
+				if (t.url) rememberIcon(t.url, bad, false);
+				t.icon = t.url ? nextIcon(t.url, [], t.iconTried) : null;
+				renderTabs();
+			});
+		});
 	}
 }
 
@@ -901,16 +981,14 @@ function renderShortcuts() {
 		ico.className = "ico";
 		ico.style.background = AVATAR_COLORS[[...sc.name].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_COLORS.length];
 		ico.textContent = sc.name.trim().charAt(0).toUpperCase();
-		const src = proxiedIcon(sc.url);
-		if (src) {
+		if (iconFrame) {
 			const img = new Image();
 			img.alt = "";
-			img.onload = () => {
+			loadIcon(img, sc.url, () => {
 				ico.textContent = "";
 				ico.style.background = "transparent";
 				ico.appendChild(img);
-			};
-			img.src = src;
+			});
 		}
 		const name = document.createElement("span");
 		name.className = "name";
