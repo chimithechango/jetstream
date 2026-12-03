@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<title>Jetstream</title>
+	<script>
+		// GitHub Pages serves this for unknown paths (e.g. a stale proxied URL after the
+		// service worker restarted). Send the visitor back to the proxy home page.
+		var parts = location.pathname.split("/~/")[0];
+		location.replace(parts.endsWith("/") ? parts : parts + "/");
+	</script>
+</head>
+<body>Redirecting…</body>
+</html>

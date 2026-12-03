@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Jetstream</title>
+	<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛰️</text></svg>" />
+	<link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+	<!-- Browser chrome (hidden until a page is opened) -->
+	<header id="bar" hidden>
+		<button id="btn-home" title="Home">⌂</button>
+		<button id="btn-back" title="Back">←</button>
+		<button id="btn-fwd" title="Forward">→</button>
+		<button id="btn-reload" title="Reload">↻</button>
+		<form id="bar-form">
+			<input id="bar-input" type="text" autocomplete="off" spellcheck="false" placeholder="Search or enter address" />
+		</form>
+		<button id="btn-full" title="Fullscreen">⛶</button>
+		<button id="btn-settings-2" title="Settings">⚙</button>
+	</header>
+
+	<!-- Home screen -->
+	<main id="home">
+		<h1>Jetstream</h1>
+		<p class="sub">A web proxy that runs entirely on static hosting. Powered by Scramjet.</p>
+		<form id="home-form">
+			<input id="home-input" type="text" autocomplete="off" spellcheck="false" placeholder="Search the web or type a URL" autofocus />
+		</form>
+		<div id="status" class="status"></div>
+		<div class="quick">
+			<button data-url="https://duckduckgo.com">DuckDuckGo</button>
+			<button data-url="https://en.wikipedia.org">Wikipedia</button>
+			<button data-url="https://www.youtube.com">YouTube</button>
+			<button data-url="https://www.reddit.com">Reddit</button>
+			<button data-url="https://github.com">GitHub</button>
+		</div>
+		<button id="btn-settings" class="link">⚙ Settings</button>
+	</main>
+
+	<iframe id="frame" hidden></iframe>
+
+	<!-- Settings -->
+	<dialog id="settings">
+		<form method="dialog" id="settings-form">
+			<h2>Settings</h2>
+			<label>Wisp server
+				<input id="set-wisp" type="text" spellcheck="false" />
+			</label>
+			<small>The WebSocket relay that actually reaches the web. GitHub Pages can't run one, so this points at an external server. Self-host one with <code>npx -p @mercuryworkshop/wisp-js wisp-js-server</code> or any Wisp server.</small>
+			<label>Transport
+				<select id="set-transport">
+					<option value="libcurl">libcurl.js (end-to-end TLS)</option>
+					<option value="epoxy">epoxy-tls (end-to-end TLS)</option>
+				</select>
+			</label>
+			<label>Search engine
+				<select id="set-search">
+					<option value="https://duckduckgo.com/?q=%s">DuckDuckGo</option>
+					<option value="https://www.google.com/search?q=%s">Google</option>
+					<option value="https://www.bing.com/search?q=%s">Bing</option>
+					<option value="https://search.brave.com/search?q=%s">Brave</option>
+				</select>
+			</label>
+			<div class="row">
+				<button id="set-cloak" type="button">Open in about:blank tab</button>
+				<button id="set-reset" type="button">Reset</button>
+				<button value="save" class="primary">Save</button>
+			</div>
+		</form>
+	</dialog>
+
+	<script src="./vendor/scramjet/scramjet.js"></script>
+	<script src="./vendor/controller/controller.api.js"></script>
+	<script src="./app.js"></script>
+</body>
+</html>
