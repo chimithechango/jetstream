@@ -1,0 +1,376 @@
+// jetstream://settings — talks to the main page through window.parent.Jetstream.
+"use strict";
+
+const J = parent.Jetstream;
+const $ = (id) => document.getElementById(id);
+if (!J) document.body.innerHTML = "<p style='padding:30px'>Open this page from Jetstream's ⚙ button.</p>";
+
+function toast(msg) {
+	const t = $("toast");
+	t.textContent = msg;
+	t.classList.add("show");
+	clearTimeout(toast.timer);
+	toast.timer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+const fmtBytes = (n) => (n == null ? "?" : n < 1024 * 1024 ? `${Math.round(n / 1024)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+// ---------- Generic binding: every [data-key] control mirrors one setting ----------
+
+const controls = [...document.querySelectorAll("[data-key]")];
+
+function readControl(el) {
+	if (el.type === "checkbox") return el.checked;
+	if (el.type === "range") return +el.value;
+	return el.value.trim();
+}
+function writeControl(el, v) {
+	if (el.type === "checkbox") el.checked = !!v;
+	else el.value = v ?? "";
+}
+
+function fill() {
+	const s = J.settings;
+	for (const el of controls) if (document.activeElement !== el) writeControl(el, s[el.dataset.key]);
+	for (const v of document.querySelectorAll("[data-value-for]")) v.textContent = s[v.dataset.valueFor];
+	document.documentElement.style.setProperty("--accent", s.accent);
+	for (const b of document.querySelectorAll(".bg-mode")) b.classList.toggle("active", b.dataset.mode === s.background);
+	$("bg-source").textContent = s.bgImage === "upload" ? "Your uploaded picture" : s.bgImage ? s.bgImage : "Built-in photo";
+	if (document.activeElement !== $("bg-url")) $("bg-url").value = s.bgImage && s.bgImage !== "upload" ? s.bgImage : "";
+	$("panic-record").textContent = s.panicKey || "Click to set";
+	$("cloak-preset").value = cloakPresetFor(s);
+	refreshConditions(s);
+}
+
+// Rows marked data-show-if="key=a|b" only show when that setting has one of those values.
+function refreshConditions(s) {
+	const state = { ...s, cloakCustom: $("cloak-preset").value === "custom" };
+	for (const row of document.querySelectorAll("[data-show-if]")) {
+		const [key, vals] = row.dataset.showIf.split("=");
+		row.hidden = !vals.split("|").includes(String(state[key]));
+	}
+}
+
+for (const el of controls) {
+	// Text boxes save when you leave them (or press Enter); everything else saves as you change it.
+	const lazy = el.type === "text" || el.type === "url" || el.hasAttribute("data-lazy");
+	el.addEventListener(lazy ? "change" : "input", async () => {
+		const key = el.dataset.key;
+		const value = readControl(el);
+		if (key === "customSearch" && value && !value.includes("%s")) return toast("The search URL needs %s where the words go.");
+		await J.update({ [key]: value });
+		fill();
+		if (key === "wisp" || key === "transport" || key === "connections") toast("Reconnected with the new connection settings.");
+	});
+}
+
+// ---------- Language list ----------
+
+$("lang").innerHTML =
+	`<option value="auto">Automatic (${escapeHtml(navigator.language)})</option>` +
+	J.LANGUAGES.map((l) => `<option value="${l.tag}">${escapeHtml(l.name)}</option>`).join("");
+
+// ---------- Background ----------
+
+const base = new URL("../", location.href).href;
+$("mode-rain").style.backgroundImage = `url("${base}rain/background.webp")`;
+$("mode-image").style.backgroundImage = `url("${base}rain/background.webp")`;
+function paintColorPreview() {
+	const s = J.settings;
+	$("mode-color").style.background = `linear-gradient(160deg, ${s.bgColor1}, ${s.bgColor2})`;
+}
+for (const b of document.querySelectorAll(".bg-mode")) {
+	b.addEventListener("click", async () => {
+		await J.update({ background: b.dataset.mode });
+		fill();
+	});
+}
+$("bg-upload").addEventListener("click", () => $("bg-file").click());
+$("bg-file").addEventListener("change", async () => {
+	const file = $("bg-file").files[0];
+	if (!file) return;
+	if (file.size > 25 * 1024 * 1024) return toast("That picture is too big (25 MB at most).");
+	await J.setBackgroundFile(file);
+	if (J.settings.background === "color" || J.settings.background === "none") await J.update({ background: "image" });
+	fill();
+	toast("Background updated.");
+});
+$("bg-default").addEventListener("click", async () => {
+	await J.clearBackgroundFile();
+	fill();
+});
+$("bg-url-set").addEventListener("click", async () => {
+	let url = $("bg-url").value.trim();
+	if (!url) return;
+	if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+	await J.update({ bgImage: url });
+	fill();
+	toast("Background updated.");
+});
+
+const GRADIENTS = [
+	["#24344d", "#0f1218"], ["#3a1c71", "#d76d77"], ["#0f2027", "#2c5364"], ["#134e5e", "#71b280"],
+	["#42275a", "#734b6d"], ["#141e30", "#243b55"], ["#000000", "#000000"], ["#1f1c2c", "#928dab"],
+];
+$("color-presets").innerHTML = GRADIENTS.map(([a, b]) =>
+	`<button style="background:linear-gradient(160deg,${a},${b})" data-c1="${a}" data-c2="${b}" title="${a} → ${b}"></button>`).join("");
+$("color-presets").addEventListener("click", async (e) => {
+	const b = e.target.closest("button");
+	if (!b) return;
+	await J.update({ bgColor1: b.dataset.c1, bgColor2: b.dataset.c2 });
+	fill();
+	paintColorPreview();
+});
+for (const k of ["bgColor1", "bgColor2"]) document.querySelector(`[data-key="${k}"]`).addEventListener("input", paintColorPreview);
+
+const ACCENTS = ["#8cc4ff", "#a78bfa", "#f472b6", "#fb923c", "#facc15", "#4ade80", "#2dd4bf", "#f87171"];
+$("accent-presets").innerHTML = ACCENTS.map((c) => `<button style="background:${c}" data-c="${c}" title="${c}"></button>`).join("");
+$("accent-presets").addEventListener("click", async (e) => {
+	const b = e.target.closest("button");
+	if (!b) return;
+	await J.update({ accent: b.dataset.c });
+	fill();
+});
+
+// ---------- Shortcuts editor ----------
+
+function renderShortcuts() {
+	const list = J.shortcuts;
+	$("sc-list").innerHTML = list.length
+		? list.map((s, i) => `<div class="item" data-i="${i}">
+			<div class="grow" style="display:flex;gap:8px">
+				<input type="text" data-f="name" value="${escapeHtml(s.name)}" maxlength="24" style="max-width:160px" />
+				<input type="text" data-f="url" value="${escapeHtml(s.url)}" spellcheck="false" />
+			</div>
+			<div class="actions">
+				<button data-a="up" title="Move up" ${i ? "" : "disabled"}>↑</button>
+				<button data-a="down" title="Move down" ${i < list.length - 1 ? "" : "disabled"}>↓</button>
+				<button data-a="del" class="danger" title="Remove">✕</button>
+			</div></div>`).join("")
+		: `<div class="empty">No shortcuts yet.</div>`;
+}
+$("sc-list").addEventListener("click", (e) => {
+	const b = e.target.closest("button[data-a]");
+	if (!b) return;
+	const i = +b.closest(".item").dataset.i;
+	const list = J.shortcuts;
+	if (b.dataset.a === "del") list.splice(i, 1);
+	else {
+		const j = b.dataset.a === "up" ? i - 1 : i + 1;
+		[list[i], list[j]] = [list[j], list[i]];
+	}
+	J.setShortcuts(list);
+	renderShortcuts();
+});
+$("sc-list").addEventListener("change", (e) => {
+	const input = e.target.closest("input[data-f]");
+	if (!input) return;
+	const i = +input.closest(".item").dataset.i;
+	const list = J.shortcuts;
+	let v = input.value.trim();
+	if (!v) return renderShortcuts();
+	if (input.dataset.f === "url" && !/^[a-z][a-z0-9+.-]*:\/\//i.test(v)) v = "https://" + v;
+	list[i][input.dataset.f] = v;
+	J.setShortcuts(list);
+	renderShortcuts();
+});
+$("sc-add").addEventListener("click", () => {
+	J.setShortcuts([...J.shortcuts, { name: "New", url: "https://example.com" }]);
+	renderShortcuts();
+	const inputs = $("sc-list").querySelectorAll("input[data-f=name]");
+	inputs[inputs.length - 1]?.select();
+});
+$("sc-reset").addEventListener("click", () => {
+	if (!confirm("Replace your shortcuts with the default ones?")) return;
+	J.setShortcuts(J.defaultShortcuts());
+	renderShortcuts();
+});
+
+// ---------- Speed / stats ----------
+
+async function refreshStats() {
+	const st = J.status();
+	$("perf-stats").innerHTML = `
+		<div class="stat"><div class="n">${st.cached}</div><div class="k">files loaded from saved copies this session</div></div>
+		<div class="stat"><div class="n">${st.blocked}</div><div class="k">ads and trackers blocked this session</div></div>`;
+	try {
+		const info = await J.cacheInfo();
+		$("cache-info").textContent = `${info.entries} files saved · about ${fmtBytes(info.usage)} used by Jetstream on this device`;
+	} catch {
+		$("cache-info").textContent = "Unavailable in this browser.";
+	}
+	$("conn-now").textContent = st.wisp ? `Connected to ${st.wisp} using ${st.transport}.` : "Not connected yet.";
+	$("about-stats").innerHTML = `
+		<div class="stat"><div class="n">${escapeHtml(J.VERSION)}</div><div class="k">Jetstream</div></div>
+		<div class="stat"><div class="n">${escapeHtml(st.scramjet || "2.x")}</div><div class="k">Scramjet</div></div>
+		<div class="stat"><div class="n">${st.lite ? "Lite" : "Full"}</div><div class="k">current performance mode</div></div>`;
+}
+$("block-count").textContent = J.status().blocklistSize;
+$("lowend-note").textContent = J.LOW_END_DEVICE ? " (this device counts as one)" : "";
+$("cache-clear").addEventListener("click", async () => {
+	await J.clearCache();
+	await refreshStats();
+	toast("Saved files cleared.");
+});
+
+// ---------- Privacy ----------
+
+$("open-history").addEventListener("click", (e) => {
+	e.preventDefault();
+	J.open("jetstream://history", { newTab: true });
+});
+$("history-clear").addEventListener("click", () => {
+	if (!confirm("Delete all of your Jetstream history?")) return;
+	J.clearHistory();
+	toast("History cleared.");
+});
+$("cookies-clear").addEventListener("click", async () => {
+	if (!confirm("Sign out of every site you've used through Jetstream?")) return;
+	await J.clearCookies();
+	toast("Cookies cleared.");
+});
+
+const CLOAKS = {
+	classroom: { cloakTitle: "Home", cloakIcon: "https://ssl.gstatic.com/classroom/favicon.png" },
+	drive: { cloakTitle: "My Drive - Google Drive", cloakIcon: "https://ssl.gstatic.com/images/branding/product/1x/drive_2020q4_32dp.png" },
+	docs: { cloakTitle: "Google Docs", cloakIcon: "https://ssl.gstatic.com/docs/documents/images/kix-favicon7.ico" },
+	gmail: { cloakTitle: "Inbox", cloakIcon: "https://ssl.gstatic.com/ui/v1/icons/mail/rfr/gmail.ico" },
+	canvas: { cloakTitle: "Dashboard", cloakIcon: "https://www.instructure.com/favicon.ico" },
+	wikipedia: { cloakTitle: "Wikipedia", cloakIcon: "https://en.wikipedia.org/static/favicon/wikipedia.ico" },
+};
+function cloakPresetFor(s) {
+	if (!s.cloakTitle && !s.cloakIcon) return $("cloak-preset").value === "custom" ? "custom" : "";
+	const hit = Object.entries(CLOAKS).find(([, c]) => c.cloakTitle === s.cloakTitle && c.cloakIcon === s.cloakIcon);
+	return hit ? hit[0] : "custom";
+}
+$("cloak-preset").addEventListener("change", async () => {
+	const v = $("cloak-preset").value;
+	if (v === "custom") return refreshConditions(J.settings);
+	await J.update(CLOAKS[v] || { cloakTitle: "", cloakIcon: "" });
+	fill();
+});
+$("open-blank").addEventListener("click", () => {
+	if (!J.openCloaked()) toast("Pop-up blocked. Allow pop-ups for this site and try again.");
+});
+
+// Panic key: click the button, then press the key (or combination) to use.
+let recording = false;
+$("panic-record").addEventListener("click", () => {
+	recording = true;
+	$("panic-record").textContent = "Press a key…";
+});
+window.addEventListener("keydown", async (e) => {
+	if (!recording) return;
+	if (["Control", "Alt", "Shift", "Meta"].includes(e.key)) return;
+	e.preventDefault();
+	e.stopImmediatePropagation();
+	recording = false;
+	if (e.key === "Escape") return fill();
+	await J.update({ panicKey: J.comboOf(e) });
+	fill();
+	toast(`Panic key set to ${J.settings.panicKey}.`);
+}, true);
+$("panic-clear").addEventListener("click", async () => {
+	recording = false;
+	await J.update({ panicKey: "" });
+	fill();
+});
+
+// ---------- Connection ----------
+
+$("test-servers").addEventListener("click", async () => {
+	$("test-servers").disabled = true;
+	$("server-results").innerHTML = `<div class="empty">Testing…</div>`;
+	const results = await J.testServers();
+	const st = J.status();
+	$("server-results").innerHTML = results.map((r) => `<div class="item">
+		<div class="grow"><span>${escapeHtml(r.url)}${r.url === st.wisp ? " <span class='sub'>(in use)</span>" : ""}</span></div>
+		<span class="${r.ms == null ? "bad" : "ok"}">${r.ms == null ? "No answer" : r.ms + " ms"}</span>
+		${r.url === J.settings.wisp ? "" : `<button data-use="${escapeHtml(r.url)}" ${r.ms == null ? "disabled" : ""}>Use</button>`}
+	</div>`).join("");
+	$("test-servers").disabled = false;
+});
+$("server-results").addEventListener("click", async (e) => {
+	const b = e.target.closest("button[data-use]");
+	if (!b) return;
+	await J.update({ wisp: b.dataset.use });
+	fill();
+	toast("Switched server.");
+	$("test-servers").click();
+});
+
+// ---------- Backup ----------
+
+$("export").addEventListener("click", () => {
+	const blob = new Blob([JSON.stringify(J.exportData(), null, 2)], { type: "application/json" });
+	const a = document.createElement("a");
+	a.href = URL.createObjectURL(blob);
+	a.download = "jetstream-settings.json";
+	a.click();
+	setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$("import").addEventListener("click", () => $("import-file").click());
+$("import-file").addEventListener("change", async () => {
+	const file = $("import-file").files[0];
+	if (!file) return;
+	try {
+		await J.importData(JSON.parse(await file.text()));
+		fill();
+		renderShortcuts();
+		toast("Settings imported.");
+	} catch (e) {
+		toast(e.message || "That file couldn't be read.");
+	}
+	$("import-file").value = "";
+});
+$("reset").addEventListener("click", async () => {
+	if (!confirm("Reset every setting to its default?")) return;
+	await J.reset();
+	fill();
+	toast("Settings reset.");
+});
+
+// ---------- Navigation & search ----------
+
+const links = [...document.querySelectorAll("nav.side a")];
+const sections = links.map((a) => document.querySelector(a.getAttribute("href")));
+function markActive() {
+	let current = sections[0];
+	for (const s of sections) if (s.getBoundingClientRect().top < 120) current = s;
+	links.forEach((a, i) => a.classList.toggle("active", sections[i] === current));
+}
+addEventListener("scroll", markActive, { passive: true });
+links.forEach((a) =>
+	a.addEventListener("click", (e) => {
+		e.preventDefault();
+		document.querySelector(a.getAttribute("href")).scrollIntoView({ behavior: "smooth" });
+	}),
+);
+
+$("search").addEventListener("input", () => {
+	const q = $("search").value.trim().toLowerCase();
+	for (const sec of sections) {
+		let any = false;
+		for (const row of sec.querySelectorAll(".setting")) {
+			const match = !q || row.textContent.toLowerCase().includes(q);
+			row.classList.toggle("hidden-by-search", !match);
+			any ||= match;
+		}
+		sec.hidden = !!q && !any && !sec.querySelector("h2").textContent.toLowerCase().includes(q);
+	}
+});
+
+// ---------- Start ----------
+
+fill();
+paintColorPreview();
+renderShortcuts();
+refreshStats();
+markActive();
+setInterval(() => document.hidden || refreshStats(), 3000);
+// Keep in sync if settings change elsewhere (e.g. the ☆ button or another tab).
+addEventListener("focus", () => {
+	fill();
+	renderShortcuts();
+});

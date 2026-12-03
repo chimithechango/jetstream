@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Settings</title>
+	<link rel="stylesheet" href="./pages.css" />
+</head>
+<body>
+<div class="layout">
+	<nav class="side" id="nav">
+		<div class="title">Settings</div>
+		<input id="search" type="search" placeholder="Search settings" autocomplete="off" />
+		<a href="#general"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>Search &amp; general</a>
+		<a href="#appearance"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 16l5-5 4 4 3-3 6 6" /></svg>Background &amp; look</a>
+		<a href="#startpage"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z" /></svg>Start page</a>
+		<a href="#performance"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg>Speed</a>
+		<a href="#privacy"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /></svg>Privacy &amp; stealth</a>
+		<a href="#connection"><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a14 14 0 0 1 20 0" /><circle cx="12" cy="19.5" r="1" /></svg>Connection</a>
+		<a href="#keyboard"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2" /><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" /></svg>Keyboard</a>
+		<a href="#data"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg>Backup &amp; reset</a>
+		<a href="#about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" /></svg>About</a>
+	</nav>
+
+	<main class="content">
+		<h1>Settings</h1>
+		<p class="lead">Changes apply right away and are saved in this browser.</p>
+
+		<!-- ================= General ================= -->
+		<section class="card" id="general">
+			<h2>Search &amp; general</h2>
+			<div class="setting">
+				<div class="label"><b>Search engine</b><small>Bing and Brave load fastest through the proxy. Google makes many more requests and is the slowest.</small></div>
+				<div class="control">
+					<select data-key="search">
+						<option value="duckduckgo">DuckDuckGo</option>
+						<option value="bing">Bing (fastest)</option>
+						<option value="brave">Brave (fast)</option>
+						<option value="google">Google (slowest)</option>
+						<option value="custom">Custom…</option>
+					</select>
+				</div>
+			</div>
+			<div class="setting" data-show-if="search=custom">
+				<div class="label"><b>Custom search URL</b><small>Use <code>%s</code> where the search words go, e.g. <code>https://www.startpage.com/do/search?q=%s</code></small></div>
+				<div class="control"><input type="url" data-key="customSearch" spellcheck="false" placeholder="https://example.com/search?q=%s" /></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Language</b><small>Used for search results and sent to every site, so pages come back in this language instead of the proxy server's.</small></div>
+				<div class="control"><select data-key="lang" id="lang"></select></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Reopen tabs on startup</b><small>Open the tabs you had last time.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="restoreTabs" /></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Open shortcuts in a new tab</b></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="shortcutsNewTab" /></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Ask before closing Jetstream</b><small>Warns you if you close or reload the page while sites are open.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="confirmLeave" /></div>
+			</div>
+		</section>
+
+		<!-- ================= Appearance ================= -->
+		<section class="card" id="appearance">
+			<h2>Background &amp; look</h2>
+			<div class="bg-modes" id="bg-modes">
+				<button class="bg-mode" data-mode="rain" id="mode-rain"><span>Rain</span></button>
+				<button class="bg-mode" data-mode="image" id="mode-image"><span>Picture</span></button>
+				<button class="bg-mode" data-mode="color" id="mode-color"><span>Colour</span></button>
+				<button class="bg-mode" data-mode="none" style="background: #0f1218"><span>Off</span></button>
+			</div>
+			<div class="setting" data-show-if="background=rain|image">
+				<div class="label"><b>Picture</b><small id="bg-source">Built-in photo</small></div>
+				<div class="control">
+					<button id="bg-upload">Upload…</button>
+					<button id="bg-default">Use default</button>
+					<input type="file" id="bg-file" accept="image/*" hidden />
+				</div>
+			</div>
+			<div class="setting" data-show-if="background=rain|image">
+				<div class="label"><b>Picture from the web</b><small>Paste an image link. It is loaded through the proxy.</small></div>
+				<div class="control"><input type="url" id="bg-url" spellcheck="false" placeholder="https://…/photo.jpg" /><button id="bg-url-set">Use</button></div>
+			</div>
+			<div class="setting" data-show-if="background=color">
+				<div class="label"><b>Colours</b><small>A gradient from the first colour to the second. Pick the same colour twice for a solid background.</small></div>
+				<div class="control">
+					<div class="presets" id="color-presets"></div>
+					<input type="color" data-key="bgColor1" />
+					<input type="color" data-key="bgColor2" />
+				</div>
+			</div>
+			<div class="setting" data-show-if="background=rain">
+				<div class="label"><b>Rain amount</b></div>
+				<div class="control"><input type="range" min="0" max="100" data-key="rainAmount" /><span class="value" data-value-for="rainAmount"></span></div>
+			</div>
+			<div class="setting" data-show-if="background=rain">
+				<div class="label"><b>Rain speed</b></div>
+				<div class="control"><input type="range" min="0" max="100" data-key="rainSpeed" /><span class="value" data-value-for="rainSpeed"></span></div>
+			</div>
+			<div class="setting" data-show-if="background=rain">
+				<div class="label"><b>Drop size</b></div>
+				<div class="control"><input type="range" min="0" max="100" data-key="rainSize" /><span class="value" data-value-for="rainSize"></span></div>
+			</div>
+			<div class="setting" data-show-if="background=rain">
+				<div class="label"><b>Window blur</b><small>How blurred the picture behind the glass looks.</small></div>
+				<div class="control"><input type="range" min="0" max="100" data-key="rainBlur" /><span class="value" data-value-for="rainBlur"></span></div>
+			</div>
+			<div class="setting" data-show-if="background=rain">
+				<div class="label"><b>Lightning</b></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="lightning" /></div>
+			</div>
+			<div class="setting" data-show-if="background=rain|image|color">
+				<div class="label"><b>Dim background</b><small>Darken the background so text stands out.</small></div>
+				<div class="control"><input type="range" min="0" max="80" data-key="bgDim" /><span class="value" data-value-for="bgDim"></span></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Accent colour</b><small>Used for buttons, the loading bar and highlights.</small></div>
+				<div class="control"><div class="presets" id="accent-presets"></div><input type="color" data-key="accent" /></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Frosted glass panels</b><small>Blur behind the search box and toolbar. Turn off for a little more speed.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="glass" /></div>
+			</div>
+		</section>
+
+		<!-- ================= Start page ================= -->
+		<section class="card" id="startpage">
+			<h2>Start page</h2>
+			<div class="setting">
+				<div class="label"><b>Show clock</b></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="showClock" /></div>
+			</div>
+			<div class="setting" data-show-if="showClock=true">
+				<div class="label"><b>24-hour clock</b></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="clock24" /></div>
+			</div>
+			<div class="setting" data-show-if="showClock=true">
+				<div class="label"><b>Show seconds</b></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="showSeconds" /></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Show greeting</b><small>"Good morning", "Good evening"…</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="showGreeting" /></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Show date</b></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="showDate" /></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Show shortcuts</b></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="showShortcuts" /></div>
+			</div>
+			<div class="setting" data-show-if="showShortcuts=true" style="display:block">
+				<div class="label" style="margin-bottom:8px"><b>Shortcuts</b><small>Rename, reorder or remove them. You can also press ☆ in the address bar on any site.</small></div>
+				<div class="list" id="sc-list"></div>
+				<div class="control" style="justify-content:flex-start;margin-top:10px">
+					<button id="sc-add">Add shortcut</button>
+					<button id="sc-reset">Restore defaults</button>
+				</div>
+			</div>
+		</section>
+
+		<!-- ================= Performance ================= -->
+		<section class="card" id="performance">
+			<h2>Speed</h2>
+			<div class="setting">
+				<div class="label"><b>Performance mode</b><small>Lite lowers the rain's resolution and turns off live blur. Auto uses Lite on Chromebooks and low-end devices<span id="lowend-note"></span>.</small></div>
+				<div class="control">
+					<select data-key="performance">
+						<option value="auto">Auto</option>
+						<option value="fast">Lite (fastest)</option>
+						<option value="quality">Full quality</option>
+					</select>
+				</div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Save images and fonts for next time</b><small>Pictures, fonts and long-lived files are kept on this device, so pages you revisit load them instantly instead of through the relay again.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="cacheResources" /></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Block ads and trackers</b><small>Requests to <span id="block-count">known</span> ad and tracking networks are dropped before they use the connection. Pages load faster and with less clutter.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="adblock" /></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Connect ahead of time</b><small>Opens connections to your search engine while you type, so results show up sooner.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="preconnect" /></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Parallel downloads</b><small>"More" lets image-heavy pages fetch many files at once. Use "Normal" if a site misbehaves.</small></div>
+				<div class="control">
+					<select data-key="connections">
+						<option value="high">More (faster images)</option>
+						<option value="normal">Normal</option>
+					</select>
+				</div>
+			</div>
+			<div class="stats" id="perf-stats"></div>
+			<div class="setting">
+				<div class="label"><b>Saved files</b><small id="cache-info">…</small></div>
+				<div class="control"><button id="cache-clear" class="danger">Clear saved files</button></div>
+			</div>
+		</section>
+
+		<!-- ================= Privacy ================= -->
+		<section class="card" id="privacy">
+			<h2>Privacy &amp; stealth</h2>
+			<div class="setting">
+				<div class="label"><b>Save history</b><small>Kept only on this device. <a href="#" id="open-history">Open history</a></small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="saveHistory" /><button id="history-clear" class="danger">Clear history</button></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Cookies and logins</b><small>Signs you out of every site you used through Jetstream.</small></div>
+				<div class="control"><button id="cookies-clear" class="danger">Clear cookies</button></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Tab disguise</b><small>Change this tab's title and icon so it looks like something else.</small></div>
+				<div class="control">
+					<select id="cloak-preset">
+						<option value="">Off</option>
+						<option value="classroom">Google Classroom</option>
+						<option value="drive">Google Drive</option>
+						<option value="docs">Google Docs</option>
+						<option value="gmail">Gmail</option>
+						<option value="canvas">Canvas</option>
+						<option value="wikipedia">Wikipedia</option>
+						<option value="custom">Custom…</option>
+					</select>
+				</div>
+			</div>
+			<div class="setting" data-show-if="cloakCustom=true">
+				<div class="label"><b>Custom title and icon</b><small>The icon is an image link (e.g. a site's <code>/favicon.ico</code>).</small></div>
+				<div class="control">
+					<input type="text" data-key="cloakTitle" placeholder="Title" />
+					<input type="url" data-key="cloakIcon" spellcheck="false" placeholder="Icon URL" />
+				</div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>about:blank tab</b><small>Opens Jetstream inside a blank tab, so its address doesn't show in the browser's history or tab bar.</small></div>
+				<div class="control"><button id="open-blank">Open now</button></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Always open in about:blank</b><small>Do this automatically every time Jetstream is opened. Pop-ups must be allowed for this site.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="autoBlank" /></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Panic key</b><small>Press this key anywhere in Jetstream to instantly leave for the page below.</small></div>
+				<div class="control"><button id="panic-record" style="min-width:140px">Off</button><button id="panic-clear" class="link">Turn off</button></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Panic page</b><small>Where the panic key (and the about:blank option) sends this tab.</small></div>
+				<div class="control"><input type="url" data-key="panicUrl" spellcheck="false" placeholder="https://www.google.com" /></div>
+			</div>
+		</section>
+
+		<!-- ================= Connection ================= -->
+		<section class="card" id="connection">
+			<h2>Connection</h2>
+			<div class="setting">
+				<div class="label"><b>Wisp server</b><small>The relay that reaches the web for you. Leave empty to use whichever public server answers first. A server close to you is the biggest speed-up. Host your own with <code>npx -p @mercuryworkshop/wisp-js wisp-js-server</code>.</small></div>
+				<div class="control"><input type="text" data-key="wisp" data-lazy spellcheck="false" placeholder="Automatic (fastest public server)" /></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Transport</b><small>Both encrypt traffic end to end, so the relay can't read it.</small></div>
+				<div class="control">
+					<select data-key="transport">
+						<option value="libcurl">libcurl.js (recommended)</option>
+						<option value="epoxy">epoxy-tls</option>
+					</select>
+				</div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Test servers</b><small id="conn-now">…</small></div>
+				<div class="control"><button id="test-servers">Test now</button></div>
+			</div>
+			<div class="list" id="server-results"></div>
+		</section>
+
+		<!-- ================= Keyboard ================= -->
+		<section class="card" id="keyboard">
+			<h2>Keyboard shortcuts</h2>
+			<div class="keys">
+				<kbd>Alt + T</kbd><span>New tab</span>
+				<kbd>Alt + W</kbd><span>Close tab</span>
+				<kbd>Alt + 1…9</kbd><span>Go to tab 1…8, or the last tab</span>
+				<kbd>Alt + L</kbd><span>Focus the address bar</span>
+				<kbd>Alt + ← / →</kbd><span>Back / forward</span>
+				<kbd>Alt + R</kbd><span>Reload</span>
+				<kbd>Alt + H</kbd><span>Start page</span>
+				<kbd>Alt + D</kbd><span>Add or remove the page from shortcuts</span>
+				<kbd>Alt + Y</kbd><span>History</span>
+				<kbd>Alt + ,</kbd><span>Settings</span>
+				<span>Double-click a tab</span><span>Duplicate it</span>
+				<span>Middle-click</span><span>Close a tab, or open a shortcut in the background</span>
+			</div>
+		</section>
+
+		<!-- ================= Data ================= -->
+		<section class="card" id="data">
+			<h2>Backup &amp; reset</h2>
+			<div class="setting">
+				<div class="label"><b>Export</b><small>Download your settings and shortcuts as a file.</small></div>
+				<div class="control"><button id="export">Export…</button></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Import</b><small>Load a file you exported before.</small></div>
+				<div class="control"><button id="import">Import…</button><input type="file" id="import-file" accept="application/json,.json" hidden /></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Reset settings</b><small>Puts every setting back to its default. Shortcuts and history are kept.</small></div>
+				<div class="control"><button id="reset" class="danger">Reset</button></div>
+			</div>
+		</section>
+
+		<!-- ================= About ================= -->
+		<section class="card" id="about">
+			<h2>About</h2>
+			<div class="stats" id="about-stats"></div>
+			<p style="color:var(--muted)">
+				Jetstream runs on <a href="https://github.com/MercuryWorkshop/scramjet" target="_blank" rel="noopener">Scramjet</a> by Mercury Workshop (AGPL-3.0).
+				The rain is <a href="https://github.com/rocksdanister/rain" target="_blank" rel="noopener">Rain by rocksdanister</a>,
+				based on "Heartfelt" by Martijn Steinrucken (CC BY-NC-SA 3.0).
+			</p>
+		</section>
+	</main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="./settings.js"></script>
+</body>
+</html>

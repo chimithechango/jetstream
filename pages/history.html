@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>History</title>
+	<link rel="stylesheet" href="./pages.css" />
+	<style>
+		main.content { margin: 0 auto; }
+		.top { display: flex; gap: 10px; align-items: center; margin-bottom: 18px; flex-wrap: wrap; }
+		.top input { flex: 1; min-width: 200px; }
+		.day { color: var(--muted); font-size: 12.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding: 16px 4px 6px; }
+		.item { cursor: pointer; border-radius: 8px; }
+		.item:hover { background: rgba(255, 255, 255, 0.04); }
+		.item .time { color: var(--muted); font-size: 12.5px; width: 62px; flex: none; font-variant-numeric: tabular-nums; }
+		.item input[type="checkbox"] { accent-color: var(--accent); margin: 0; }
+		.item .title { color: var(--text); }
+	</style>
+</head>
+<body>
+	<main class="content">
+		<h1>History</h1>
+		<p class="lead" id="lead">Sites you visited through Jetstream. Stored only on this device.</p>
+		<div class="top">
+			<input id="q" type="search" placeholder="Search history" autocomplete="off" />
+			<button id="del" class="danger" disabled>Delete selected</button>
+			<button id="clear" class="danger">Clear all</button>
+		</div>
+		<section class="card"><div class="list" id="list"></div></section>
+		<div style="text-align:center"><button id="more" hidden>Show more</button></div>
+	</main>
+	<div class="toast" id="toast"></div>
+	<script src="./history.js"></script>
+</body>
+</html>

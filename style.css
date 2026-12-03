@@ -11,6 +11,7 @@
 	--glass: rgba(18, 24, 34, 0.42);
 	color-scheme: dark;
 }
+[hidden] { display: none !important; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
 body { display: flex; flex-direction: column; }
@@ -32,13 +33,15 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 	box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
 }
 
-/* ---------- Rain background ---------- */
-#rain {
-	position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0;
-	background: #1b2430 url("rain/background.webp") center / cover no-repeat; /* until WebGL is ready, or without it */
-	transition: opacity .5s;
-}
-#rain.off { opacity: 0; }
+/* ---------- Start page background ----------
+   #bg: still picture / gradient (also shown while the rain loads, or without WebGL)
+   #rain: rain animation on top  ·  #bg-dim: optional darkening layer */
+#bg, #rain, #bg-dim { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
+#bg { background: #1b2430 url("rain/background.webp") center / cover no-repeat; }
+#rain { transition: opacity .5s; }
+#rain.off { opacity: 0; pointer-events: none; }
+#bg-dim { background: #000; opacity: 0; pointer-events: none; }
+[data-bg="none"] #bg { background: var(--bg) !important; }
 
 /* ---------- Chrome: tabs + toolbar ---------- */
 #chrome { position: relative; z-index: 3; background: var(--chrome); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-bottom: 1px solid var(--line); }
@@ -70,6 +73,9 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 #bar-form:focus-within { border-color: var(--accent); }
 .bar-icon { color: var(--muted); width: 16px; height: 16px; }
 #bar-input { border: 0; background: none; padding: 7px 0; }
+.star { width: 26px; height: 26px; margin-right: -6px; }
+.star svg { width: 15px; height: 15px; }
+.star.on svg { fill: var(--accent); stroke: var(--accent); }
 
 /* Loading bar along the bottom edge of the toolbar */
 #progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .2s; }
@@ -151,6 +157,11 @@ dialog code { background: rgba(0, 0, 0, 0.35); padding: 1px 4px; border-radius: 
 .lite .home-inner { text-shadow: none; }
 .lite .tab.loading .fav { animation: none; opacity: .5; }
 
+/* "Glass panels" switched off in Settings: solid panels on any device. */
+.no-glass .glass, .no-glass #chrome { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.no-glass .glass { background: rgba(14, 18, 26, 0.85); }
+.no-glass #chrome { background: rgb(16, 19, 26); }
+
 @media (prefers-reduced-motion: reduce) {
 	#progress::before { animation-duration: 3s; }
 	.tab.loading .fav { animation: none; }
@@ -158,5 +169,5 @@ dialog code { background: rgba(0, 0, 0, 0.35); padding: 1px 4px; border-radius: 
 
 @media (max-width: 640px) {
 	.brand span { display: none; }
-	#btn-cloak, #btn-full { display: none; }
+	#btn-cloak, #btn-full, #btn-history { display: none; }
 }

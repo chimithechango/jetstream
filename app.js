@@ -2,17 +2,51 @@
 
 // Folder the site is served from: "/" locally, "/<repo>/" on a GitHub Pages project site.
 const BASE = new URL("./", location.href).pathname;
+const VERSION = "1.3.0";
 
 const DEFAULTS = {
+	// General
+	search: "duckduckgo",
+	customSearch: "",
+	lang: "auto",
+	restoreTabs: false,
+	saveHistory: true,
+	shortcutsNewTab: false,
+	confirmLeave: false,
+	// Appearance
+	accent: "#8cc4ff",
+	background: "rain", // rain | image | color | none
+	bgImage: "", // "" = built-in photo, "upload" = file saved in IndexedDB, or an image URL
+	bgColor1: "#24344d",
+	bgColor2: "#0f1218",
+	bgDim: 0,
+	rainAmount: 40,
+	rainSpeed: 25,
+	rainSize: 50,
+	rainBlur: 50,
+	lightning: false,
+	showClock: true,
+	clock24: false,
+	showSeconds: false,
+	showGreeting: true,
+	showDate: true,
+	showShortcuts: true,
+	glass: true,
+	// Performance
+	performance: "auto", // auto | fast | quality
+	cacheResources: true,
+	adblock: true,
+	preconnect: true,
+	connections: "high", // normal | high
+	// Privacy
+	cloakTitle: "",
+	cloakIcon: "",
+	autoBlank: false,
+	panicKey: "",
+	panicUrl: "https://www.google.com",
+	// Connection
 	wisp: "", // empty = pick the fastest of WISP_SERVERS
 	transport: "libcurl",
-	search: "duckduckgo",
-	lang: "auto",
-	rain: true,
-	rainAmount: 40,
-	lightning: false,
-	showShortcuts: true,
-	performance: "auto", // auto | fast | quality
 };
 
 // Public Wisp servers. On startup all are tried at once and the first to answer is used,
@@ -45,6 +79,12 @@ const DEFAULT_SHORTCUTS = [
 	{ name: "Spotify", url: "https://open.spotify.com" },
 	{ name: "Twitch", url: "https://www.twitch.tv" },
 ];
+
+// Pages built into Jetstream, opened as tabs at jetstream://<name>.
+const INTERNAL_PAGES = {
+	settings: { title: "Settings", file: "pages/settings.html", icon: "gear" },
+	history: { title: "History", file: "pages/history.html", icon: "clock" },
+};
 
 // ---------- Languages ----------
 // tag: BCP-47 tag sent to sites. ddg: DuckDuckGo region code (kl), where it isn't "<region>-<lang>".
@@ -97,6 +137,12 @@ const SEARCH_ENGINES = {
 	google: (q, l) => `https://www.google.com/search?q=${q}&hl=${l.lang}&gl=${l.region.toLowerCase()}`,
 	bing: (q, l) => `https://www.bing.com/search?q=${q}&setlang=${l.lang}&cc=${l.region}&mkt=${l.lang}-${l.region}`,
 	brave: (q, l) => `https://search.brave.com/search?q=${q}&country=${l.region.toLowerCase()}&lang=${l.lang}`,
+	custom: (q) => (settings.customSearch.includes("%s") ? settings.customSearch.replace("%s", q) : SEARCH_ENGINES.duckduckgo(q, currentLanguage())),
+};
+
+const CONNECTION_LIMITS = {
+	normal: [50, 40, 6], // libcurl.js defaults: total, kept alive, per host
+	high: [120, 100, 14], // more parallel downloads for image-heavy pages
 };
 
 const TRANSPORTS = {
@@ -105,7 +151,7 @@ const TRANSPORTS = {
 		make: (wisp) => {
 			const T = self.LibcurlTransport;
 			const Client = T.LibcurlClient || T.default;
-			return new Client({ wisp, websocket: wisp });
+			return new Client({ wisp, websocket: wisp, connections: CONNECTION_LIMITS[settings.connections] || CONNECTION_LIMITS.normal });
 		},
 	},
 	epoxy: {
@@ -120,21 +166,22 @@ const TRANSPORTS = {
 
 const $ = (id) => document.getElementById(id);
 const els = {
-	progress: $("progress"), setPerf: $("set-perf"),
-	home: $("home"), viewport: $("viewport"), status: $("status"), rain: $("rain"), tabs: $("tabs"),
+	progress: $("progress"), home: $("home"), viewport: $("viewport"), status: $("status"),
+	rain: $("rain"), bg: $("bg"), bgDim: $("bg-dim"), tabs: $("tabs"), star: $("btn-star"),
 	homeForm: $("home-form"), homeInput: $("home-input"),
 	barForm: $("bar-form"), barInput: $("bar-input"),
 	scGrid: $("sc-grid"), scSection: document.querySelector(".shortcuts"),
-	settings: $("settings"), setWisp: $("set-wisp"), setTransport: $("set-transport"), setSearch: $("set-search"),
-	setLang: $("set-lang"), setRain: $("set-rain"), setRainAmount: $("set-rain-amount"), setLightning: $("set-lightning"),
-	setShortcuts: $("set-shortcuts"),
 };
 
 const ICONS = {
 	close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>',
 	globe: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>',
+	gear: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" /></svg>',
+	clock: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>',
 	plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>',
 };
+
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 // ---------- Storage ----------
 
@@ -147,19 +194,25 @@ function loadJSON(key, fallback) {
 	}
 }
 function loadSettings() {
-	const s = { ...DEFAULTS, ...loadJSON("jetstream:settings", {}) };
+	const saved = loadJSON("jetstream:settings", {});
+	const s = { ...DEFAULTS, ...saved };
 	// Older versions stored a search URL template instead of an engine name.
 	if (!SEARCH_ENGINES[s.search]) {
 		s.search = Object.keys(SEARCH_ENGINES).find((k) => String(s.search).includes(k)) || DEFAULTS.search;
 	}
 	// Older versions saved the old default server; switch those users to automatic selection.
 	if (s.wisp === "wss://wisp.mercurywork.shop/") s.wisp = "";
+	// Older versions had a single "rain" on/off switch.
+	if (saved.rain === false && !saved.background) s.background = "image";
+	delete s.rain;
 	return s;
 }
 let settings = loadSettings();
 let shortcuts = loadJSON("jetstream:shortcuts", DEFAULT_SHORTCUTS);
+let visits = loadJSON("jetstream:history", []);
 const saveSettings = () => localStorage.setItem("jetstream:settings", JSON.stringify(settings));
 const saveShortcuts = () => localStorage.setItem("jetstream:shortcuts", JSON.stringify(shortcuts));
+const saveHistory = () => localStorage.setItem("jetstream:history", JSON.stringify(visits));
 
 function setStatus(msg, isErr = false) {
 	els.status.textContent = msg;
@@ -179,12 +232,14 @@ function loadScript(src) {
 // ---------- Proxy boot ----------
 
 let controller = null;
-let iconFrame = null; // a frame that is never shown, used to load favicons through the proxy
+let iconFrame = null; // a frame that is never shown, used to load icons and images through the proxy
 let booting = null;
+const counters = { blocked: 0, cached: 0 };
 
 // Resolve after the first server that completes a Wisp handshake (it sends a CONTINUE packet).
 function probeWisp(url, timeout = 4000) {
 	return new Promise((resolve, reject) => {
+		const t0 = performance.now();
 		let ws;
 		const fail = () => {
 			clearTimeout(t);
@@ -200,7 +255,7 @@ function probeWisp(url, timeout = 4000) {
 		ws.onmessage = () => {
 			clearTimeout(t);
 			ws.close();
-			resolve(url);
+			resolve({ url, ms: Math.round(performance.now() - t0) });
 		};
 		ws.onerror = fail;
 	});
@@ -210,7 +265,7 @@ let wispInUse = null;
 async function chooseWisp() {
 	if (settings.wisp) return settings.wisp;
 	try {
-		return await Promise.any(WISP_SERVERS.map((u) => probeWisp(u)));
+		return (await Promise.any(WISP_SERVERS.map((u) => probeWisp(u)))).url;
 	} catch {
 		throw new Error("None of the public Wisp servers answered. Check your connection, or set your own server in Settings.");
 	}
@@ -233,9 +288,9 @@ async function makeTransport() {
 // Open connections to the search engine's servers before they're needed.
 let lastWarm = 0;
 function preconnect(force = false) {
-	if (!controller || (!force && Date.now() - lastWarm < 45000)) return;	lastWarm = Date.now();
-	const hosts = ENGINE_HOSTS[settings.search] || [];
-	for (const host of hosts) {
+	if (!controller || !settings.preconnect || (!force && Date.now() - lastWarm < 45000)) return;
+	lastWarm = Date.now();
+	for (const host of ENGINE_HOSTS[settings.search] || []) {
 		controller.transport
 			.request(new URL(`https://${host}/`), "HEAD", null, [["User-Agent", navigator.userAgent]], undefined)
 			.then((r) => r.body?.cancel?.())
@@ -245,7 +300,7 @@ function preconnect(force = false) {
 
 // A readable page instead of "Internal Service Worker Error" when a site can't be reached.
 function errorPage(error) {
-	const msg = String(error?.message || error).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+	const msg = escapeHtml(error?.message || error);
 	return `<!DOCTYPE html><meta charset="utf-8"><title>Couldn't load page</title>
 <style>body{font:15px/1.5 system-ui,sans-serif;background:#0f1218;color:#e8edf4;display:grid;place-items:center;min-height:90vh;margin:0}
 main{max-width:520px;padding:24px}h1{font-size:22px;margin:0 0 8px}p{color:#9aa5b4}
@@ -257,18 +312,50 @@ details{margin-top:18px;color:#9aa5b4;font-size:12px}code{word-break:break-all}<
 <details><summary>Details</summary><code>${msg}</code></details></main>`;
 }
 
-// Send the chosen language to every site, so results don't follow the Wisp server's location.
-function installLanguagePlugin(f) {
-	const plugin = new $scramjet.Plugin("jetstream-language");
-	plugin.tap(f.hooks.fetch.request, (context, props) => {
+// Hooks every proxied frame gets: language, ad blocking, resource cache, error page.
+function installPlugins(f) {
+	const plugin = new $scramjet.Plugin("jetstream");
+
+	// Send the chosen language to every site, so results don't follow the Wisp server's location.
+	plugin.tap(f.hooks.fetch.request, async (context, props) => {
 		const headers = (props.init.headers || []).filter(([k]) => k.toLowerCase() !== "accept-language");
 		headers.push(["Accept-Language", currentLanguage().acceptLanguage]);
 		props.init.headers = headers;
-	});
-}
 
-function installErrorPage(f) {
-	const plugin = new $scramjet.Plugin("jetstream-errors");
+		// Serve images, fonts and long-lived scripts/styles from the local cache when we have them.
+		const dest = context.parsed.destination;
+		if (settings.cacheResources && context.request.method === "GET" && JetCache.cacheable(dest)) {
+			const hit = await JetCache.get(context.parsed.url.href, dest);
+			if (hit) {
+				props.earlyResponse = hit;
+				counters.cached++;
+			}
+		}
+	});
+
+	// Store fresh network responses for next time (before Scramjet rewrites them).
+	plugin.tap(f.hooks.fetch.preresponse, (context, props) => {
+		const res = props.response;
+		if (!settings.cacheResources || res.headers.has("x-jet-expires")) return;
+		if (res.redirected || (res.url && res.url !== context.parsed.url.href)) return;
+		JetCache.put(context.parsed.url.href, context.parsed.destination, context.request.method, res);
+	});
+
+	// Ad and tracker blocking: answer locally, never touch the network.
+	plugin.tap(f.hooks.fetch.intercept, (context, props) => {
+		if (!settings.adblock) return;
+		const dest = context.parsed.destination;
+		if (dest === "document") return; // never block a page you navigate to
+		if (!JetBlocklist.isBlocked(context.parsed.url.hostname)) return;
+		counters.blocked++;
+		props.response = {
+			body: dest === "iframe" ? "<!DOCTYPE html>" : null, // a 204 may not have a body, not even ""
+			headers: new $scramjet.ScramjetHeaders(),
+			status: dest === "iframe" ? 200 : 204,
+			statusText: dest === "iframe" ? "OK" : "No Content",
+		};
+	});
+
 	plugin.tap(f.hooks.error.request, (context, props) => {
 		const dest = context.rawrequest.destination;
 		if (dest !== "document" && dest !== "iframe") return;
@@ -284,8 +371,7 @@ function installErrorPage(f) {
 
 function createFrame(iframe) {
 	const f = controller.createFrame(iframe);
-	installLanguagePlugin(f);
-	installErrorPage(f);
+	installPlugins(f);
 	return f;
 }
 
@@ -316,6 +402,7 @@ async function boot() {
 	setStatus("");
 	preconnect(true);
 	renderTabs();
+	if (settings.bgImage && settings.bgImage !== "upload") applyBackground();
 	// Shortcut icons are nice-to-have: load them once the browser is idle so they don't
 	// compete with a search the user may already be typing.
 	(window.requestIdleCallback || ((cb) => setTimeout(cb, 1500)))(renderShortcuts, { timeout: 3000 });
@@ -333,12 +420,14 @@ function ensureBooted() {
 	return booting;
 }
 
-// A site's favicon, fetched through the proxy (so it isn't blocked and doesn't leak to a third party).
-function proxiedIcon(url) {
+// A URL loaded through the proxy (same origin, so it isn't blocked and works in WebGL).
+function proxiedUrl(url) {
 	if (!iconFrame) return null;
+	return new URL(iconFrame.prefix + controller.config.codec.encode(url), location.href).href;
+}
+function proxiedIcon(url) {
 	try {
-		const origin = new URL(url).origin;
-		return new URL(iconFrame.prefix + controller.config.codec.encode(origin + "/favicon.ico"), location.href).href;
+		return proxiedUrl(new URL(url).origin + "/favicon.ico");
 	} catch {
 		return null;
 	}
@@ -349,6 +438,7 @@ function proxiedIcon(url) {
 function toUrl(input) {
 	input = input.trim();
 	if (!input) return null;
+	if (/^jetstream:\/\//i.test(input)) return input.toLowerCase();
 	if (/^[a-z][a-z0-9+.-]*:\/\//i.test(input)) return input;
 	// "example.com", "example.com/path", "localhost:8080"
 	if (!/\s/.test(input) && /^[^\s]+\.[a-z]{2,}(?::\d+)?(\/.*)?$/i.test(input)) return "https://" + input;
@@ -372,25 +462,50 @@ function realUrl(tab) {
 	}
 }
 
+// ---------- History ----------
+
+function recordHistory(url, title) {
+	if (!settings.saveHistory || !/^https?:/i.test(url)) return;
+	try {
+		url = new URL(url).href; // "https://example.com" and "https://example.com/" are one page
+	} catch {
+		return;
+	}
+	const top = visits[0];
+	if (top && top.url === url) {
+		if (title && top.title !== title) {
+			top.title = title;
+			saveHistory();
+		}
+		return;
+	}
+	visits.unshift({ url, title: title || "", time: Date.now() });
+	if (visits.length > 1000) visits.length = 1000;
+	saveHistory();
+}
+
 // ---------- Tabs ----------
 
 let tabs = [];
 let activeTab = null;
 let nextTabId = 1;
 
-function newTab(input) {
+function newTab(input, { background = false } = {}) {
 	const iframe = document.createElement("iframe");
 	iframe.hidden = true;
+	iframe.setAttribute("allow", "fullscreen; autoplay; clipboard-read; clipboard-write; encrypted-media; picture-in-picture");
 	els.viewport.appendChild(iframe);
-	const tab = { id: nextTabId++, iframe, frame: null, url: null, title: "New Tab", icon: null, loading: false };
+	const tab = { id: nextTabId++, iframe, frame: null, url: null, internal: null, title: "New Tab", icon: null, loading: false };
 	iframe.addEventListener("load", () => {
 		tab.loading = false;
+		hookFrameKeys(iframe);
 		syncTab(tab);
 	});
 	tabs.push(tab);
-	selectTab(tab);
+	if (!background || !activeTab) selectTab(tab);
+	else renderTabs();
 	if (input) navigate(tab, input);
-	else els.homeInput.focus();
+	else if (!background) els.homeInput.focus();
 	return tab;
 }
 
@@ -402,6 +517,7 @@ function closeTab(tab) {
 	if (!tabs.length) return newTab();
 	if (activeTab === tab) selectTab(tabs[Math.min(i, tabs.length - 1)]);
 	else renderTabs();
+	saveOpenTabs();
 }
 
 function selectTab(tab) {
@@ -412,22 +528,48 @@ function selectTab(tab) {
 async function navigate(tab, input) {
 	const url = toUrl(input);
 	if (!url) return;
+
+	const internal = url.match(/^jetstream:\/\/([a-z]+)/);
+	if (internal) {
+		const page = INTERNAL_PAGES[internal[1]];
+		if (!page) return;
+		tab.internal = internal[1];
+		tab.url = `jetstream://${internal[1]}`;
+		tab.title = page.title;
+		tab.icon = null;
+		tab.loading = true;
+		tab.iframe.src = BASE + page.file;
+		update();
+		return;
+	}
+
 	try {
 		await ensureBooted();
 	} catch {
 		return;
 	}
 	if (!tab.frame) tab.frame = createFrame(tab.iframe);
+	tab.internal = null;
 	tab.url = url;
 	tab.title = new URL(url).hostname.replace(/^www\./, "");
 	tab.icon = proxiedIcon(url);
 	tab.loading = true;
 	tab.frame.go(url);
+	recordHistory(url, "");
 	update();
+}
+
+// Open a built-in page, reusing its tab if one is already open.
+function openInternal(name) {
+	const existing = tabs.find((t) => t.internal === name);
+	if (existing) return selectTab(existing);
+	if (!activeTab.url) navigate(activeTab, `jetstream://${name}`);
+	else newTab(`jetstream://${name}`);
 }
 
 function goHome(tab) {
 	tab.url = null;
+	tab.internal = null;
 	tab.title = "New Tab";
 	tab.icon = null;
 	tab.loading = false;
@@ -439,7 +581,13 @@ function goHome(tab) {
 
 // Pull the title/URL out of a tab's page (also catches pushState navigations).
 function syncTab(tab) {
-	if (!tab.url || !tab.frame) return;
+	if (!tab.url) return;
+	if (tab.internal) {
+		if (tab === activeTab) updateBar();
+		renderTabs();
+		return;
+	}
+	if (!tab.frame) return;
 	const real = realUrl(tab);
 	if (real && real !== tab.url) {
 		if (new URL(real).origin !== new URL(tab.url).origin) tab.icon = proxiedIcon(real);
@@ -449,6 +597,7 @@ function syncTab(tab) {
 		const t = tab.iframe.contentDocument?.title;
 		if (t) tab.title = t;
 	} catch {}
+	if (!tab.loading) recordHistory(tab.url, tab.title);
 	if (tab === activeTab) updateBar();
 	renderTabs();
 }
@@ -456,9 +605,13 @@ setInterval(() => document.hidden || tabs.forEach(syncTab), 1000);
 
 function updateBar() {
 	const tab = activeTab;
+	if (!tab) return;
 	if (document.activeElement !== els.barInput) els.barInput.value = tab.url || "";
-	document.title = tab.url ? tab.title + " · Jetstream" : "Jetstream";
+	if (!settings.cloakTitle) document.title = tab.url ? tab.title + " · Jetstream" : "Jetstream";
 	els.progress.classList.toggle("on", !!tab.loading);
+	const saved = tab.url && !tab.internal && shortcuts.some((s) => s.url === tab.url);
+	els.star.classList.toggle("on", !!saved);
+	els.star.hidden = !tab.url || !!tab.internal;
 }
 
 // Show the active tab's page, or the start page if it has none.
@@ -466,16 +619,22 @@ function update() {
 	const onHome = !activeTab.url;
 	for (const t of tabs) t.iframe.hidden = t !== activeTab || !t.url;
 	els.home.hidden = !onHome;
-	els.rain.classList.toggle("off", !onHome);
 	updateBar();
 	renderTabs();
-	applyRain();
+	applyBackground();
+	saveOpenTabs();
+}
+
+function saveOpenTabs() {
+	const urls = tabs.map((t) => t.url).filter((u) => u && !u.startsWith("jetstream://"));
+	localStorage.setItem("jetstream:tabs", JSON.stringify(urls));
 }
 
 function renderTabs() {
 	const html = tabs.map((t) => {
-		const icon = t.icon ? `<img class="fav" alt="" src="${t.icon}" />` : ICONS.globe;
-		const title = t.title.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+		const page = t.internal && INTERNAL_PAGES[t.internal];
+		const icon = page ? ICONS[page.icon] : t.icon ? `<img class="fav" alt="" src="${t.icon}" />` : ICONS.globe;
+		const title = escapeHtml(t.title);
 		return `<div class="tab${t === activeTab ? " active" : ""}${t.loading ? " loading" : ""}" role="tab" data-id="${t.id}" title="${title}">
 			${icon}<span class="title">${title}</span>
 			<button class="close" aria-label="Close tab">${ICONS.close}</button>
@@ -489,33 +648,65 @@ function renderTabs() {
 	}
 }
 
+const tabFromEl = (el) => tabs.find((t) => t.id === +el.dataset.id);
 els.tabs.addEventListener("click", (e) => {
 	const el = e.target.closest(".tab");
 	if (!el) return;
-	const tab = tabs.find((t) => t.id === +el.dataset.id);
-	if (e.target.closest(".close")) closeTab(tab);
-	else selectTab(tab);
+	if (e.target.closest(".close")) closeTab(tabFromEl(el));
+	else selectTab(tabFromEl(el));
 });
 els.tabs.addEventListener("auxclick", (e) => {
 	const el = e.target.closest(".tab");
-	if (e.button === 1 && el) closeTab(tabs.find((t) => t.id === +el.dataset.id));
+	if (e.button === 1 && el) closeTab(tabFromEl(el));
 });
+els.tabs.addEventListener("dblclick", (e) => {
+	const el = e.target.closest(".tab");
+	if (el) duplicateTab(tabFromEl(el));
+});
+function duplicateTab(tab) {
+	if (tab?.url) newTab(tab.url);
+}
 
 // ---------- Toolbar ----------
 
+const tabHistory = (tab) => tab.iframe.contentWindow?.history;
 $("tab-new").addEventListener("click", () => newTab());
-$("btn-back").addEventListener("click", () => activeTab.frame?.back());
-$("btn-fwd").addEventListener("click", () => activeTab.frame?.forward());
-$("btn-reload").addEventListener("click", () => activeTab.url && activeTab.frame?.reload());
+$("btn-back").addEventListener("click", () => activeTab.url && tabHistory(activeTab)?.back());
+$("btn-fwd").addEventListener("click", () => activeTab.url && tabHistory(activeTab)?.forward());
+$("btn-reload").addEventListener("click", reloadActive);
 $("btn-home").addEventListener("click", () => goHome(activeTab));
 $("btn-full").addEventListener("click", () => (activeTab.url ? activeTab.iframe : document.documentElement).requestFullscreen?.());
+$("btn-settings").addEventListener("click", () => openInternal("settings"));
+$("btn-history").addEventListener("click", () => openInternal("history"));
+els.star.addEventListener("click", toggleShortcutForActive);
+
+function reloadActive() {
+	const tab = activeTab;
+	if (!tab.url) return;
+	tab.loading = true;
+	updateBar();
+	try {
+		tab.iframe.contentWindow.location.reload();
+	} catch {
+		tab.frame?.reload();
+	}
+}
+
+function toggleShortcutForActive() {
+	const tab = activeTab;
+	if (!tab.url || tab.internal) return;
+	const i = shortcuts.findIndex((s) => s.url === tab.url);
+	if (i >= 0) shortcuts.splice(i, 1);
+	else shortcuts.push({ name: (tab.title || new URL(tab.url).hostname).slice(0, 24), url: tab.url });
+	saveShortcuts();
+	renderShortcuts();
+	updateBar();
+}
+
 els.barInput.addEventListener("focus", () => {
 	els.barInput.select();
 	preconnect();
 });
-// Warm up connections as soon as the user starts on a search.
-els.homeInput.addEventListener("focus", () => preconnect());
-els.homeInput.addEventListener("input", () => preconnect());
 els.barForm.addEventListener("submit", (e) => {
 	e.preventDefault();
 	els.barInput.blur();
@@ -525,47 +716,178 @@ els.homeForm.addEventListener("submit", (e) => {
 	e.preventDefault();
 	navigate(activeTab, els.homeInput.value);
 });
+// Warm up connections as soon as the user starts on a search.
+els.homeInput.addEventListener("focus", () => preconnect());
+els.homeInput.addEventListener("input", () => preconnect());
 
 // Opens the proxy inside an about:blank tab so the real address never shows in history.
-$("btn-cloak").addEventListener("click", () => {
+function openCloaked() {
 	const w = window.open("about:blank", "_blank");
-	if (!w) return alert("Pop-up blocked. Allow pop-ups for this site and try again.");
-	w.document.title = "New Tab";
+	if (!w) return false;
+	w.document.title = settings.cloakTitle || "New Tab";
+	if (settings.cloakIcon) {
+		const link = w.document.createElement("link");
+		link.rel = "icon";
+		link.href = settings.cloakIcon;
+		w.document.head.appendChild(link);
+	}
 	const f = w.document.createElement("iframe");
 	f.src = location.href.split("#")[0];
 	f.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0";
 	w.document.body.style.margin = "0";
 	w.document.body.appendChild(f);
+	return true;
+}
+$("btn-cloak").addEventListener("click", () => {
+	if (!openCloaked()) alert("Pop-up blocked. Allow pop-ups for this site and try again.");
 });
 
-// ---------- Start page: rain, clock, shortcuts ----------
+// ---------- Keyboard shortcuts & panic key ----------
+
+function comboOf(e) {
+	const parts = [];
+	if (e.ctrlKey) parts.push("Ctrl");
+	if (e.altKey) parts.push("Alt");
+	if (e.shiftKey) parts.push("Shift");
+	if (e.metaKey) parts.push("Meta");
+	const k = e.key.length === 1 ? e.key.toUpperCase() : e.key;
+	if (!["Control", "Alt", "Shift", "Meta"].includes(e.key)) parts.push(k);
+	return parts.join("+");
+}
+
+function panic() {
+	const url = settings.panicUrl || "https://www.google.com";
+	try {
+		window.top.location.replace(url);
+	} catch {
+		location.replace(url);
+	}
+}
+
+function onKey(e) {
+	if (settings.panicKey && comboOf(e) === settings.panicKey) {
+		e.preventDefault();
+		return panic();
+	}
+	if (!e.altKey || e.ctrlKey || e.metaKey) return;
+	const key = e.key.toLowerCase();
+	const actions = {
+		t: () => newTab(),
+		w: () => closeTab(activeTab),
+		l: () => els.barInput.focus(),
+		r: reloadActive,
+		h: () => goHome(activeTab),
+		d: toggleShortcutForActive,
+		",": () => openInternal("settings"),
+		y: () => openInternal("history"),
+		arrowleft: () => $("btn-back").click(),
+		arrowright: () => $("btn-fwd").click(),
+	};
+	if (/^[1-9]$/.test(key)) {
+		const t = key === "9" ? tabs[tabs.length - 1] : tabs[+key - 1];
+		if (t) selectTab(t);
+	} else if (actions[key]) {
+		actions[key]();
+	} else return;
+	e.preventDefault();
+}
+window.addEventListener("keydown", onKey, true);
+// Key presses inside a page don't reach this window, so listen inside each frame too.
+function hookFrameKeys(iframe) {
+	try {
+		const w = iframe.contentWindow;
+		if (!w || w.__jetKeys) return;
+		w.__jetKeys = true;
+		w.addEventListener("keydown", onKey, true);
+	} catch {}
+}
+
+window.addEventListener("beforeunload", (e) => {
+	if (settings.confirmLeave && tabs.some((t) => t.url && !t.internal)) {
+		e.preventDefault();
+		e.returnValue = "";
+	}
+});
+
+// ---------- Start page: background, clock, shortcuts ----------
+
+const DEFAULT_BG = BASE + "rain/background.webp";
+let uploadedBgUrl = null;
+
+// The picture used for the "rain" and "image" backgrounds.
+async function backgroundImageUrl() {
+	if (settings.bgImage === "upload") {
+		if (!uploadedBgUrl) {
+			const blob = await JetDB.get("background").catch(() => null);
+			if (!blob) return DEFAULT_BG;
+			uploadedBgUrl = URL.createObjectURL(blob);
+		}
+		return uploadedBgUrl;
+	}
+	if (settings.bgImage) return proxiedUrl(settings.bgImage) || settings.bgImage;
+	return DEFAULT_BG;
+}
 
 let rainReady = null;
-function applyRain(s = settings) {
-	RainBackground.set({ intensity: s.rainAmount / 100, lightning: s.lightning });
-	const want = s.rain && !els.home.hidden;
-	els.rain.classList.toggle("off", els.home.hidden);
-	if (!want) return RainBackground.pause();
+let appliedBgKey = null;
+let bgGeneration = 0;
+async function applyBackground(s = settings) {
+	const gen = ++bgGeneration;
+	const onHome = !els.home.hidden;
+	const mode = s.background;
+	document.documentElement.dataset.bg = mode;
+	els.bgDim.style.opacity = s.bgDim / 100;
+
+	RainBackground.set({
+		intensity: s.rainAmount / 100,
+		speed: s.rainSpeed / 100,
+		zoom: 4.2 - (s.rainSize / 100) * 3.2, // bigger "size" = larger drops = less zoom
+		blur: (s.rainBlur / 100) * 1.2,
+		lightning: s.lightning,
+	});
+
+	// Static layer behind everything (also shown while the rain loads, or without WebGL).
+	const imgUrl = mode === "rain" || mode === "image" ? await backgroundImageUrl() : null;
+	if (gen !== bgGeneration) return; // a newer change arrived while the picture was loading
+	const key = mode + "|" + imgUrl + "|" + s.bgColor1 + "|" + s.bgColor2;
+	if (key !== appliedBgKey) {
+		appliedBgKey = key;
+		if (imgUrl) els.bg.style.background = `#1b2430 url("${imgUrl}") center / cover no-repeat`;
+		else if (mode === "color") els.bg.style.background = `linear-gradient(160deg, ${s.bgColor1}, ${s.bgColor2})`;
+		else els.bg.style.background = "var(--bg)";
+		if (mode === "rain" && RainBackground.ready) RainBackground.setImage(imgUrl).catch(() => {});
+	}
+
+	const wantRain = mode === "rain" && onHome;
+	els.rain.classList.toggle("off", !wantRain);
+	if (!wantRain) return RainBackground.pause();
 	if (!rainReady) {
-		// Without WebGL the still background image stays in place.
-		rainReady = RainBackground.init(els.rain, BASE, { lowPower: isLite() }).catch((e) => {
-			console.warn("Rain background disabled:", e);
+		rainReady = RainBackground.init(els.rain, BASE, { lowPower: isLite(), image: imgUrl }).catch((e) => {
+			console.warn("Rain background disabled:", e); // the still picture stays in place
 			throw e;
 		});
 	}
-	rainReady.then(() => (s.rain && !els.home.hidden ? RainBackground.play() : RainBackground.pause())).catch(() => {});
+	rainReady.then(() => (settings.background === "rain" && !els.home.hidden ? RainBackground.play() : RainBackground.pause())).catch(() => {});
 }
 
 function tickClock() {
 	const now = new Date();
 	const locale = currentLanguage().tag;
 	const h = now.getHours();
+	$("greeting").hidden = !settings.showGreeting;
+	$("clock-time").hidden = !settings.showClock;
+	$("clock-date").hidden = !settings.showDate;
 	$("greeting").textContent = h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-	$("clock-time").textContent = now.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
+	$("clock-time").textContent = now.toLocaleTimeString(locale, {
+		hour: "numeric",
+		minute: "2-digit",
+		second: settings.showSeconds ? "2-digit" : undefined,
+		hour12: !settings.clock24,
+	});
 	$("clock-date").textContent = now.toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" });
 }
 tickClock();
-setInterval(tickClock, 1000);
+setInterval(() => document.hidden || els.home.hidden || tickClock(), 1000);
 
 const AVATAR_COLORS = ["#4f7cff", "#e5484d", "#30a46c", "#f76b15", "#8e4ec6", "#12a594", "#d6409f", "#ffb224"];
 function renderShortcuts() {
@@ -605,8 +927,11 @@ function renderShortcuts() {
 		});
 		b.append(ico, name, rm);
 		b.addEventListener("click", () => {
-			if (!els.scSection.classList.contains("editing")) navigate(activeTab, sc.url);
+			if (els.scSection.classList.contains("editing")) return;
+			if (settings.shortcutsNewTab) newTab(sc.url);
+			else navigate(activeTab, sc.url);
 		});
+		b.addEventListener("auxclick", (e) => e.button === 1 && newTab(sc.url, { background: true }));
 		els.scGrid.appendChild(b);
 	});
 	if (els.scSection.classList.contains("editing")) {
@@ -637,98 +962,150 @@ $("sc-dialog").addEventListener("close", () => {
 	saveShortcuts();
 	renderShortcuts();
 });
+$("foot-settings").addEventListener("click", () => openInternal("settings"));
 
-// ---------- Settings ----------
-
-const autoName = (() => {
-	try {
-		return new Intl.DisplayNames([navigator.language], { type: "language" }).of(navigator.language);
-	} catch {
-		return navigator.language;
-	}
-})();
-els.setLang.append(new Option(`Auto (this browser: ${autoName})`, "auto"));
-for (const l of LANGUAGES) els.setLang.append(new Option(l.name, l.tag));
-
-function fillSettingsForm(s) {
-	els.setWisp.value = s.wisp;
-	els.setTransport.value = s.transport;
-	els.setSearch.value = s.search;
-	els.setLang.value = s.lang;
-	els.setRain.checked = s.rain;
-	els.setRainAmount.value = s.rainAmount;
-	els.setLightning.checked = s.lightning;
-	els.setShortcuts.checked = s.showShortcuts;
-	els.setPerf.value = s.performance;
-}
-function readSettingsForm() {
-	return {
-		performance: els.setPerf.value,
-		wisp: els.setWisp.value.trim(),
-		transport: els.setTransport.value,
-		search: els.setSearch.value,
-		lang: els.setLang.value,
-		rain: els.setRain.checked,
-		rainAmount: +els.setRainAmount.value,
-		lightning: els.setLightning.checked,
-		showShortcuts: els.setShortcuts.checked,
-	};
-}
-
-function openSettings() {
-	fillSettingsForm(settings);
-	els.settings.showModal();
-}
-$("btn-settings").addEventListener("click", openSettings);
-$("foot-settings").addEventListener("click", openSettings);
-
-// Preview rain changes live while the dialog is open.
-for (const el of [els.setRain, els.setRainAmount, els.setLightning]) {
-	el.addEventListener("input", () => applyRain(readSettingsForm()));
-}
-$("set-reset").addEventListener("click", () => fillSettingsForm(DEFAULTS));
-
-els.settings.addEventListener("close", async () => {
-	if (els.settings.returnValue !== "save") return applyRain(); // undo any live preview
-	const next = readSettingsForm();
-	const transportChanged = next.wisp !== settings.wisp || next.transport !== settings.transport;
-	const langChanged = next.lang !== settings.lang;
-	const searchChanged = next.search !== settings.search;
-	settings = next;
-	saveSettings();
-	applyLiteMode();
-	applyRain();
-	if (searchChanged) preconnect(true);
-	tickClock();
-	renderShortcuts();
-	if (transportChanged && controller) {
-		try {
-			controller.setTransport(await makeTransport());
-			tabs.forEach((t) => t.url && t.frame?.reload());
-		} catch (e) {
-			setStatus("Error: " + e.message, true);
-		}
-	} else if (langChanged && activeTab.url) {
-		activeTab.frame?.reload();
-	}
-});
+// ---------- Applying settings ----------
 
 // Lite mode: lower-resolution rain and no live background blur behind panels (that blur is
 // recomputed on every rain frame, which is expensive on Chromebook GPUs).
-function applyLiteMode() {
-	document.documentElement.classList.toggle("lite", isLite());
+function applyLook() {
+	const root = document.documentElement;
+	root.classList.toggle("lite", isLite());
+	root.classList.toggle("no-glass", !settings.glass);
+	root.style.setProperty("--accent", settings.accent || DEFAULTS.accent);
 	RainBackground.setLowPower(isLite());
 }
 
+function applyCloak() {
+	let link = document.querySelector('link[rel="icon"]');
+	if (!link.dataset.original) link.dataset.original = link.href;
+	link.href = settings.cloakIcon || link.dataset.original;
+	if (settings.cloakTitle) document.title = settings.cloakTitle;
+	else updateBar();
+}
+
+async function applySettings(prev) {
+	applyLook();
+	applyCloak();
+	await applyBackground();
+	tickClock();
+	renderShortcuts();
+	if (prev.search !== settings.search) preconnect(true);
+	const transportChanged =
+		prev.wisp !== settings.wisp || prev.transport !== settings.transport || prev.connections !== settings.connections;
+	if (transportChanged && controller) {
+		try {
+			controller.setTransport(await makeTransport());
+		} catch (e) {
+			setStatus("Error: " + e.message, true);
+		}
+	}
+}
+
+function updateSettings(partial) {
+	const prev = settings;
+	settings = { ...settings, ...partial };
+	saveSettings();
+	return applySettings(prev);
+}
+
+// ---------- API for the built-in pages (settings, history) ----------
+
+window.Jetstream = {
+	VERSION, DEFAULTS, LANGUAGES, WISP_SERVERS, LOW_END_DEVICE,
+	get settings() { return { ...settings }; },
+	update: updateSettings,
+	reset() {
+		localStorage.removeItem("jetstream:settings");
+		settings = { ...DEFAULTS };
+		return applySettings({});
+	},
+	get shortcuts() { return shortcuts.map((s) => ({ ...s })); },
+	setShortcuts(list) {
+		shortcuts = list.map(({ name, url }) => ({ name: String(name), url: String(url) }));
+		saveShortcuts();
+		renderShortcuts();
+	},
+	defaultShortcuts: () => DEFAULT_SHORTCUTS.map((s) => ({ ...s })),
+	get history() { return visits.slice(); },
+	deleteHistory(times) {
+		const drop = new Set(times);
+		visits = visits.filter((h) => !drop.has(h.time));
+		saveHistory();
+	},
+	clearHistory() {
+		visits = [];
+		saveHistory();
+	},
+	open(url, { newTab: inNew = false } = {}) {
+		if (inNew) newTab(url);
+		else navigate(activeTab, url);
+	},
+	async setBackgroundFile(file) {
+		await JetDB.set("background", file);
+		if (uploadedBgUrl) URL.revokeObjectURL(uploadedBgUrl);
+		uploadedBgUrl = null;
+		appliedBgKey = null;
+		return updateSettings({ bgImage: "upload" });
+	},
+	async clearBackgroundFile() {
+		await JetDB.del("background").catch(() => {});
+		uploadedBgUrl = null;
+		appliedBgKey = null;
+		return updateSettings({ bgImage: "" });
+	},
+	cacheInfo: () => JetCache.info(),
+	clearCache: () => JetCache.clear(),
+	async clearCookies() {
+		await ensureBooted().catch(() => {});
+		if (!controller) return;
+		controller.cookieJar.clear();
+		await controller.persistCookies();
+	},
+	async testServers() {
+		const list = [...new Set([settings.wisp, ...WISP_SERVERS].filter(Boolean))];
+		return Promise.all(list.map((url) => probeWisp(url, 5000).catch(() => ({ url, ms: null }))));
+	},
+	status: () => ({
+		wisp: wispInUse,
+		transport: settings.transport,
+		lite: isLite(),
+		blocked: counters.blocked,
+		cached: counters.cached,
+		blocklistSize: JetBlocklist.count,
+		scramjet: $scramjet.versionInfo?.version,
+	}),
+	panic,
+	openCloaked,
+	comboOf,
+	exportData: () => ({ app: "jetstream", version: VERSION, settings, shortcuts }),
+	importData(data) {
+		if (!data || data.app !== "jetstream") throw new Error("This isn't a Jetstream settings file.");
+		if (Array.isArray(data.shortcuts)) Jetstream.setShortcuts(data.shortcuts);
+		return updateSettings({ ...DEFAULTS, ...data.settings });
+	},
+};
+
 // ---------- Start ----------
 
-applyLiteMode();
+applyLook();
+applyCloak();
 renderShortcuts();
+
 // Deep links: https://you.github.io/repo/#https://example.com
 const initial = location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : null;
-newTab(initial);
+const restore = settings.restoreTabs && !initial ? loadJSON("jetstream:tabs", []) : [];
+newTab(initial || restore[0]);
+for (const url of restore.slice(1)) newTab(url, { background: true });
 window.addEventListener("hashchange", () => {
 	if (location.hash.length > 1) newTab(decodeURIComponent(location.hash.slice(1)));
 });
+
+// Optionally reopen inside an about:blank tab right away (needs pop-ups allowed for this site).
+if (settings.autoBlank && window.top === window && !initial) {
+	if (openCloaked()) location.replace(settings.panicUrl || "https://www.google.com");
+	else setStatus("Allow pop-ups for this site to open Jetstream in an about:blank tab automatically.");
+}
+
 // Warm up in the background so the first navigation is fast.
 ensureBooted().catch(() => {});

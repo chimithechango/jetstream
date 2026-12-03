@@ -30,7 +30,8 @@ void main() {
 	let level = 0;
 	let lowPower = false;
 	const u = {};
-	const opts = { intensity: 0.4, lightning: false };
+	const opts = { intensity: 0.4, lightning: false, speed: 0.25, zoom: 2.61, blur: 0.5, brightness: 0.8 };
+	let tex = null;
 
 	// Adaptive quality: average the time each frame really took vs. the target.
 	let lastFrame = 0, slowFrames = 0, sampled = 0;
@@ -83,6 +84,10 @@ void main() {
 		gl.uniform1f(u.u_time, (now - start) / 1000);
 		gl.uniform1f(u.u_intensity, opts.intensity);
 		gl.uniform1i(u.u_lightning, opts.lightning ? 1 : 0);
+		gl.uniform1f(u.u_speed, opts.speed);
+		gl.uniform1f(u.u_zoom, opts.zoom);
+		gl.uniform1f(u.u_blur_intensity, opts.blur);
+		gl.uniform1f(u.u_brightness, opts.brightness);
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 		timer = setTimeout(() => (raf = requestAnimationFrame(frame)), Math.max(0, target - 4));
 	}
@@ -96,12 +101,7 @@ void main() {
 
 		const [fragSrc, img] = await Promise.all([
 			fetch(base + "rain/rain.frag").then((r) => r.text()),
-			new Promise((res, rej) => {
-				const i = new Image();
-				i.onload = () => res(i);
-				i.onerror = rej;
-				i.src = base + "rain/background.webp";
-			}),
+			loadImage(options.image || base + "rain/background.webp").catch(() => loadImage(base + "rain/background.webp")),
 		]);
 
 		prog = gl.createProgram();
@@ -124,24 +124,12 @@ void main() {
 			u[name] = gl.getUniformLocation(prog, name);
 		}
 
-		// The image isn't a power of two, so WebGL 1 needs clamping and no mipmaps.
-		const tex = gl.createTexture();
-		gl.bindTexture(gl.TEXTURE_2D, tex);
-		gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
-		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+		tex = gl.createTexture();
+		uploadTexture(img);
 
 		// Defaults from the original wallpaper.
 		gl.uniform1i(u.u_tex0, 0);
-		gl.uniform2f(u.u_tex0_resolution, img.naturalWidth, img.naturalHeight);
-		gl.uniform1f(u.u_speed, 0.25);
 		gl.uniform1f(u.u_normal, 0.5);
-		gl.uniform1f(u.u_brightness, 0.8);
-		gl.uniform1f(u.u_blur_intensity, 0.5);
-		gl.uniform1f(u.u_zoom, 2.61);
 		gl.uniform1i(u.u_panning, 0);
 		gl.uniform1i(u.u_post_processing, 1);
 		gl.uniform1i(u.u_texture_fill, 1);
@@ -170,6 +158,34 @@ void main() {
 		Object.assign(opts, next);
 	}
 
+	function loadImage(src) {
+		return new Promise((res, rej) => {
+			const i = new Image();
+			i.crossOrigin = "anonymous";
+			i.onload = () => res(i);
+			i.onerror = () => rej(new Error("Could not load image " + src));
+			i.src = src;
+		});
+	}
+
+	// The image isn't a power of two, so WebGL 1 needs clamping and no mipmaps.
+	function uploadTexture(img) {
+		gl.bindTexture(gl.TEXTURE_2D, tex);
+		gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+		gl.uniform2f(u.u_tex0_resolution, img.naturalWidth || img.width, img.naturalHeight || img.height);
+	}
+
+	// Change the picture behind the rain (any same-origin, data: or blob: URL).
+	async function setImage(src) {
+		if (!gl) return;
+		uploadTexture(await loadImage(src));
+	}
+
 	// Switch between the normal and low-power starting quality.
 	function setLowPower(on) {
 		lowPower = on;
@@ -177,5 +193,5 @@ void main() {
 		if (gl) applyLevel();
 	}
 
-	return { init, play, pause, set, setLowPower, get level() { return level; } };
+	return { init, play, pause, set, setImage, setLowPower, get level() { return level; }, get ready() { return !!gl; } };
 })();

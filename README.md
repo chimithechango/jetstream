@@ -38,7 +38,19 @@ It works at a subfolder (`/repo/`) or at a root domain (`<you>.github.io`) with 
 * Type a URL or a search in the box. Searches go to your chosen engine.
 * **Tabs:** use **+** for a new tab. Click a tab's **×** or middle-click the tab to close it. Each tab has its own history.
 * **Start page:** shows a rainy-window animation, a clock and shortcut tiles. Click **Edit** to add or remove shortcuts. Shortcuts are saved in your browser.
-* **Language:** pick one in **⚙ Settings → Language**. Searches use that language and region, and every site receives it as `Accept-Language`, so results don't follow the Wisp server's location.
+* **Settings** (⚙, or Alt+,) open as a tab at `jetstream://settings`. Changes apply immediately. They cover:
+  * search engine (or a custom search URL) and language;
+  * the background: rain, a still picture, a colour gradient or off. You can upload your own picture or paste an image link. Rain amount, speed, drop size, blur, lightning, dimming and the accent colour are adjustable;
+  * the clock, greeting, date and shortcuts on the start page (shortcuts can be renamed and reordered);
+  * speed options: Lite mode, saved images, ad blocking, preconnect and parallel downloads;
+  * privacy options: history, clearing cookies, a tab disguise, about:blank mode and a panic key;
+  * the Wisp server and transport, with a server speed test;
+  * export, import and reset.
+* **History** (🕘, or Alt+Y) opens at `jetstream://history`. You can search it and delete entries. It can be turned off.
+* **☆** in the address bar adds the current page to your start-page shortcuts.
+* **Keyboard:** Alt+T new tab, Alt+W close, Alt+1…9 switch tab, Alt+L address bar, Alt+←/→ back/forward,
+  Alt+R reload, Alt+H start page, Alt+D shortcut. Double-click a tab to duplicate it.
+* **Language:** pick one in Settings. Searches use that language and region, and every site receives it as `Accept-Language`, so results don't follow the Wisp server's location.
 * Deep link: `https://<you>.github.io/jetstream/#https://example.com`
 * The **eye** button in the toolbar opens the proxy in a tab whose address bar shows `about:blank` and which isn't saved in history.
 
@@ -51,6 +63,10 @@ It works at a subfolder (`/repo/`) or at a root domain (`<you>.github.io`) with 
 * **Wisp server:** leave it empty to use whichever public server answers first. A server close to you
   (see below) is the single biggest speed-up, because every new connection costs several round trips to it.
 * The proxy opens connections to your search engine's servers ahead of time, so the first search doesn't pay for them.
+* **Images:** pages served through a service worker skip the browser's HTTP cache, so Jetstream keeps its own
+  cache of images, fonts and long-lived scripts and styles (`lib/cache.js`, using Cache Storage). Revisited pages load them
+  from the device instead of through the relay. Requests to about 100 ad and tracker networks are answered
+  locally (`lib/blocklist.js`), and more parallel connections are allowed, so image-heavy pages fill in faster.
 
 ## Running your own Wisp server (recommended)
 
@@ -92,6 +108,8 @@ Scramjet and the controller must have the same major.minor version.
 | `index.html`, `style.css`, `app.js` | UI, settings, controller setup |
 | `sw.js` | Service worker that routes proxied requests to Scramjet |
 | `404.html` | Sends stale proxied URLs back to the home page |
+| `pages/` | Built-in pages: settings and history. They talk to `app.js` through `window.Jetstream`. |
+| `lib/` | Resource cache, ad/tracker blocklist, small IndexedDB store (for an uploaded background) |
 | `rain/` | Rain shader, background image and its license; `rain.js` is a small WebGL host for the shader |
 | `vendor/scramjet/` | Scramjet core and WASM rewriter |
 | `vendor/controller/` | Scramjet controller (page, service worker, inject) |
