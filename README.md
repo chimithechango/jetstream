@@ -110,7 +110,7 @@ Scramjet and the controller must have the same major.minor version.
 | `sw.js` | Service worker that routes proxied requests to Scramjet |
 | `404.html` | Catches proxied pages opened outside the proxy (a new browser tab, a pop-up, a stale link) and reopens them inside Jetstream |
 | `pages/` | Built-in pages: settings and history. They talk to `app.js` through `window.Jetstream`. |
-| `lib/` | Resource cache, ad/tracker blocklist, small IndexedDB store (for an uploaded background) |
+| `lib/` | Resource cache, ad/tracker blocklist, IndexedDB store (uploaded background), liquid glass effect, `shims.js` (injected into proxied pages to restore APIs some sites need) |
 | `rain/` | Rain shader, background image and its license; `rain.js` is a small WebGL host for the shader |
 | `vendor/scramjet/` | Scramjet core and WASM rewriter |
 | `vendor/controller/` | Scramjet controller (page, service worker, inject) |
@@ -125,3 +125,8 @@ The rain effect (`rain/rain.frag`) is [Rain by rocksdanister](https://github.com
 based on "Heartfelt" by Martijn Steinrucken. It is licensed under **CC BY-NC-SA 3.0**: keep the credit,
 don't use it commercially, and share changes to it under the same license. The background photo is
 "Mountain Surrounded With Fog" by Stephan Seeber (Pexels). See `rain/LICENSE.txt`.
+
+The liquid glass effect (`lib/liquid-glass.js`) adapts the SVG technique from
+[liquid-glass by Archis Vaze](https://github.com/archisvaze/liquid-glass), **MIT License**,
+Copyright (c) 2026 Archis Vaze. The full notice is at the top of that file. It only renders in
+Chromium browsers (Chrome, Edge, Opera); others get the frosted look.

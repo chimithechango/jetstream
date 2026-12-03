@@ -157,6 +157,26 @@ dialog code { background: rgba(0, 0, 0, 0.35); padding: 1px 4px; border-radius: 
 .lite .home-inner { text-shadow: none; }
 .lite .tab.loading .fav { animation: none; opacity: .5; }
 
+/* ---------- Liquid glass (lib/liquid-glass.js, Chromium only) ----------
+   The element itself becomes clear; a layer behind its content bends the background through
+   an SVG lens filter. Technique by Archis Vaze (MIT), see lib/liquid-glass.js. */
+.lg {
+	position: relative; isolation: isolate;
+	background: transparent !important;
+	backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+	border-color: rgba(255, 255, 255, 0.2) !important;
+	box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+.lg::after {
+	content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+	backdrop-filter: var(--lg-filter); -webkit-backdrop-filter: var(--lg-filter);
+	background: var(--lg-tint, rgba(255, 255, 255, 0.05));
+	box-shadow: inset 0 0 20px -6px rgba(255, 255, 255, 0.4);
+}
+.search.lg:focus-within { --lg-tint: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.45) !important; }
+.sc.lg { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important; transition: transform .15s; }
+.sc.lg:hover { --lg-tint: rgba(255, 255, 255, 0.12); transform: translateY(-1px); }
+
 /* "Glass panels" switched off in Settings: solid panels on any device. */
 .no-glass .glass, .no-glass #chrome { backdrop-filter: none; -webkit-backdrop-filter: none; }
 .no-glass .glass { background: rgba(14, 18, 26, 0.85); }

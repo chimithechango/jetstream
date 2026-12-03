@@ -121,8 +121,14 @@
 				<div class="control"><div class="presets" id="accent-presets"></div><input type="color" data-key="accent" /></div>
 			</div>
 			<div class="setting">
-				<div class="label"><b>Frosted glass panels</b><small>Blur behind the search box and toolbar. Turn off for a little more speed.</small></div>
-				<div class="control"><input type="checkbox" class="switch" data-key="glass" /></div>
+				<div class="label"><b>Glass style</b><small>Liquid glass bends the background at the edges of the search box and shortcuts, like iOS. It needs Chrome, Edge or Opera<span id="lg-note"></span>, and is skipped in Lite mode. Frosted is a simple blur. Off uses solid panels and is fastest.</small></div>
+				<div class="control">
+					<select data-key="glassStyle">
+						<option value="liquid">Liquid glass</option>
+						<option value="frosted">Frosted</option>
+						<option value="off">Off (solid)</option>
+					</select>
+				</div>
 			</div>
 		</section>
 

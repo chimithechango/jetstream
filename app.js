@@ -31,7 +31,7 @@ const DEFAULTS = {
 	showGreeting: true,
 	showDate: true,
 	showShortcuts: true,
-	glass: true,
+	glassStyle: "liquid", // liquid (iOS-style, Chromium only) | frosted | off
 	// Performance
 	performance: "auto", // auto | fast | quality
 	cacheResources: true,
@@ -204,6 +204,9 @@ function loadSettings() {
 	if (s.wisp === "wss://wisp.mercurywork.shop/") s.wisp = "";
 	// Older versions had a single "rain" on/off switch.
 	if (saved.rain === false && !saved.background) s.background = "image";
+	// Older versions had a single "glass panels" on/off switch.
+	if (saved.glass === false && !saved.glassStyle) s.glassStyle = "off";
+	delete s.glass;
 	delete s.rain;
 	return s;
 }
@@ -1180,6 +1183,7 @@ setInterval(() => document.hidden || els.home.hidden || tickClock(), 1000);
 const AVATAR_COLORS = ["#4f7cff", "#e5484d", "#30a46c", "#f76b15", "#8e4ec6", "#12a594", "#d6409f", "#ffb224"];
 function renderShortcuts() {
 	els.scSection.hidden = !settings.showShortcuts;
+	els.scGrid.querySelectorAll(".sc").forEach((b) => LiquidGlass.detach(b));
 	els.scGrid.innerHTML = "";
 	shortcuts.forEach((sc, i) => {
 		const b = document.createElement("button");
@@ -1219,6 +1223,7 @@ function renderShortcuts() {
 		});
 		b.addEventListener("auxclick", (e) => e.button === 1 && newTab(sc.url, { background: true }));
 		els.scGrid.appendChild(b);
+		LiquidGlass.attach(b, { bezel: 14, thickness: 40, blur: 0.4, saturation: 1.25, tint: "rgba(20, 26, 38, 0.12)" });
 	});
 	if (els.scSection.classList.contains("editing")) {
 		const add = document.createElement("button");
@@ -1257,7 +1262,9 @@ $("foot-settings").addEventListener("click", () => openInternal("settings"));
 function applyLook() {
 	const root = document.documentElement;
 	root.classList.toggle("lite", isLite());
-	root.classList.toggle("no-glass", !settings.glass);
+	root.classList.toggle("no-glass", settings.glassStyle === "off");
+	// Liquid glass is re-rendered with every rain frame, so it's skipped in Lite mode.
+	LiquidGlass.setEnabled(settings.glassStyle === "liquid" && !isLite());
 	root.style.setProperty("--accent", settings.accent || DEFAULTS.accent);
 	RainBackground.setLowPower(isLite());
 }
@@ -1383,6 +1390,9 @@ window.Jetstream = {
 
 // ---------- Start ----------
 
+// iOS-style liquid glass on the start page's search box and shortcuts (tiles are added in renderShortcuts).
+LiquidGlass.attach(els.homeForm, { bezel: 24, thickness: 64 });
+LiquidGlass.attach(els.scSection, { bezel: 16, thickness: 50, tint: "rgba(255, 255, 255, 0.03)" });
 applyLook();
 applyCloak();
 renderShortcuts();
