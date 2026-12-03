@@ -170,10 +170,17 @@ dialog code { background: rgba(0, 0, 0, 0.35); padding: 1px 4px; border-radius: 
 .lg::after {
 	content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
 	backdrop-filter: var(--lg-filter); -webkit-backdrop-filter: var(--lg-filter);
-	background: var(--lg-tint, rgba(255, 255, 255, 0.05));
+	/* rim highlight (a still image generated once) over a light tint */
+	background: var(--lg-spec, none) center / 100% 100% no-repeat, var(--lg-tint, rgba(255, 255, 255, 0.05));
 	box-shadow: inset 0 0 20px -6px rgba(255, 255, 255, 0.4);
 }
+/* Rim-only glass (no per-frame filter): a touch more tint so it still reads as glass. */
+.lg.lg-flat::after { backdrop-filter: none; -webkit-backdrop-filter: none; }
 .search.lg:focus-within { --lg-tint: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.45) !important; }
+#chrome.lg { border-color: rgba(255, 255, 255, 0.14) !important; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25), inset 0 -1px 0 rgba(255, 255, 255, 0.08) !important; }
+#chrome.lg::after { box-shadow: none; }
+#bar-form.lg { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18) !important; }
+#bar-form.lg:focus-within { border-color: var(--accent) !important; }
 .sc.lg { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important; transition: transform .15s; }
 .sc.lg:hover { --lg-tint: rgba(255, 255, 255, 0.12); transform: translateY(-1px); }
 

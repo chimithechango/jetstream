@@ -31,7 +31,8 @@ const DEFAULTS = {
 	showGreeting: true,
 	showDate: true,
 	showShortcuts: true,
-	glassStyle: "liquid", // liquid (iOS-style, Chromium only) | frosted | off
+	liquidGlass: true, // iOS-style glass (Chromium only, skipped in Lite mode)
+	glass: true, // frosted blur behind panels when liquid glass is off
 	// Performance
 	performance: "auto", // auto | fast | quality
 	cacheResources: true,
@@ -204,9 +205,12 @@ function loadSettings() {
 	if (s.wisp === "wss://wisp.mercurywork.shop/") s.wisp = "";
 	// Older versions had a single "rain" on/off switch.
 	if (saved.rain === false && !saved.background) s.background = "image";
-	// Older versions had a single "glass panels" on/off switch.
-	if (saved.glass === false && !saved.glassStyle) s.glassStyle = "off";
-	delete s.glass;
+	// Version 1.4 had a three-way "glass style" setting.
+	if (saved.glassStyle) {
+		s.liquidGlass = saved.glassStyle === "liquid";
+		s.glass = saved.glassStyle !== "off";
+		delete s.glassStyle;
+	}
 	delete s.rain;
 	return s;
 }
@@ -1018,6 +1022,7 @@ function onKey(e) {
 		r: reloadActive,
 		h: () => goHome(activeTab),
 		d: toggleShortcutForActive,
+		g: toggleLiquidGlass,
 		",": () => openInternal("settings"),
 		y: () => openInternal("history"),
 		arrowleft: () => $("btn-back").click(),
@@ -1223,7 +1228,9 @@ function renderShortcuts() {
 		});
 		b.addEventListener("auxclick", (e) => e.button === 1 && newTab(sc.url, { background: true }));
 		els.scGrid.appendChild(b);
-		LiquidGlass.attach(b, { bezel: 14, thickness: 40, blur: 0.4, saturation: 1.25, tint: "rgba(20, 26, 38, 0.12)" });
+		// Tiles get the glass rim only: the panel behind them already bends the background,
+		// and eight more live filters would slow the rain down.
+		LiquidGlass.attach(b, { bezel: 14, refract: false, specular: 0.7, tint: "rgba(255, 255, 255, 0.07)" });
 	});
 	if (els.scSection.classList.contains("editing")) {
 		const add = document.createElement("button");
@@ -1254,6 +1261,10 @@ $("sc-dialog").addEventListener("close", () => {
 	renderShortcuts();
 });
 $("foot-settings").addEventListener("click", () => openInternal("settings"));
+$("foot-glass").addEventListener("click", toggleLiquidGlass);
+function toggleLiquidGlass() {
+	updateSettings({ liquidGlass: !settings.liquidGlass });
+}
 
 // ---------- Applying settings ----------
 
@@ -1262,9 +1273,12 @@ $("foot-settings").addEventListener("click", () => openInternal("settings"));
 function applyLook() {
 	const root = document.documentElement;
 	root.classList.toggle("lite", isLite());
-	root.classList.toggle("no-glass", settings.glassStyle === "off");
+	root.classList.toggle("no-glass", !settings.glass);
 	// Liquid glass is re-rendered with every rain frame, so it's skipped in Lite mode.
-	LiquidGlass.setEnabled(settings.glassStyle === "liquid" && !isLite());
+	LiquidGlass.setEnabled(settings.liquidGlass && !isLite());
+	const btn = $("foot-glass");
+	btn.hidden = !LiquidGlass.supported;
+	btn.textContent = `Liquid glass: ${settings.liquidGlass ? (isLite() ? "on (paused in Lite mode)" : "on") : "off"}`;
 	root.style.setProperty("--accent", settings.accent || DEFAULTS.accent);
 	RainBackground.setLowPower(isLite());
 }
@@ -1393,6 +1407,9 @@ window.Jetstream = {
 // iOS-style liquid glass on the start page's search box and shortcuts (tiles are added in renderShortcuts).
 LiquidGlass.attach(els.homeForm, { bezel: 24, thickness: 64 });
 LiquidGlass.attach(els.scSection, { bezel: 16, thickness: 50, tint: "rgba(255, 255, 255, 0.03)" });
+// The toolbar and its address bar.
+LiquidGlass.attach($("chrome"), { bezel: 10, thickness: 34, blur: 3, saturation: 1.4, specular: 0.18, tint: "rgba(12, 16, 24, 0.55)" });
+LiquidGlass.attach(els.barForm, { bezel: 12, thickness: 30, blur: 1, specular: 0.3, tint: "rgba(0, 0, 0, 0.32)" });
 applyLook();
 applyCloak();
 renderShortcuts();

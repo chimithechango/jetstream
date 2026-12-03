@@ -121,14 +121,12 @@
 				<div class="control"><div class="presets" id="accent-presets"></div><input type="color" data-key="accent" /></div>
 			</div>
 			<div class="setting">
-				<div class="label"><b>Glass style</b><small>Liquid glass bends the background at the edges of the search box and shortcuts, like iOS. It needs Chrome, Edge or Opera<span id="lg-note"></span>, and is skipped in Lite mode. Frosted is a simple blur. Off uses solid panels and is fastest.</small></div>
-				<div class="control">
-					<select data-key="glassStyle">
-						<option value="liquid">Liquid glass</option>
-						<option value="frosted">Frosted</option>
-						<option value="off">Off (solid)</option>
-					</select>
-				</div>
+				<div class="label"><b>Liquid glass</b><small>iOS-style glass on the toolbar, search box and shortcuts: the background bends at their edges. Needs Chrome, Edge or Opera<span id="lg-note"></span>, and pauses in Lite mode. Quick toggle: <kbd>Alt + G</kbd>.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="liquidGlass" /></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Frosted glass</b><small>When liquid glass is off: blur behind panels. Turn off too for solid panels, the fastest option.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="glass" /></div>
 			</div>
 		</section>
 
@@ -297,6 +295,7 @@
 				<kbd>Alt + H</kbd><span>Start page</span>
 				<kbd>Alt + D</kbd><span>Add or remove the page from shortcuts</span>
 				<kbd>Alt + Y</kbd><span>History</span>
+				<kbd>Alt + G</kbd><span>Liquid glass on / off</span>
 				<kbd>Alt + ,</kbd><span>Settings</span>
 				<span>Double-click a tab</span><span>Duplicate it</span>
 				<span>Middle-click</span><span>Close a tab, or open a shortcut in the background</span>
