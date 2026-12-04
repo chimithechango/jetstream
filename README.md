@@ -58,6 +58,11 @@ It works at a subfolder (`/repo/`) or at a root domain (`<you>.github.io`) with 
 * **Shorts on Invidious:** Shorts links and channel Shorts tabs open on Invidious, and YouTube's Shorts feed opens a
   search for Shorts. A vertical video gets a tall player that fits the window and loops. When you open a Short from
   a channel's Shorts tab, **▲ / ▼** buttons (or the ↑ / ↓ keys) move to the previous or next Short (`lib/invidious.js`).
+* **Invidious looks like Jetstream:** a dark theme in your accent colour, a floating liquid-glass search bar,
+  the "Switch Proxy" servers as chips (the one in use is highlighted), rounded video cards and player.
+* **Look:** the tabs and toolbar float over the background as one rounded liquid-glass panel, pages open in a
+  rounded card, the address bar is a pill, and shortcuts are app-style icons. The start page, loading screen,
+  footer and pop-up note use liquid glass with darker tints so text stays readable on bright pictures.
 * **☆** in the address bar adds the current page to your start-page shortcuts.
 * **Keyboard:** Alt+T new tab, Alt+W close, Alt+1…9 switch tab, Alt+L address bar, Alt+←/→ back/forward,
   Alt+R reload, Alt+H start page, Alt+D shortcut. Double-click a tab to duplicate it.

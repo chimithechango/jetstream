@@ -456,10 +456,12 @@ function createFrame(iframe) {
 		const shims = new URL(BASE + "lib/shims.js", location.href).href;
 		const adhide = new URL(BASE + "lib/adhide.js", location.href).href;
 		const invidious = new URL(BASE + "lib/invidious.js", location.href).href;
+		const glass = new URL(BASE + "lib/liquid-glass.js", location.href).href;
 		iface.getInjectScripts = (...args) => {
 			const list = [...original(...args), args[3](shims)];
 			if (settings.adblock) list.push(args[3](adhide));
-			if (settings.ytFrontend) list.push(args[3](invidious)); // Shorts on Invidious
+			// Invidious: Jetstream's look (with liquid glass) and Shorts support.
+			if (settings.ytFrontend) list.push(args[3](glass), args[3](invidious));
 			return list;
 		};
 		iface.__jetShims = true;
@@ -494,6 +496,7 @@ async function boot() {
 		scramjetConfig: { flags: { sourcemaps: !settings.fastScripts } },
 	});
 	await controller.wait();
+	keepWorkerConnected();
 	iconFrame = createFrame();
 	setStatus("");
 	preconnect(true);
@@ -502,6 +505,32 @@ async function boot() {
 	// Shortcut icons are nice-to-have: load them once the browser is idle so they don't
 	// compete with a search the user may already be typing.
 	(window.requestIdleCallback || ((cb) => setTimeout(cb, 1500)))(renderShortcuts, { timeout: 3000 });
+}
+
+// The controller talks to the service worker it was started with. When a new version of sw.js
+// takes over (after every update of the site), that worker is gone, and every page opened after
+// that failed with "couldn't be loaded" until a reload. Reconnect to the worker in charge whenever
+// it changes, or asks (sw.js asks when a proxied request arrives and nobody is connected).
+function keepWorkerConnected() {
+	let busy = false;
+	const reconnect = async () => {
+		if (busy) return;
+		busy = true;
+		try {
+			const sw = navigator.serviceWorker.controller || (await navigator.serviceWorker.ready).active;
+			if (!sw) return;
+			if (sw !== controller.serviceWorkerController) controller.serviceWorkerController = sw;
+			controller.setupMessagePort();
+		} catch (e) {
+			console.error("Reconnecting to the service worker failed:", e);
+		} finally {
+			busy = false;
+		}
+	};
+	navigator.serviceWorker.addEventListener("controllerchange", reconnect);
+	navigator.serviceWorker.addEventListener("message", (e) => {
+		if (e.data?.$controller$swrevive && controller.serviceWorkerController?.state !== "activated") reconnect();
+	});
 }
 
 function ensureBooted() {
@@ -1471,7 +1500,7 @@ function renderShortcuts() {
 			img.alt = "";
 			loadIcon(img, sc.url, () => {
 				ico.textContent = "";
-				ico.style.background = "transparent";
+				ico.style.background = ""; // the light icon plate (style.css)
 				ico.appendChild(img);
 			});
 		}
@@ -1774,11 +1803,16 @@ window.Jetstream = {
 // ---------- Start ----------
 
 // iOS-style liquid glass on the start page's search box and shortcuts (tiles are added in renderShortcuts).
-LiquidGlass.attach(els.homeForm, { bezel: 24, thickness: 64 });
-LiquidGlass.attach(els.scSection, { bezel: 16, thickness: 50, tint: "rgba(255, 255, 255, 0.03)" });
+LiquidGlass.attach(els.homeForm, { bezel: 24, thickness: 64, tint: "rgba(8, 12, 20, 0.22)" });
+LiquidGlass.attach(els.scSection, { bezel: 20, thickness: 50, tint: "rgba(8, 12, 20, 0.16)" });
 // The toolbar and its address bar.
 LiquidGlass.attach($("chrome"), { bezel: 10, thickness: 34, blur: 3, saturation: 1.4, specular: 0.18, tint: "rgba(12, 16, 24, 0.55)" });
 LiquidGlass.attach(els.barForm, { bezel: 12, thickness: 30, blur: 1, specular: 0.3, tint: "rgba(0, 0, 0, 0.32)" });
+// The start page footer, the loading card and the pop-up note are glass too. Dark tints keep their
+// text readable on bright backgrounds.
+LiquidGlass.attach(document.querySelector(".home-footer"), { bezel: 12, thickness: 30, refract: false, specular: 0.5, tint: "rgba(8, 12, 20, 0.34)" });
+LiquidGlass.attach(document.querySelector(".loader-card"), { bezel: 20, refract: false, specular: 0.6, tint: "rgba(255, 255, 255, 0.05)" });
+LiquidGlass.attach($("cloak-note"), { bezel: 16, thickness: 44, tint: "rgba(8, 12, 20, 0.42)" });
 applyLook();
 applyCloak();
 renderShortcuts();
