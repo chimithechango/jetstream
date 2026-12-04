@@ -38,6 +38,7 @@ const DEFAULTS = {
 	cacheResources: true,
 	adblock: true,
 	fastScripts: true,
+	youtubeFrontend: true, // open YouTube through Invidious (see youtubeAlt)
 	preconnect: true,
 	connections: "high", // normal | high
 	// Privacy
@@ -48,12 +49,12 @@ const DEFAULTS = {
 	panicKey: "",
 	panicUrl: "https://www.google.com",
 	// Connection
-	wisp: "", // empty = pick the fastest of WISP_SERVERS
+	wisp: "", // empty = the first working server in WISP_SERVERS
 	transport: "libcurl",
 };
 
-// Public Wisp servers. On startup all are tried at once and the first to answer is used,
-// so one being slow or down doesn't break the proxy.
+// Public Wisp servers, in order of preference. On startup all are tried at once and the
+// first one in this list that answers is used, so one being down doesn't break the proxy.
 const WISP_SERVERS = ["wss://wisp.mercurywork.shop/", "wss://anura.pro/"];
 
 // Chromebooks and other low-end devices get the lighter start page by default.
@@ -372,8 +373,26 @@ function installPlugins(f) {
 
 	// Ad and tracker blocking: answer locally, never touch the network.
 	plugin.tap(f.hooks.fetch.intercept, (context, props) => {
-		if (!settings.adblock) return;
 		const dest = context.parsed.destination;
+		// A YouTube link or embed inside a page: go to the Invidious page instead (see youtubeAlt).
+		if (dest === "document" || dest === "iframe") {
+			const alt = youtubeAlt(context.parsed.url.href);
+			if (alt) {
+				// This answer is sent as-is (Scramjet doesn't rewrite it), so it has to point at the
+				// proxied address itself; a plain redirect would leave the proxy.
+				const to = new URL(f.prefix, location.href).href + controller.config.codec.encode(alt);
+				const headers = new $scramjet.ScramjetHeaders();
+				headers.set("Content-Type", "text/html; charset=utf-8");
+				props.response = {
+					body: `<!DOCTYPE html><script>location.replace(${JSON.stringify(to)})</script>`,
+					headers,
+					status: 200,
+					statusText: "OK",
+				};
+				return;
+			}
+		}
+		if (!settings.adblock) return;
 		if (dest === "document") return; // never block a page you navigate to
 		if (!JetBlocklist.isBlocked(context.parsed.url)) return;
 		counters.blocked++;
@@ -578,6 +597,46 @@ function toUrl(input) {
 	return engine(encodeURIComponent(input), currentLanguage());
 }
 
+// YouTube asks visitors coming from shared relay servers to sign in ("confirm you're not a
+// bot") and won't send them the video, so YouTube pages open on Invidious instead: a
+// different front end for YouTube whose server fetches the video for you ("local=true" makes
+// it stream the video through itself too). Returns the Invidious address, or null.
+const INVIDIOUS = "https://inv.nadeko.net";
+function youtubeAlt(url) {
+	if (!settings.youtubeFrontend) return null;
+	let u;
+	try {
+		u = new URL(url);
+	} catch {
+		return null;
+	}
+	const host = u.hostname.replace(/^(www|m)\./, "");
+	const q = u.searchParams;
+	const out = (path, params = {}) => {
+		const o = new URL(path, INVIDIOUS);
+		for (const [k, v] of Object.entries(params)) if (v) o.searchParams.set(k, v);
+		o.searchParams.set("local", "true");
+		return o.href;
+	};
+	const time = q.get("t") || q.get("start");
+	if (host === "youtu.be") {
+		const id = u.pathname.slice(1).split("/")[0];
+		return id ? out("/watch", { v: id, t: time }) : out("/");
+	}
+	if (host !== "youtube.com" && host !== "youtube-nocookie.com") return null;
+	const path = u.pathname.replace(/\/+$/, "") || "/";
+	let m;
+	if (path === "/watch") return out("/watch", { v: q.get("v"), t: time, list: q.get("list") });
+	if ((m = path.match(/^\/(?:shorts|live|v)\/([\w-]+)/))) return out("/watch", { v: m[1], t: time });
+	if ((m = path.match(/^\/embed\/([\w-]+)/))) return out("/embed/" + m[1], { t: time, start: q.get("start"), autoplay: q.get("autoplay") });
+	if (path === "/results") return out("/search", { q: q.get("search_query") || q.get("q") });
+	if (path === "/playlist") return out("/playlist", { list: q.get("list") });
+	if (path === "/feed/trending") return out("/feed/trending");
+	if (/^\/(@[^/]+|channel\/[\w-]+|c\/[^/]+|user\/[^/]+)/.test(path)) return out(path.split("/").slice(0, path.startsWith("/@") ? 2 : 3).join("/"));
+	if (path === "/") return out("/");
+	return null; // YouTube Studio, Music, sign-in and the like stay on YouTube
+}
+
 // Scramjet tags navigations with internal "$..." params; hide them from the user.
 const stripInternal = (s) =>
 	s.replace(/([?&])\$[\w-]+=[^&#]*/g, "$1").replace(/\?&+/, "?").replace(/&{2,}/g, "&").replace(/[?&]+(#|$)/, "$1");
@@ -674,8 +733,9 @@ function selectTab(tab) {
 }
 
 async function navigate(tab, input) {
-	const url = toUrl(input);
+	let url = toUrl(input);
 	if (!url) return;
+	url = youtubeAlt(url) || url;
 
 	const internal = url.match(/^jetstream:\/\/([a-z]+)/);
 	if (internal) {
