@@ -48,6 +48,11 @@ It works at a subfolder (`/repo/`) or at a root domain (`<you>.github.io`) with 
   * export, import and reset.
 * **History** (🕘, or Alt+Y) opens at `jetstream://history`. You can search it and delete entries. It can be turned off.
 * **Games** (🎮 in the toolbar, the start page footer, or Alt+P) opens at `jetstream://games`: popular free browser games (Subway Surfers, Retro Bowl, Slither.io, Smash Karts, 2048, Tetris, chess and more) with a sidebar (search, categories, favourites, recently played, random pick) and each game's own picture, read through the proxy and remembered for a week. Each one was checked to load through the proxy; they are made and hosted by their own developers.
+* **YouTube** opens on a front-end, **poketube.fun** by default. YouTube gives the public Wisp relays fake
+  video links (they return 403), so videos never play on youtube.com through them. YouTube addresses you open
+  (the shortcut, the address bar, youtu.be links, YouTube links on other pages) go to the front-end instead,
+  which fetches the video on its own server. Change it or turn it off in Settings → General → *YouTube front-end*;
+  any Invidious or Piped address works. Running your own Wisp server at home is the other fix (see below).
 * **☆** in the address bar adds the current page to your start-page shortcuts.
 * **Keyboard:** Alt+T new tab, Alt+W close, Alt+1…9 switch tab, Alt+L address bar, Alt+←/→ back/forward,
   Alt+R reload, Alt+H start page, Alt+D shortcut. Double-click a tab to duplicate it.

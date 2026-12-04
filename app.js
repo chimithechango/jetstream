@@ -13,6 +13,10 @@ const DEFAULTS = {
 	saveHistory: true,
 	shortcutsNewTab: false,
 	confirmLeave: false,
+	// YouTube addresses open on this front-end instead ("" = open YouTube itself). YouTube serves
+	// the public relays fake video links, so videos never play there; a front-end fetches the video
+	// on its own server.
+	ytFrontend: "https://poketube.fun",
 	// Appearance
 	accent: "#8cc4ff",
 	background: "rain", // rain | image | color | none
@@ -578,6 +582,33 @@ function toUrl(input) {
 	return engine(encodeURIComponent(input), currentLanguage());
 }
 
+// youtube.com and youtu.be addresses go to the chosen front-end. Videos keep their ID
+// (/watch?v=, youtu.be/<id>, /shorts/<id>, /embed/<id>); any other page keeps its path.
+function toFrontend(url) {
+	const base = String(settings.ytFrontend || "").trim().replace(/\/+$/, "");
+	if (!base) return url;
+	let u, fe;
+	try {
+		u = new URL(url);
+		fe = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(base) ? base : "https://" + base);
+	} catch {
+		return url;
+	}
+	const host = u.hostname.replace(/^(www|m|music)\./, "");
+	if (host !== "youtube.com" && host !== "youtu.be" && host !== "youtube-nocookie.com") return url;
+	if (fe.hostname === u.hostname) return url;
+	const id =
+		host === "youtu.be"
+			? u.pathname.slice(1).split("/")[0]
+			: u.searchParams.get("v") || (u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]{6,})/) || [])[1];
+	const root = fe.origin + fe.pathname.replace(/\/+$/, "");
+	if (id) {
+		const t = u.searchParams.get("t");
+		return `${root}/watch?v=${encodeURIComponent(id)}${t ? "&t=" + encodeURIComponent(t) : ""}`;
+	}
+	return root + (host === "youtu.be" ? "/" : u.pathname + u.search) + u.hash;
+}
+
 // Scramjet tags navigations with internal "$..." params; hide them from the user.
 const stripInternal = (s) =>
 	s.replace(/([?&])\$[\w-]+=[^&#]*/g, "$1").replace(/\?&+/, "?").replace(/&{2,}/g, "&").replace(/[?&]+(#|$)/, "$1");
@@ -674,7 +705,8 @@ function selectTab(tab) {
 }
 
 async function navigate(tab, input) {
-	const url = toUrl(input);
+	let url = toUrl(input);
+	if (url && /^https?:/i.test(url)) url = toFrontend(url);
 	if (!url) return;
 
 	const internal = url.match(/^jetstream:\/\/([a-z]+)/);
@@ -1266,6 +1298,13 @@ function hookFrameLinks(tab) {
 			return;
 		}
 		const wantsNew = e.ctrlKey || e.metaKey || e.shiftKey || (target && !["_self", "_parent", "_top"].includes(target));
+		// YouTube links (in search results, say) open on the YouTube front-end.
+		if (!wantsNew && toFrontend(hit.url) !== hit.url) {
+			e.preventDefault();
+			e.stopPropagation();
+			navigate(tab, hit.url);
+			return;
+		}
 		if (!wantsNew) return;
 		e.preventDefault();
 		e.stopPropagation();

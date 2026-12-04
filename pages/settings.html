@@ -61,6 +61,10 @@
 				<div class="label"><b>Ask before closing Jetstream</b><small>Warns you if you close or reload the page while sites are open.</small></div>
 				<div class="control"><input type="checkbox" class="switch" data-key="confirmLeave" /></div>
 			</div>
+			<div class="setting">
+				<div class="label"><b>YouTube front-end</b><small>YouTube gives the public relays fake video links, so videos don't play on youtube.com. YouTube addresses you open (the shortcut, the address bar, youtu.be links) go to this site instead, which fetches the video for you. Public front-ends come and go: if videos stop playing, try another Invidious or Piped address. Leave empty to open YouTube itself.</small></div>
+				<div class="control"><input type="url" data-key="ytFrontend" data-lazy spellcheck="false" placeholder="Off (open YouTube itself)" /></div>
+			</div>
 		</section>
 
 		<!-- ================= Appearance ================= -->
