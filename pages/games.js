@@ -43,14 +43,16 @@ const GAMES = [
 	{ name: "CrazyGames", url: "https://www.crazygames.com/", cat: "sites", emoji: "🕹️", c: ["#a855f7", "#4c1d95"], desc: "Thousands of browser games." },
 ];
 
+const svg = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;
 const CATS = [
-	["all", "All"],
-	["favorites", "★ Favorites"],
-	["action", "Action"],
-	["sports", "Racing & sports"],
-	["multiplayer", "Multiplayer"],
-	["puzzle", "Puzzle"],
-	["sites", "Game sites"],
+	["all", "All games", svg('<rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />')],
+	["favorites", "Favorites", svg('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />')],
+	["recent", "Recently played", svg('<circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />')],
+	["action", "Action", svg('<path d="M13 2L4 14h7l-1 8 9-12h-7z" />')],
+	["sports", "Racing & sports", svg('<circle cx="12" cy="12" r="9" /><path d="M12 3v18M3 12h18" />')],
+	["multiplayer", "Multiplayer", svg('<circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6" />')],
+	["puzzle", "Puzzle", svg('<path d="M10 3h4v3a2 2 0 1 0 4 0V3h3v7h-3a2 2 0 1 0 0 4h3v7h-7v-3a2 2 0 1 0-4 0v3H3v-7h3a2 2 0 1 0 0-4H3V3z" />')],
+	["sites", "Game sites", svg('<circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />')],
 ];
 
 const FAV_KEY = "jetstream:games:favorites";
@@ -66,38 +68,91 @@ let favorites = new Set(load(FAV_KEY));
 let recent = load(RECENT_KEY);
 let cat = "all";
 
+function inCat(g, id) {
+	if (id === "all") return true;
+	if (id === "favorites") return favorites.has(g.url);
+	if (id === "recent") return recent.includes(g.url);
+	return g.cat === id;
+}
+
 function card(g) {
 	const fav = favorites.has(g.url);
 	return `<div class="game" role="link" tabindex="0" data-url="${escapeHtml(g.url)}">
-		<div class="art" style="--c1:${g.c[0]};--c2:${g.c[1]}">${g.emoji}</div>
-		<div class="name">${escapeHtml(g.name)}</div>
-		<div class="desc">${escapeHtml(g.desc)}</div>
-		<div class="tag">${escapeHtml(new URL(g.url).hostname.replace(/^www\./, ""))}</div>
+		<div class="art" style="--c1:${g.c[0]};--c2:${g.c[1]}"><span class="emoji">${g.emoji}</span><img alt="" /></div>
+		<div class="info">
+			<div class="name">${escapeHtml(g.name)}</div>
+			<div class="desc">${escapeHtml(g.desc)}</div>
+			<div class="tag">${escapeHtml(new URL(g.url).hostname.replace(/^www\./, ""))}</div>
+		</div>
 		<button class="fav${fav ? " on" : ""}" title="${fav ? "Remove from favorites" : "Add to favorites"}" aria-label="Favorite">${fav ? "★" : "☆"}</button>
 	</div>`;
 }
 
+function renderNav() {
+	$("cats").innerHTML = CATS.map(([id, label, icon]) => {
+		const n = id === "recent" ? recent.filter((u) => GAMES.some((g) => g.url === u)).length : GAMES.filter((g) => inCat(g, id)).length;
+		return `<a data-cat="${id}" class="${id === cat ? "active" : ""}">${icon}${label}<span class="count">${n}</span></a>`;
+	}).join("");
+}
+
 function render() {
-	$("chips").innerHTML = CATS.map(([id, label]) => `<button class="chip${id === cat ? " on" : ""}" data-cat="${id}">${label}</button>`).join("");
+	renderNav();
 	const q = $("q").value.trim().toLowerCase();
 	const match = (g) => !q || g.name.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q);
+	$("heading").textContent = q ? "Search results" : CATS.find(([id]) => id === cat)[1];
 	let html = "";
 	if (cat === "all" && !q) {
-		const recents = recent.map((u) => GAMES.find((g) => g.url === u)).filter(Boolean).slice(0, 6);
-		if (recents.length) html += `<h2 class="group">Recently played</h2><div class="grid">${recents.map(card).join("")}</div>`;
-		const favs = GAMES.filter((g) => favorites.has(g.url));
-		if (favs.length) html += `<h2 class="group">Favorites</h2><div class="grid">${favs.map(card).join("")}</div>`;
-		for (const [id, label] of CATS.slice(2)) {
+		for (const [id, label] of CATS.slice(3)) {
 			const list = GAMES.filter((g) => g.cat === id);
 			html += `<h2 class="group">${label}</h2><div class="grid">${list.map(card).join("")}</div>`;
 		}
 	} else {
-		const list = GAMES.filter((g) => (cat === "all" || (cat === "favorites" ? favorites.has(g.url) : g.cat === cat)) && match(g));
-		html = list.length
-			? `<div class="grid">${list.map(card).join("")}</div>`
-			: `<div class="empty">${cat === "favorites" && !q ? "No favorites yet. Hover a game and click the star." : "No games match."}</div>`;
+		let list = GAMES.filter((g) => inCat(g, q ? "all" : cat) && match(g));
+		if (cat === "recent" && !q) list = recent.map((u) => GAMES.find((g) => g.url === u)).filter(Boolean);
+		const empty = { favorites: "No favorites yet. Hover a game and click the star.", recent: "Games you play show up here." };
+		html = list.length ? `<div class="grid">${list.map(card).join("")}</div>` : `<div class="empty">${(!q && empty[cat]) || "No games match."}</div>`;
 	}
 	$("list").innerHTML = html;
+	loadPictures();
+}
+
+// ---------- Pictures ----------
+// Each game's own picture (the one the site shows when it's shared), read through the proxy and
+// remembered; if a site has none, its icon. Until it arrives the card shows its emoji.
+const pictureSrc = new Map(); // game url -> Promise<{ src, icon } | null>
+
+function pictureFor(url) {
+	if (!pictureSrc.has(url)) {
+		pictureSrc.set(url, (async () => {
+			const img = await J.pageImage(url);
+			return img ? { src: await J.proxied(img) } : null;
+		})().catch(() => null));
+	}
+	return pictureSrc.get(url);
+}
+
+function showIcon(img, url) {
+	img.classList.add("icon");
+	J.loadIcon(img, url, () => img.classList.add("shown"));
+}
+
+function loadPictures() {
+	for (const el of document.querySelectorAll(".game")) {
+		const img = el.querySelector(".art img");
+		const url = el.dataset.url;
+		pictureFor(url).then((pic) => {
+			if (!img.isConnected) return;
+			if (!pic) return showIcon(img, url);
+			img.onload = () => {
+				// Small square pictures are app icons: show them in the middle, not stretched.
+				const w = img.naturalWidth, h = img.naturalHeight;
+				if (w <= 300 && Math.abs(w - h) < w * 0.15) img.classList.add("icon");
+				img.classList.add("shown");
+			};
+			img.onerror = () => showIcon(img, url);
+			img.src = pic.src;
+		});
+	}
 }
 
 function play(url, inNewTab) {
@@ -113,11 +168,13 @@ function toggleFav(url) {
 	render();
 }
 
-$("chips").addEventListener("click", (e) => {
-	const b = e.target.closest(".chip");
+$("cats").addEventListener("click", (e) => {
+	const b = e.target.closest("a[data-cat]");
 	if (!b) return;
 	cat = b.dataset.cat;
+	$("q").value = "";
 	render();
+	scrollTo(0, 0);
 });
 $("q").addEventListener("input", render);
 $("list").addEventListener("click", (e) => {

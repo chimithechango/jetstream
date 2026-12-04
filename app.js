@@ -1508,7 +1508,88 @@ function updateSettings(partial) {
 	return applySettings(prev);
 }
 
-// ---------- API for the built-in pages (settings, history) ----------
+// ---------- Page pictures (games page) ----------
+// The picture a site shows when it's shared (og:image), found by reading the page through the
+// proxy. Results are remembered for a week, so each page is only read once.
+
+const PAGE_IMAGE_KEY = "jetstream:pageimages";
+const PAGE_IMAGE_TTL = 7 * 24 * 3600 * 1000;
+const pageImageJobs = new Map();
+let pageImageSlots = 3; // read at most a few pages at once
+const pageImageQueue = [];
+
+async function withPageImageSlot(fn) {
+	if (pageImageSlots === 0) await new Promise((r) => pageImageQueue.push(r));
+	pageImageSlots--;
+	try {
+		return await fn();
+	} finally {
+		pageImageSlots++;
+		pageImageQueue.shift()?.();
+	}
+}
+
+function findPageImage(html, base) {
+	const metas = [
+		/<meta[^>]+(?:property|name)=["'](?:og:image(?::secure_url)?|twitter:image(?::src)?)["'][^>]*>/gi,
+		/<link[^>]+rel=["'][^"']*apple-touch-icon[^"']*["'][^>]*>/gi,
+	];
+	for (const re of metas) {
+		for (const tag of html.match(re) || []) {
+			const m = tag.match(/(?:content|href)=["']([^"']+)["']/i);
+			if (!m) continue;
+			try {
+				return new URL(m[1].replace(/&amp;/g, "&"), base).href;
+			} catch {}
+		}
+	}
+	return null;
+}
+
+// Resolves to the real (unproxied) picture URL, or null.
+function pageImage(url) {
+	const memory = loadJSON(PAGE_IMAGE_KEY, {});
+	const hit = memory[url];
+	if (hit && Date.now() - hit.t < PAGE_IMAGE_TTL) return Promise.resolve(hit.img);
+	if (!pageImageJobs.has(url)) {
+		pageImageJobs.set(url, withPageImageSlot(async () => {
+			await ensureBooted();
+			let page = url;
+			let res;
+			for (let hops = 0; hops < 5; hops++) {
+				res = await controller.transport.request(new URL(page), "GET", null, [
+					["User-Agent", navigator.userAgent],
+					["Accept", "text/html"],
+					["Accept-Language", currentLanguage().acceptLanguage],
+				], undefined);
+				const location = res.status >= 300 && res.status < 400 && (res.headers || []).find(([k]) => k.toLowerCase() === "location");
+				if (!location) break;
+				new Response(res.body).body?.cancel().catch(() => {});
+				page = new URL(location[1], page).href; // follow redirects
+			}
+			// Only the start of the page is needed (the <head>).
+			const reader = new Response(res.body).body.getReader();
+			const decoder = new TextDecoder();
+			let html = "";
+			while (html.length < 400000) {
+				const { done, value } = await reader.read();
+				if (done) break;
+				html += decoder.decode(value, { stream: true });
+				if (/<\/head>/i.test(html)) break;
+			}
+			reader.cancel().catch(() => {});
+			return findPageImage(html, page);
+		}).then((img) => {
+			const all = loadJSON(PAGE_IMAGE_KEY, {});
+			all[url] = { img, t: Date.now() };
+			localStorage.setItem(PAGE_IMAGE_KEY, JSON.stringify(all));
+			return img;
+		}).catch(() => null).finally(() => pageImageJobs.delete(url)));
+	}
+	return pageImageJobs.get(url);
+}
+
+// ---------- API for the built-in pages (settings, history, games) ----------
 
 window.Jetstream = {
 	VERSION, DEFAULTS, LANGUAGES, WISP_SERVERS, LOW_END_DEVICE,
@@ -1583,6 +1664,16 @@ window.Jetstream = {
 		blocklistSize: JetBlocklist.count,
 		scramjet: $scramjet.versionInfo?.version,
 	}),
+	pageImage,
+	async proxied(url) {
+		await ensureBooted();
+		return proxiedUrl(url);
+	},
+	// Loads a site's icon into an <img> (tries several sources).
+	async loadIcon(img, url, onLoad) {
+		await ensureBooted();
+		loadIcon(img, url, onLoad);
+	},
 	panic,
 	openCloaked,
 	comboOf,
