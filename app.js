@@ -455,9 +455,11 @@ function createFrame(iframe) {
 		const original = iface.getInjectScripts;
 		const shims = new URL(BASE + "lib/shims.js", location.href).href;
 		const adhide = new URL(BASE + "lib/adhide.js", location.href).href;
+		const invidious = new URL(BASE + "lib/invidious.js", location.href).href;
 		iface.getInjectScripts = (...args) => {
 			const list = [...original(...args), args[3](shims)];
 			if (settings.adblock) list.push(args[3](adhide));
+			if (settings.ytFrontend) list.push(args[3](invidious)); // Shorts on Invidious
 			return list;
 		};
 		iface.__jetShims = true;
@@ -635,11 +637,17 @@ function youtubeAlt(url) {
 	let m;
 	if (path === "/watch") return out("/watch", { v: q.get("v"), t: time, list: q.get("list") });
 	if ((m = path.match(/^\/(?:shorts|live|v)\/([\w-]+)/))) return out("/watch", { v: m[1], t: time });
+	// YouTube's endless Shorts feed has no Invidious page; show Shorts from search instead.
+	if (path === "/shorts") return out("/search", { q: "#shorts", type: "video", duration: "short" }, false);
 	if ((m = path.match(/^\/embed\/([\w-]+)/))) return out("/embed/" + m[1], { t: time, start: q.get("start"), autoplay: q.get("autoplay") });
 	if (path === "/results") return out("/results", { search_query: q.get("search_query") || q.get("q") }, false);
 	if (path === "/playlist") return out("/playlist", { list: q.get("list") }, false);
 	if (path === "/feed/trending") return out("/feed/trending", {}, false);
-	if (/^\/(@[^/]+|channel\/[\w-]+|c\/[^/]+|user\/[^/]+)/.test(path)) return out(path.split("/").slice(0, path.startsWith("/@") ? 2 : 3).join("/"), {}, false);
+	// Channels, keeping the tab (videos, shorts, live, playlists, posts) when there is one.
+	if ((m = path.match(/^\/(@[^/]+|channel\/[\w-]+|c\/[^/]+|user\/[^/]+)(?:\/(videos|shorts|streams|playlists|community|posts|podcasts|releases))?/))) {
+		const tab = { community: "posts" }[m[2]] || m[2];
+		return out("/" + m[1] + (tab ? "/" + tab : ""), {}, false);
+	}
 	if (path === "/") return out("/", {}, false);
 	return null; // YouTube Studio, Music, sign-in and the like stay on YouTube
 }

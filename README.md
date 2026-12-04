@@ -55,6 +55,9 @@ It works at a subfolder (`/repo/`) or at a root domain (`<you>.github.io`) with 
   servers. If a video won't start on Invidious, pick another server from its **Switch Proxy** list. Change the
   front-end or turn it off in Settings → General → *YouTube front-end*; any Invidious or Piped address works.
   Running your own Wisp server at home is the other fix (see below).
+* **Shorts on Invidious:** Shorts links and channel Shorts tabs open on Invidious, and YouTube's Shorts feed opens a
+  search for Shorts. A vertical video gets a tall player that fits the window and loops. When you open a Short from
+  a channel's Shorts tab, **▲ / ▼** buttons (or the ↑ / ↓ keys) move to the previous or next Short (`lib/invidious.js`).
 * **☆** in the address bar adds the current page to your start-page shortcuts.
 * **Keyboard:** Alt+T new tab, Alt+W close, Alt+1…9 switch tab, Alt+L address bar, Alt+←/→ back/forward,
   Alt+R reload, Alt+H start page, Alt+D shortcut. Double-click a tab to duplicate it.
