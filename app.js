@@ -170,7 +170,7 @@ const TRANSPORTS = {
 
 const $ = (id) => document.getElementById(id);
 const els = {
-	progress: $("progress"), home: $("home"), viewport: $("viewport"), status: $("status"),
+	progress: $("progress"), home: $("home"), viewport: $("viewport"), loader: $("loader"), loaderText: $("loader-text"), status: $("status"),
 	rain: $("rain"), bg: $("bg"), bgDim: $("bg-dim"), tabs: $("tabs"), star: $("btn-star"),
 	homeForm: $("home-form"), homeInput: $("home-input"),
 	barForm: $("bar-form"), barInput: $("bar-input"),
@@ -634,6 +634,7 @@ function newTab(input, { background = false } = {}) {
 	const tab = { id: nextTabId++, iframe, frame: null, url: null, internal: null, title: "New Tab", icon: null, iconTried: new Set(), loading: false };
 	iframe.addEventListener("load", () => {
 		tab.loading = false;
+		if (tab.pending) checkLoaded(tab);
 		hookFrameKeys(iframe);
 		hookFrameLinks(tab);
 		syncTab(tab);
@@ -650,6 +651,7 @@ function newTab(input, { background = false } = {}) {
 function closeTab(tab) {
 	const i = tabs.indexOf(tab);
 	if (i < 0) return;
+	clearInterval(tab.pendingTimer);
 	tab.iframe.remove();
 	tabs.splice(i, 1);
 	if (!tabs.length) return newTab();
@@ -676,6 +678,7 @@ async function navigate(tab, input) {
 		tab.title = page.title;
 		tab.icon = null;
 		tab.loading = true;
+		beginLoading(tab);
 		tab.iframe.src = BASE + page.file;
 		update();
 		return;
@@ -693,6 +696,7 @@ async function navigate(tab, input) {
 		tab.iconTried = new Set();
 		tab.icon = new URL("/favicon.ico", url).href;
 		tab.loading = true;
+		beginLoading(tab);
 		tab.iframe.src = url;
 		recordHistory(url, "");
 		update();
@@ -712,9 +716,63 @@ async function navigate(tab, input) {
 	tab.iconTried = new Set();
 	tab.icon = proxiedIcon(url);
 	tab.loading = true;
+	beginLoading(tab);
 	tab.frame.go(url);
 	recordHistory(url, "");
 	update();
+}
+
+// ---------- Loading screen ----------
+// While a page is starting to load, a dark loading screen covers its frame, so you don't get a
+// white flash or a half-drawn page. The page fades in once its new document is ready (or after
+// a few seconds, whichever comes first).
+
+const LOADER_MAX_MS = 8000;
+function beginLoading(tab) {
+	let oldDoc = null;
+	try {
+		oldDoc = tab.iframe.contentDocument;
+	} catch {}
+	tab.pending = { oldDoc, since: Date.now() };
+	tab.iframe.classList.add("pending");
+	clearInterval(tab.pendingTimer);
+	tab.pendingTimer = setInterval(() => checkLoaded(tab), 100);
+	updateLoader();
+}
+
+function checkLoaded(tab) {
+	const p = tab.pending;
+	if (!p) return clearInterval(tab.pendingTimer);
+	if (Date.now() - p.since > LOADER_MAX_MS) return endLoading(tab);
+	try {
+		const doc = tab.iframe.contentDocument;
+		if (!doc) return endLoading(tab); // not ours to look at: just show it
+		// The frame still shows the old page (or the empty one a new frame starts with).
+		if (doc === p.oldDoc || tab.iframe.contentWindow.location.href === "about:blank") return;
+		if (doc.readyState !== "loading" && doc.body) endLoading(tab);
+	} catch {
+		endLoading(tab);
+	}
+}
+
+function endLoading(tab) {
+	if (!tab.pending) return;
+	tab.pending = null;
+	clearInterval(tab.pendingTimer);
+	tab.iframe.classList.remove("pending");
+	updateLoader();
+}
+
+function updateLoader() {
+	const tab = activeTab;
+	const show = !!(tab?.pending && tab.url);
+	els.loader.classList.toggle("on", show);
+	if (!show) return;
+	let label = tab.url;
+	try {
+		label = tab.internal ? INTERNAL_PAGES[tab.internal].title : new URL(tab.url).hostname.replace(/^www\./, "");
+	} catch {}
+	els.loaderText.textContent = label;
 }
 
 // Is this URL on the same site Jetstream is served from? "jetstream" = Jetstream itself.
@@ -815,6 +873,7 @@ function goHome(tab) {
 	tab.title = "New Tab";
 	tab.icon = null;
 	tab.loading = false;
+	endLoading(tab);
 	tab.iframe.src = "about:blank";
 	update();
 	els.homeInput.value = "";
@@ -891,6 +950,7 @@ function update() {
 	for (const t of tabs) t.iframe.hidden = t !== activeTab || !t.url;
 	els.home.hidden = !onHome;
 	updateBar();
+	updateLoader();
 	renderTabs();
 	applyBackground();
 	saveOpenTabs();
@@ -1041,8 +1101,21 @@ function openCloaked({ leave = settings.blankLeave } = {}) {
 	f.src = location.href.split("#")[0] + (carry ? "#" + encodeURIComponent(carry) : "");
 	f.allow = "fullscreen; autoplay; clipboard-read; clipboard-write; encrypted-media; picture-in-picture; gamepad";
 	f.setAttribute("allowfullscreen", "");
-	f.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0";
-	d.body.style.margin = "0";
+	f.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .25s";
+	// Dark with a spinner until Jetstream has loaded inside, instead of a blank white tab.
+	const style = d.createElement("style");
+	style.textContent = `html,body{margin:0;height:100%;background:#0f1218;color-scheme:dark}
+		.ring{position:fixed;top:50%;left:50%;width:38px;height:38px;margin:-19px;border-radius:50%;
+		border:3px solid rgba(255,255,255,.1);border-top-color:${settings.accent || DEFAULTS.accent};animation:s .8s linear infinite}
+		@keyframes s{to{transform:rotate(360deg)}}`;
+	d.head.appendChild(style);
+	const ring = d.createElement("div");
+	ring.className = "ring";
+	d.body.appendChild(ring);
+	f.addEventListener("load", () => {
+		f.style.opacity = "1";
+		setTimeout(() => ring.remove(), 300);
+	}, { once: true });
 	d.body.appendChild(f);
 	if (leave) {
 		window.onbeforeunload = null;

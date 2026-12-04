@@ -88,6 +88,24 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 #viewport { position: relative; z-index: 1; flex: 1; min-height: 0; }
 #viewport iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
 #viewport iframe[hidden] { display: none; }
+/* A page that's still starting: invisible (the loading screen shows), then fades in. */
+#viewport iframe { transition: opacity .25s ease; }
+#viewport iframe.pending { opacity: 0; transition: none; }
+
+#loader {
+	position: absolute; inset: 0; display: grid; place-items: center; z-index: 0;
+	background: radial-gradient(ellipse at 50% 40%, #182131, var(--bg) 70%);
+	opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s .2s;
+}
+#loader.on { opacity: 1; visibility: visible; transition: opacity .15s ease; }
+.loader-card { display: grid; justify-items: center; gap: 16px; color: var(--muted); font-size: 14px; }
+.loader-label { max-width: 70vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#loader-text { color: var(--text); font-weight: 600; }
+.loader-ring {
+	width: 38px; height: 38px; border-radius: 50%;
+	border: 3px solid rgba(255, 255, 255, 0.1); border-top-color: var(--accent);
+	animation: spin .8s linear infinite;
+}
 
 /* ---------- Start page ---------- */
 #home { position: absolute; inset: 0; overflow: auto; display: flex; }

@@ -5,6 +5,9 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
 	<title>Jetstream</title>
 	<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌧️</text></svg>" />
+	<meta name="color-scheme" content="dark" />
+	<!-- Dark from the very first frame, before style.css arrives -->
+	<style>html, body { background: #0f1218; color-scheme: dark; }</style>
 	<link rel="stylesheet" href="./style.css" />
 </head>
 <body>
@@ -42,6 +45,13 @@
 
 	<!-- Page area: the start page, or the active tab's proxied page -->
 	<div id="viewport">
+		<!-- Covers a page while it starts loading (no white flash) -->
+		<div id="loader" aria-live="polite">
+			<div class="loader-card">
+				<div class="loader-ring"></div>
+				<div class="loader-label">Loading <span id="loader-text"></span></div>
+			</div>
+		</div>
 		<main id="home">
 			<div class="home-inner">
 				<div class="hero">
