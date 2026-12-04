@@ -87,6 +87,7 @@ const DEFAULT_SHORTCUTS = [
 const INTERNAL_PAGES = {
 	settings: { title: "Settings", file: "pages/settings.html", icon: "gear" },
 	history: { title: "History", file: "pages/history.html", icon: "clock" },
+	games: { title: "Games", file: "pages/games.html", icon: "gamepad" },
 };
 
 // ---------- Languages ----------
@@ -182,6 +183,7 @@ const ICONS = {
 	gear: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" /></svg>',
 	clock: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>',
 	plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>',
+	gamepad: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><path d="M6 8h12a4 4 0 0 1 4 4v1a4 4 0 0 1-7 2.6L14 14h-4l-1 1.6A4 4 0 0 1 2 13v-1a4 4 0 0 1 4-4z" /><path d="M7 10.5v3M5.5 12h3" /><circle cx="16" cy="11" r=".6" /><circle cx="18" cy="13" r=".6" /></svg>',
 };
 
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -1028,6 +1030,8 @@ $("btn-home").addEventListener("click", () => goHome(activeTab));
 $("btn-full").addEventListener("click", () => (activeTab.url ? activeTab.iframe : document.documentElement).requestFullscreen?.());
 $("btn-settings").addEventListener("click", () => openInternal("settings"));
 $("btn-history").addEventListener("click", () => openInternal("history"));
+$("btn-games").addEventListener("click", () => openInternal("games"));
+$("foot-games").addEventListener("click", () => openInternal("games"));
 els.star.addEventListener("click", toggleShortcutForActive);
 
 function reloadActive() {
@@ -1196,6 +1200,7 @@ function onKey(e) {
 		g: toggleLiquidGlass,
 		",": () => openInternal("settings"),
 		y: () => openInternal("history"),
+		p: () => openInternal("games"),
 		arrowleft: () => $("btn-back").click(),
 		arrowright: () => $("btn-fwd").click(),
 	};
