@@ -185,8 +185,12 @@
 				<div class="control"><input type="checkbox" class="switch" data-key="cacheResources" /></div>
 			</div>
 			<div class="setting">
-				<div class="label"><b>Block ads and trackers</b><small>Requests to <span id="block-count">known</span> ad and tracking networks are dropped before they use the connection. Pages load faster and with less clutter.</small></div>
+				<div class="label"><b>Block ads and trackers</b><small>Requests to <span id="block-count">known</span> ad and tracking networks are dropped before they use the connection, the empty spaces ads leave are hidden, and YouTube video ads are skipped. Pages load faster and with less clutter. Takes effect on the next page you open.</small></div>
 				<div class="control"><input type="checkbox" class="switch" data-key="adblock" /></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Faster scripts</b><small>Skips extra bookkeeping Jetstream normally adds to every script a site runs, so pages start sooner. If a site acts strangely, turn this off. Takes effect after a reload.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="fastScripts" /></div>
 			</div>
 			<div class="setting">
 				<div class="label"><b>Connect ahead of time</b><small>Opens connections to your search engine while you type, so results show up sooner.</small></div>

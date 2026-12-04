@@ -37,6 +37,7 @@ const DEFAULTS = {
 	performance: "auto", // auto | fast | quality
 	cacheResources: true,
 	adblock: true,
+	fastScripts: true,
 	preconnect: true,
 	connections: "high", // normal | high
 	// Privacy
@@ -301,7 +302,8 @@ function preconnect(force = false) {
 	lastWarm = Date.now();
 	for (const host of ENGINE_HOSTS[settings.search] || []) {
 		controller.transport
-			.request(new URL(`https://${host}/`), "HEAD", null, [["User-Agent", navigator.userAgent]], undefined)
+			// A small GET (HEAD makes libcurl report "partial file" errors); the body is thrown away.
+			.request(new URL(`https://${host}/favicon.ico`), "GET", null, [["User-Agent", navigator.userAgent]], undefined)
 			.then((r) => r.body?.cancel?.())
 			.catch(() => {});
 	}
@@ -355,7 +357,7 @@ function installPlugins(f) {
 		if (!settings.adblock) return;
 		const dest = context.parsed.destination;
 		if (dest === "document") return; // never block a page you navigate to
-		if (!JetBlocklist.isBlocked(context.parsed.url.hostname)) return;
+		if (!JetBlocklist.isBlocked(context.parsed.url)) return;
 		counters.blocked++;
 		props.response = {
 			body: dest === "iframe" ? "<!DOCTYPE html>" : null, // a 204 may not have a body, not even ""
@@ -364,6 +366,19 @@ function installPlugins(f) {
 			statusText: dest === "iframe" ? "OK" : "No Content",
 		};
 	});
+
+	// Keep <!DOCTYPE html> the very first thing in the page. For some pages (DuckDuckGo, among
+	// others) Scramjet puts its scripts in front of it, which makes the browser fall back to old
+	// "quirks mode" layout: DuckDuckGo's image results end up hidden behind a full-screen bar.
+	const htmlHooks = f.fetchHandler?.hooks?.rewriter?.html;
+	if (htmlHooks) {
+		plugin.tap(htmlHooks.post, (context) => {
+			const kids = context.handler?.root?.children;
+			if (!kids) return;
+			const i = kids.findIndex((n) => n.type === "directive" && /^!doctype$/i.test(n.name));
+			if (i > 0) kids.unshift(...kids.splice(i, 1));
+		});
+	}
 
 	plugin.tap(f.hooks.error.request, (context, props) => {
 		const dest = context.rawrequest.destination;
@@ -393,12 +408,18 @@ function installPlugins(f) {
 function createFrame(iframe) {
 	const f = controller.createFrame(iframe);
 	installPlugins(f);
-	// Add lib/shims.js to the scripts Scramjet puts at the top of every proxied page.
+	// Add lib/shims.js (and lib/adhide.js when ads are blocked) to the scripts Scramjet puts at
+	// the top of every proxied page.
 	const iface = f.fetchHandler?.context?.interface;
 	if (iface && !iface.__jetShims) {
 		const original = iface.getInjectScripts;
 		const shims = new URL(BASE + "lib/shims.js", location.href).href;
-		iface.getInjectScripts = (...args) => [...original(...args), args[3](shims)];
+		const adhide = new URL(BASE + "lib/adhide.js", location.href).href;
+		iface.getInjectScripts = (...args) => {
+			const list = [...original(...args), args[3](shims)];
+			if (settings.adblock) list.push(args[3](adhide));
+			return list;
+		};
 		iface.__jetShims = true;
 	}
 	return f;
@@ -425,6 +446,10 @@ async function boot() {
 			injectPath: BASE + "vendor/controller/controller.inject.js",
 			wasmPath: BASE + "vendor/scramjet/scramjet.wasm",
 		},
+		// Scramjet normally attaches a "source map" to every script it rewrites, so sites can read
+		// their own code back. Hardly any site needs that, and it makes every script bigger and
+		// slower to start. "Faster scripts" in Settings turns it off.
+		scramjetConfig: { flags: { sourcemaps: !settings.fastScripts } },
 	});
 	await controller.wait();
 	iconFrame = createFrame();

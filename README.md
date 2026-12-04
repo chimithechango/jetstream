@@ -67,8 +67,15 @@ It works at a subfolder (`/repo/`) or at a root domain (`<you>.github.io`) with 
 * The proxy opens connections to your search engine's servers ahead of time, so the first search doesn't pay for them.
 * **Images:** pages served through a service worker skip the browser's HTTP cache, so Jetstream keeps its own
   cache of images, fonts and long-lived scripts and styles (`lib/cache.js`, using Cache Storage). Revisited pages load them
-  from the device instead of through the relay. Requests to about 100 ad and tracker networks are answered
-  locally (`lib/blocklist.js`), and more parallel connections are allowed, so image-heavy pages fill in faster.
+  from the device instead of through the relay. Requests to about 280 ad and tracker networks (and a few
+  ad paths on any site) are answered locally (`lib/blocklist.js`); `lib/adhide.js` hides the gaps ads leave,
+  removes sponsored search results and skips YouTube video ads. More parallel connections are allowed, so
+  image-heavy pages fill in faster.
+* **Faster scripts** (on by default) turns off Scramjet's per-script source maps, which make every
+  rewritten script bigger and slower to start.
+* Pages keep their `<!DOCTYPE html>` in front of Scramjet's injected scripts. Without it the browser
+  falls back to "quirks mode" layout, which broke sites such as DuckDuckGo image search (the results
+  were hidden behind a full-screen filter bar).
 
 ## Running your own Wisp server (recommended)
 
@@ -111,7 +118,7 @@ Scramjet and the controller must have the same major.minor version.
 | `sw.js` | Service worker that routes proxied requests to Scramjet |
 | `404.html` | Catches proxied pages opened outside the proxy (a new browser tab, a pop-up, a stale link) and reopens them inside Jetstream |
 | `pages/` | Built-in pages: settings and history. They talk to `app.js` through `window.Jetstream`. |
-| `lib/` | Resource cache, ad/tracker blocklist, IndexedDB store (uploaded background), liquid glass effect, `shims.js` (injected into proxied pages to restore APIs some sites need) |
+| `lib/` | Resource cache, ad/tracker blocklist and ad hiding (`adhide.js`), IndexedDB store (uploaded background), liquid glass effect, `shims.js` (injected into proxied pages to restore APIs some sites need) |
 | `rain/` | Rain shader, background image and its license; `rain.js` is a small WebGL host for the shader |
 | `vendor/scramjet/` | Scramjet core and WASM rewriter |
 | `vendor/controller/` | Scramjet controller (page, service worker, inject) |
