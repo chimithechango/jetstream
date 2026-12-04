@@ -28,7 +28,7 @@
 	<!-- Browser chrome: tabs + toolbar -->
 	<div id="chrome">
 		<div id="tabstrip">
-			<div class="brand">🌧️ <span>Jetstream</span></div>
+			<div class="brand"><span class="brand-mark" aria-hidden="true">🌧️</span><span class="brand-name">Jetstream</span></div>
 			<div id="tabs" role="tablist"></div>
 			<button id="tab-new" class="icon-btn" title="New tab" aria-label="New tab">
 				<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
@@ -57,7 +57,7 @@
 	<div id="viewport">
 		<!-- Covers a page while it starts loading (no white flash) -->
 		<div id="loader" aria-live="polite">
-			<div class="loader-card">
+			<div class="loader-card glass">
 				<div class="loader-ring"></div>
 				<div class="loader-label">Loading <span id="loader-text"></span></div>
 			</div>
@@ -84,7 +84,7 @@
 					<div id="sc-grid"></div>
 				</section>
 
-				<footer class="home-footer">
+				<footer class="home-footer glass">
 					<span>Settings and history stay on this device · traffic is end-to-end encrypted</span>
 					<span class="links">
 						<button id="foot-glass" class="link" title="Turn liquid glass on or off (Alt+G)" hidden>Liquid glass</button> ·

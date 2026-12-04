@@ -62,7 +62,7 @@
 				<div class="control"><input type="checkbox" class="switch" data-key="confirmLeave" /></div>
 			</div>
 			<div class="setting">
-				<div class="label"><b>YouTube front-end</b><small>YouTube gives the public relays fake video links, so videos don't play on youtube.com. YouTube addresses you open (the shortcut, the address bar, youtu.be links) go to this site instead, which fetches the video for you. Public front-ends come and go: if videos stop playing, try another Invidious or Piped address. Leave empty to open YouTube itself.</small></div>
+				<div class="label"><b>YouTube front-end</b><small>YouTube asks the shared relay servers to "confirm you're not a bot" and won't send them videos, so YouTube addresses (the shortcut, the address bar, youtu.be links, links and players on other pages) open on this site instead, which fetches the video for you. The default is Invidious at inv.nadeko.net: if a video won't start there, pick another server from its "Switch Proxy" list. Public front-ends come and go: if videos stop playing, try another Invidious or Piped address. Leave empty to open YouTube itself.</small></div>
 				<div class="control"><input type="url" data-key="ytFrontend" data-lazy spellcheck="false" placeholder="Off (open YouTube itself)" /></div>
 			</div>
 		</section>
@@ -336,6 +336,8 @@
 	</main>
 </div>
 <div class="toast" id="toast"></div>
+<script src="../lib/liquid-glass.js"></script>
+<script src="./pages.js"></script>
 <script src="./settings.js"></script>
 </body>
 </html>

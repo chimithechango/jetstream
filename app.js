@@ -13,10 +13,8 @@ const DEFAULTS = {
 	saveHistory: true,
 	shortcutsNewTab: false,
 	confirmLeave: false,
-	// YouTube addresses open on this front-end instead ("" = open YouTube itself). YouTube serves
-	// the public relays fake video links, so videos never play there; a front-end fetches the video
-	// on its own server.
-	ytFrontend: "https://poketube.fun",
+	// YouTube addresses open on this front-end instead ("" = open YouTube itself); see youtubeAlt.
+	ytFrontend: "https://inv.nadeko.net",
 	// Appearance
 	accent: "#8cc4ff",
 	background: "rain", // rain | image | color | none
@@ -52,12 +50,12 @@ const DEFAULTS = {
 	panicKey: "",
 	panicUrl: "https://www.google.com",
 	// Connection
-	wisp: "", // empty = pick the fastest of WISP_SERVERS
+	wisp: "", // empty = the first working server in WISP_SERVERS
 	transport: "libcurl",
 };
 
-// Public Wisp servers. On startup all are tried at once and the first to answer is used,
-// so one being slow or down doesn't break the proxy.
+// Public Wisp servers, in order of preference. On startup all are tried at once and the
+// first one in this list that answers is used, so one being down doesn't break the proxy.
 const WISP_SERVERS = ["wss://wisp.mercurywork.shop/", "wss://anura.pro/"];
 
 // Chromebooks and other low-end devices get the lighter start page by default.
@@ -224,6 +222,8 @@ function loadSettings() {
 	}
 	// Older versions saved the old default server; switch those users to automatic selection.
 	if (s.wisp === "wss://wisp.mercurywork.shop/") s.wisp = "";
+	// poketube.fun was the YouTube front-end default for a day; it doesn't play through the relays.
+	if (s.ytFrontend === "https://poketube.fun") s.ytFrontend = DEFAULTS.ytFrontend;
 	// Older versions had a single "rain" on/off switch.
 	if (saved.rain === false && !saved.background) s.background = "image";
 	// Version 1.4 had a three-way "glass style" setting.
@@ -376,8 +376,26 @@ function installPlugins(f) {
 
 	// Ad and tracker blocking: answer locally, never touch the network.
 	plugin.tap(f.hooks.fetch.intercept, (context, props) => {
-		if (!settings.adblock) return;
 		const dest = context.parsed.destination;
+		// A YouTube link or embed inside a page: go to the YouTube front-end instead (see youtubeAlt).
+		if (dest === "document" || dest === "iframe") {
+			const alt = youtubeAlt(context.parsed.url.href);
+			if (alt) {
+				// This answer is sent as-is (Scramjet doesn't rewrite it), so it has to point at the
+				// proxied address itself; a plain redirect would leave the proxy.
+				const to = new URL(f.prefix, location.href).href + controller.config.codec.encode(alt);
+				const headers = new $scramjet.ScramjetHeaders();
+				headers.set("Content-Type", "text/html; charset=utf-8");
+				props.response = {
+					body: `<!DOCTYPE html><script>location.replace(${JSON.stringify(to)})</script>`,
+					headers,
+					status: 200,
+					statusText: "OK",
+				};
+				return;
+			}
+		}
+		if (!settings.adblock) return;
 		if (dest === "document") return; // never block a page you navigate to
 		if (!JetBlocklist.isBlocked(context.parsed.url)) return;
 		counters.blocked++;
@@ -437,9 +455,13 @@ function createFrame(iframe) {
 		const original = iface.getInjectScripts;
 		const shims = new URL(BASE + "lib/shims.js", location.href).href;
 		const adhide = new URL(BASE + "lib/adhide.js", location.href).href;
+		const invidious = new URL(BASE + "lib/invidious.js", location.href).href;
+		const glass = new URL(BASE + "lib/liquid-glass.js", location.href).href;
 		iface.getInjectScripts = (...args) => {
 			const list = [...original(...args), args[3](shims)];
 			if (settings.adblock) list.push(args[3](adhide));
+			// Invidious: Jetstream's look (with liquid glass) and Shorts support.
+			if (settings.ytFrontend) list.push(args[3](glass), args[3](invidious));
 			return list;
 		};
 		iface.__jetShims = true;
@@ -474,6 +496,7 @@ async function boot() {
 		scramjetConfig: { flags: { sourcemaps: !settings.fastScripts } },
 	});
 	await controller.wait();
+	keepWorkerConnected();
 	iconFrame = createFrame();
 	setStatus("");
 	preconnect(true);
@@ -482,6 +505,32 @@ async function boot() {
 	// Shortcut icons are nice-to-have: load them once the browser is idle so they don't
 	// compete with a search the user may already be typing.
 	(window.requestIdleCallback || ((cb) => setTimeout(cb, 1500)))(renderShortcuts, { timeout: 3000 });
+}
+
+// The controller talks to the service worker it was started with. When a new version of sw.js
+// takes over (after every update of the site), that worker is gone, and every page opened after
+// that failed with "couldn't be loaded" until a reload. Reconnect to the worker in charge whenever
+// it changes, or asks (sw.js asks when a proxied request arrives and nobody is connected).
+function keepWorkerConnected() {
+	let busy = false;
+	const reconnect = async () => {
+		if (busy) return;
+		busy = true;
+		try {
+			const sw = navigator.serviceWorker.controller || (await navigator.serviceWorker.ready).active;
+			if (!sw) return;
+			if (sw !== controller.serviceWorkerController) controller.serviceWorkerController = sw;
+			controller.setupMessagePort();
+		} catch (e) {
+			console.error("Reconnecting to the service worker failed:", e);
+		} finally {
+			busy = false;
+		}
+	};
+	navigator.serviceWorker.addEventListener("controllerchange", reconnect);
+	navigator.serviceWorker.addEventListener("message", (e) => {
+		if (e.data?.$controller$swrevive && controller.serviceWorkerController?.state !== "activated") reconnect();
+	});
 }
 
 function ensureBooted() {
@@ -582,31 +631,54 @@ function toUrl(input) {
 	return engine(encodeURIComponent(input), currentLanguage());
 }
 
-// youtube.com and youtu.be addresses go to the chosen front-end. Videos keep their ID
-// (/watch?v=, youtu.be/<id>, /shorts/<id>, /embed/<id>); any other page keeps its path.
-function toFrontend(url) {
+// YouTube asks visitors coming from the shared relay servers to "confirm you're not a bot" and
+// won't send them the video, so YouTube addresses open on a front-end instead (settings.ytFrontend,
+// any Invidious or Piped site): it fetches the video on its own server. "local=true" makes Invidious
+// stream the video through itself too; other front-ends ignore it. Returns the front-end address
+// for a YouTube URL, or null if the URL isn't YouTube or the setting is off.
+function youtubeAlt(url) {
 	const base = String(settings.ytFrontend || "").trim().replace(/\/+$/, "");
-	if (!base) return url;
+	if (!base) return null;
 	let u, fe;
 	try {
 		u = new URL(url);
 		fe = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(base) ? base : "https://" + base);
 	} catch {
-		return url;
+		return null;
 	}
-	const host = u.hostname.replace(/^(www|m|music)\./, "");
-	if (host !== "youtube.com" && host !== "youtu.be" && host !== "youtube-nocookie.com") return url;
-	if (fe.hostname === u.hostname) return url;
-	const id =
-		host === "youtu.be"
-			? u.pathname.slice(1).split("/")[0]
-			: u.searchParams.get("v") || (u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]{6,})/) || [])[1];
+	if (!/^https?:$/.test(u.protocol) || fe.hostname === u.hostname) return null;
+	const host = u.hostname.replace(/^(www|m)\./, "");
+	const q = u.searchParams;
 	const root = fe.origin + fe.pathname.replace(/\/+$/, "");
-	if (id) {
-		const t = u.searchParams.get("t");
-		return `${root}/watch?v=${encodeURIComponent(id)}${t ? "&t=" + encodeURIComponent(t) : ""}`;
+	const out = (path, params = {}, local = true) => {
+		const o = new URL(root + path);
+		for (const [k, v] of Object.entries(params)) if (v) o.searchParams.set(k, v);
+		if (local) o.searchParams.set("local", "true");
+		return o.href;
+	};
+	const time = q.get("t") || q.get("start");
+	if (host === "youtu.be") {
+		const id = u.pathname.slice(1).split("/")[0];
+		return id ? out("/watch", { v: id, t: time }) : out("/", {}, false);
 	}
-	return root + (host === "youtu.be" ? "/" : u.pathname + u.search) + u.hash;
+	if (host !== "youtube.com" && host !== "youtube-nocookie.com") return null;
+	const path = u.pathname.replace(/\/+$/, "") || "/";
+	let m;
+	if (path === "/watch") return out("/watch", { v: q.get("v"), t: time, list: q.get("list") });
+	if ((m = path.match(/^\/(?:shorts|live|v)\/([\w-]+)/))) return out("/watch", { v: m[1], t: time });
+	// YouTube's endless Shorts feed has no Invidious page; show Shorts from search instead.
+	if (path === "/shorts") return out("/search", { q: "#shorts", type: "video", duration: "short" }, false);
+	if ((m = path.match(/^\/embed\/([\w-]+)/))) return out("/embed/" + m[1], { t: time, start: q.get("start"), autoplay: q.get("autoplay") });
+	if (path === "/results") return out("/results", { search_query: q.get("search_query") || q.get("q") }, false);
+	if (path === "/playlist") return out("/playlist", { list: q.get("list") }, false);
+	if (path === "/feed/trending") return out("/feed/trending", {}, false);
+	// Channels, keeping the tab (videos, shorts, live, playlists, posts) when there is one.
+	if ((m = path.match(/^\/(@[^/]+|channel\/[\w-]+|c\/[^/]+|user\/[^/]+)(?:\/(videos|shorts|streams|playlists|community|posts|podcasts|releases))?/))) {
+		const tab = { community: "posts" }[m[2]] || m[2];
+		return out("/" + m[1] + (tab ? "/" + tab : ""), {}, false);
+	}
+	if (path === "/") return out("/", {}, false);
+	return null; // YouTube Studio, Music, sign-in and the like stay on YouTube
 }
 
 // Scramjet tags navigations with internal "$..." params; hide them from the user.
@@ -706,8 +778,8 @@ function selectTab(tab) {
 
 async function navigate(tab, input) {
 	let url = toUrl(input);
-	if (url && /^https?:/i.test(url)) url = toFrontend(url);
 	if (!url) return;
+	url = youtubeAlt(url) || url;
 
 	const internal = url.match(/^jetstream:\/\/([a-z]+)/);
 	if (internal) {
@@ -1320,7 +1392,7 @@ function hookFrameLinks(tab) {
 		}
 		const wantsNew = e.ctrlKey || e.metaKey || e.shiftKey || (target && !["_self", "_parent", "_top"].includes(target));
 		// YouTube links (in search results, say) open on the YouTube front-end.
-		if (!wantsNew && toFrontend(hit.url) !== hit.url) {
+		if (!wantsNew && youtubeAlt(hit.url)) {
 			e.preventDefault();
 			e.stopPropagation();
 			navigate(tab, hit.url);
@@ -1449,7 +1521,7 @@ function renderShortcuts() {
 			img.alt = "";
 			loadIcon(img, sc.url, () => {
 				ico.textContent = "";
-				ico.style.background = "transparent";
+				ico.style.background = ""; // the light icon plate (style.css)
 				ico.appendChild(img);
 			});
 		}
@@ -1752,11 +1824,16 @@ window.Jetstream = {
 // ---------- Start ----------
 
 // iOS-style liquid glass on the start page's search box and shortcuts (tiles are added in renderShortcuts).
-LiquidGlass.attach(els.homeForm, { bezel: 24, thickness: 64 });
-LiquidGlass.attach(els.scSection, { bezel: 16, thickness: 50, tint: "rgba(255, 255, 255, 0.03)" });
+LiquidGlass.attach(els.homeForm, { bezel: 24, thickness: 64, tint: "rgba(8, 12, 20, 0.22)" });
+LiquidGlass.attach(els.scSection, { bezel: 20, thickness: 50, tint: "rgba(8, 12, 20, 0.16)" });
 // The toolbar and its address bar.
 LiquidGlass.attach($("chrome"), { bezel: 10, thickness: 34, blur: 3, saturation: 1.4, specular: 0.18, tint: "rgba(12, 16, 24, 0.55)" });
 LiquidGlass.attach(els.barForm, { bezel: 12, thickness: 30, blur: 1, specular: 0.3, tint: "rgba(0, 0, 0, 0.32)" });
+// The start page footer, the loading card and the pop-up note are glass too. Dark tints keep their
+// text readable on bright backgrounds.
+LiquidGlass.attach(document.querySelector(".home-footer"), { bezel: 12, thickness: 30, refract: false, specular: 0.5, tint: "rgba(8, 12, 20, 0.34)" });
+LiquidGlass.attach(document.querySelector(".loader-card"), { bezel: 20, refract: false, specular: 0.6, tint: "rgba(255, 255, 255, 0.05)" });
+LiquidGlass.attach($("cloak-note"), { bezel: 16, thickness: 44, tint: "rgba(8, 12, 20, 0.42)" });
 applyLook();
 applyCloak();
 renderShortcuts();
