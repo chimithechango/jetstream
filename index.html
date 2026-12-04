@@ -3,8 +3,17 @@
 <head>
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
-	<title>Jetstream</title>
-	<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌧️</text></svg>" />
+	<!-- The tab is disguised from the very first moment (Google Classroom unless another disguise is
+	     chosen in Settings), before anything else loads. app.js keeps it that way. -->
+	<title>Home</title>
+	<link rel="icon" href="https://ssl.gstatic.com/classroom/favicon.png" />
+	<script>
+		try {
+			var s = JSON.parse(localStorage.getItem("jetstream:settings") || "{}");
+			if (s.cloakTitle) document.title = s.cloakTitle;
+			if (s.cloakIcon) document.querySelector('link[rel="icon"]').href = s.cloakIcon;
+		} catch (e) {}
+	</script>
 	<meta name="color-scheme" content="dark" />
 	<!-- Dark from the very first frame, before style.css arrives -->
 	<style>html, body { background: #0f1218; color-scheme: dark; }</style>
@@ -102,8 +111,7 @@
 
 	<!-- Shown when "Always open in about:blank" was blocked as a pop-up. -->
 	<div id="cloak-note" class="cloak-note glass" role="status" hidden>
-		<span>Click anywhere or press a key to move Jetstream into an about:blank tab and hide it from history.</span>
-		<button id="cloak-note-close" class="link">Not now</button>
+		<span id="cloak-note-text">Click anywhere or press a key to move Jetstream into an about:blank tab and hide it from history. Allow pop-ups for this site to make this instant.</span>
 	</div>
 
 	<script src="./lib/idb.js"></script>

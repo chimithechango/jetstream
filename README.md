@@ -54,7 +54,7 @@ It works at a subfolder (`/repo/`) or at a root domain (`<you>.github.io`) with 
 * Deep link: `https://<you>.github.io/jetstream/#https://example.com`
 * **GitHub Pages sites** work with any capitalisation: `you.github.io/my-game` opens `you.github.io/My-Game`. If GitHub says the page doesn't exist, Jetstream looks up that account's repositories and retries with the right spelling. Pages on the same site as Jetstream load directly, without the proxy.
 * **Cloaking is always on.** On every visit Jetstream moves itself into a tab whose address bar shows `about:blank`, and the original tab turns into your panic page with `location.replace`, so it leaves no history entry and Back can't return to Jetstream. If the browser blocks the pop-up, your first click does it instead (or use the **eye** button).
-* The tab always wears a disguise title and icon (Google Classroom unless you pick another in Settings). It can be set to appear only while you're on another tab.
+* The tab always wears a disguise title and icon (Google Classroom unless you pick another in Settings).
 
 ## Speed tips
 

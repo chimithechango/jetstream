@@ -43,7 +43,6 @@ const DEFAULTS = {
 	// Privacy
 	cloakTitle: "",
 	cloakIcon: "",
-	cloakWhenAway: false,
 	autoBlank: false,
 	blankLeave: true,
 	panicKey: "",
@@ -203,7 +202,10 @@ const DEFAULT_DISGUISE = { cloakTitle: "Home", cloakIcon: "https://ssl.gstatic.c
 function enforceCloak(s) {
 	s.autoBlank = true;
 	s.blankLeave = true;
+	delete s.cloakWhenAway; // older option to disguise only in the background
 	if (!s.cloakTitle && !s.cloakIcon) Object.assign(s, DEFAULT_DISGUISE);
+	s.cloakTitle ||= DEFAULT_DISGUISE.cloakTitle;
+	s.cloakIcon ||= DEFAULT_DISGUISE.cloakIcon;
 	return s;
 }
 
@@ -937,7 +939,7 @@ function updateBar() {
 	const tab = activeTab;
 	if (!tab) return;
 	if (document.activeElement !== els.barInput) els.barInput.value = tab.url || "";
-	if (!disguised() || !settings.cloakTitle) document.title = tab.url ? tab.title + " · Jetstream" : "Jetstream";
+	// The tab's title is always the disguise (see applyCloak).
 	els.progress.classList.toggle("on", !!tab.loading);
 	const saved = tab.url && !tab.internal && shortcuts.some((s) => s.url === tab.url);
 	els.star.classList.toggle("on", !!saved);
@@ -1132,23 +1134,27 @@ $("btn-cloak").addEventListener("click", () => {
 });
 
 // Pop-ups need a click or key press. If the automatic cloak was blocked, ask for one and try again.
+// Any click or key press counts, also inside a site you've opened, and it keeps trying until the
+// browser lets the tab open.
+let cloakOnGesture = null;
 function cloakOnNextGesture() {
 	const note = $("cloak-note");
 	note.hidden = false;
-	const go = (e) => {
-		if (e.target.closest?.("#cloak-note-close")) return;
-		stop();
-		if (!openCloaked()) setStatus("Pop-up blocked. Allow pop-ups for this site to use the about:blank tab.", true);
+	cloakOnGesture = () => {
+		if (openCloaked()) {
+			cloakOnGesture = null;
+			note.hidden = true;
+			return;
+		}
+		$("cloak-note-text").textContent =
+			"Pop-ups are blocked for this site. Click the blocked pop-up icon at the right of the address bar, choose \"Always allow\", then click here again.";
 	};
-	const stop = () => {
-		note.hidden = true;
-		document.removeEventListener("pointerdown", go, true);
-		document.removeEventListener("keydown", go, true);
-	};
-	document.addEventListener("pointerdown", go, true);
-	document.addEventListener("keydown", go, true);
-	$("cloak-note-close").addEventListener("click", stop, { once: true });
 }
+function onAnyGesture() {
+	cloakOnGesture?.();
+}
+document.addEventListener("pointerdown", onAnyGesture, true);
+document.addEventListener("keydown", onAnyGesture, true);
 
 // ---------- Keyboard shortcuts & panic key ----------
 
@@ -1209,6 +1215,8 @@ function hookFrameKeys(iframe) {
 		if (!w || w.__jetKeys) return;
 		w.__jetKeys = true;
 		w.addEventListener("keydown", onKey, true);
+		w.addEventListener("keydown", onAnyGesture, true);
+		w.addEventListener("pointerdown", onAnyGesture, true);
 	} catch {}
 }
 
@@ -1452,31 +1460,23 @@ function applyLook() {
 	RainBackground.setLowPower(isLite());
 }
 
-// Tab disguise: a fake title and icon, always or only while you're on another tab.
-const disguised = () => !!(settings.cloakTitle || settings.cloakIcon) && (!settings.cloakWhenAway || document.hidden);
+// Tab disguise: the tab always shows a fake title and icon (forced on; see enforceCloak).
 function applyCloak() {
-	const on = disguised();
-	const link = document.querySelector('link[rel="icon"]');
-	if (!link.dataset.original) link.dataset.original = link.href;
-	link.href = (on && settings.cloakIcon) || link.dataset.original;
-	if (on && settings.cloakTitle) document.title = settings.cloakTitle;
-	else updateBar();
+	const docs = [document];
 	// Inside the about:blank tab, that tab's own title and icon are the ones you see.
 	const host = cloakHost();
-	if (host) {
-		const d = host.document;
-		const hostOn = !settings.cloakWhenAway || d.hidden;
-		d.title = (hostOn && settings.cloakTitle) || "New Tab";
+	if (host) docs.push(host.document);
+	for (const d of docs) {
+		d.title = settings.cloakTitle;
 		let l = d.querySelector('link[rel="icon"]');
 		if (!l) {
 			l = d.createElement("link");
 			l.rel = "icon";
 			d.head.appendChild(l);
 		}
-		l.href = (hostOn && settings.cloakIcon) || "data:,";
+		if (l.href !== settings.cloakIcon) l.href = settings.cloakIcon;
 	}
 }
-document.addEventListener("visibilitychange", applyCloak);
 
 async function applySettings(prev) {
 	applyLook();
