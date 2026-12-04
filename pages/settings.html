@@ -61,6 +61,10 @@
 				<div class="label"><b>Ask before closing Jetstream</b><small>Warns you if you close or reload the page while sites are open.</small></div>
 				<div class="control"><input type="checkbox" class="switch" data-key="confirmLeave" /></div>
 			</div>
+			<div class="setting">
+				<div class="label"><b>YouTube front-end</b><small>YouTube asks the shared relay servers to "confirm you're not a bot" and won't send them videos, so YouTube addresses (the shortcut, the address bar, youtu.be links, links and players on other pages) open on this site instead, which fetches the video for you. The default is Invidious at inv.nadeko.net: if a video won't start there, pick another server from its "Switch Proxy" list. Public front-ends come and go: if videos stop playing, try another Invidious or Piped address. Leave empty to open YouTube itself.</small></div>
+				<div class="control"><input type="url" data-key="ytFrontend" data-lazy spellcheck="false" placeholder="Off (open YouTube itself)" /></div>
+			</div>
 		</section>
 
 		<!-- ================= Appearance ================= -->
@@ -191,10 +195,6 @@
 			<div class="setting">
 				<div class="label"><b>Faster scripts</b><small>Skips extra bookkeeping Jetstream normally adds to every script a site runs, so pages start sooner. If a site acts strangely, turn this off. Takes effect after a reload.</small></div>
 				<div class="control"><input type="checkbox" class="switch" data-key="fastScripts" /></div>
-			</div>
-			<div class="setting">
-				<div class="label"><b>Watch YouTube on Invidious</b><small>YouTube won't send videos through shared relay servers, so YouTube links open on Invidious (inv.nadeko.net), a different front end for YouTube that plays the same videos. If a video won't start, pick another server from the "Switch Proxy" list at the top of the page. Turn this off to use YouTube itself.</small></div>
-				<div class="control"><input type="checkbox" class="switch" data-key="youtubeFrontend" /></div>
 			</div>
 			<div class="setting">
 				<div class="label"><b>Connect ahead of time</b><small>Opens connections to your search engine while you type, so results show up sooner.</small></div>

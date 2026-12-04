@@ -13,6 +13,8 @@ const DEFAULTS = {
 	saveHistory: true,
 	shortcutsNewTab: false,
 	confirmLeave: false,
+	// YouTube addresses open on this front-end instead ("" = open YouTube itself); see youtubeAlt.
+	ytFrontend: "https://inv.nadeko.net",
 	// Appearance
 	accent: "#8cc4ff",
 	background: "rain", // rain | image | color | none
@@ -38,7 +40,6 @@ const DEFAULTS = {
 	cacheResources: true,
 	adblock: true,
 	fastScripts: true,
-	youtubeFrontend: true, // open YouTube through Invidious (see youtubeAlt)
 	preconnect: true,
 	connections: "high", // normal | high
 	// Privacy
@@ -221,6 +222,8 @@ function loadSettings() {
 	}
 	// Older versions saved the old default server; switch those users to automatic selection.
 	if (s.wisp === "wss://wisp.mercurywork.shop/") s.wisp = "";
+	// poketube.fun was the YouTube front-end default for a day; it doesn't play through the relays.
+	if (s.ytFrontend === "https://poketube.fun") s.ytFrontend = DEFAULTS.ytFrontend;
 	// Older versions had a single "rain" on/off switch.
 	if (saved.rain === false && !saved.background) s.background = "image";
 	// Version 1.4 had a three-way "glass style" setting.
@@ -374,7 +377,7 @@ function installPlugins(f) {
 	// Ad and tracker blocking: answer locally, never touch the network.
 	plugin.tap(f.hooks.fetch.intercept, (context, props) => {
 		const dest = context.parsed.destination;
-		// A YouTube link or embed inside a page: go to the Invidious page instead (see youtubeAlt).
+		// A YouTube link or embed inside a page: go to the YouTube front-end instead (see youtubeAlt).
 		if (dest === "document" || dest === "iframe") {
 			const alt = youtubeAlt(context.parsed.url.href);
 			if (alt) {
@@ -597,31 +600,35 @@ function toUrl(input) {
 	return engine(encodeURIComponent(input), currentLanguage());
 }
 
-// YouTube asks visitors coming from shared relay servers to sign in ("confirm you're not a
-// bot") and won't send them the video, so YouTube pages open on Invidious instead: a
-// different front end for YouTube whose server fetches the video for you ("local=true" makes
-// it stream the video through itself too). Returns the Invidious address, or null.
-const INVIDIOUS = "https://inv.nadeko.net";
+// YouTube asks visitors coming from the shared relay servers to "confirm you're not a bot" and
+// won't send them the video, so YouTube addresses open on a front-end instead (settings.ytFrontend,
+// any Invidious or Piped site): it fetches the video on its own server. "local=true" makes Invidious
+// stream the video through itself too; other front-ends ignore it. Returns the front-end address
+// for a YouTube URL, or null if the URL isn't YouTube or the setting is off.
 function youtubeAlt(url) {
-	if (!settings.youtubeFrontend) return null;
-	let u;
+	const base = String(settings.ytFrontend || "").trim().replace(/\/+$/, "");
+	if (!base) return null;
+	let u, fe;
 	try {
 		u = new URL(url);
+		fe = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(base) ? base : "https://" + base);
 	} catch {
 		return null;
 	}
+	if (!/^https?:$/.test(u.protocol) || fe.hostname === u.hostname) return null;
 	const host = u.hostname.replace(/^(www|m)\./, "");
 	const q = u.searchParams;
-	const out = (path, params = {}) => {
-		const o = new URL(path, INVIDIOUS);
+	const root = fe.origin + fe.pathname.replace(/\/+$/, "");
+	const out = (path, params = {}, local = true) => {
+		const o = new URL(root + path);
 		for (const [k, v] of Object.entries(params)) if (v) o.searchParams.set(k, v);
-		o.searchParams.set("local", "true");
+		if (local) o.searchParams.set("local", "true");
 		return o.href;
 	};
 	const time = q.get("t") || q.get("start");
 	if (host === "youtu.be") {
 		const id = u.pathname.slice(1).split("/")[0];
-		return id ? out("/watch", { v: id, t: time }) : out("/");
+		return id ? out("/watch", { v: id, t: time }) : out("/", {}, false);
 	}
 	if (host !== "youtube.com" && host !== "youtube-nocookie.com") return null;
 	const path = u.pathname.replace(/\/+$/, "") || "/";
@@ -629,11 +636,11 @@ function youtubeAlt(url) {
 	if (path === "/watch") return out("/watch", { v: q.get("v"), t: time, list: q.get("list") });
 	if ((m = path.match(/^\/(?:shorts|live|v)\/([\w-]+)/))) return out("/watch", { v: m[1], t: time });
 	if ((m = path.match(/^\/embed\/([\w-]+)/))) return out("/embed/" + m[1], { t: time, start: q.get("start"), autoplay: q.get("autoplay") });
-	if (path === "/results") return out("/search", { q: q.get("search_query") || q.get("q") });
-	if (path === "/playlist") return out("/playlist", { list: q.get("list") });
-	if (path === "/feed/trending") return out("/feed/trending");
-	if (/^\/(@[^/]+|channel\/[\w-]+|c\/[^/]+|user\/[^/]+)/.test(path)) return out(path.split("/").slice(0, path.startsWith("/@") ? 2 : 3).join("/"));
-	if (path === "/") return out("/");
+	if (path === "/results") return out("/results", { search_query: q.get("search_query") || q.get("q") }, false);
+	if (path === "/playlist") return out("/playlist", { list: q.get("list") }, false);
+	if (path === "/feed/trending") return out("/feed/trending", {}, false);
+	if (/^\/(@[^/]+|channel\/[\w-]+|c\/[^/]+|user\/[^/]+)/.test(path)) return out(path.split("/").slice(0, path.startsWith("/@") ? 2 : 3).join("/"), {}, false);
+	if (path === "/") return out("/", {}, false);
 	return null; // YouTube Studio, Music, sign-in and the like stay on YouTube
 }
 
@@ -1326,6 +1333,13 @@ function hookFrameLinks(tab) {
 			return;
 		}
 		const wantsNew = e.ctrlKey || e.metaKey || e.shiftKey || (target && !["_self", "_parent", "_top"].includes(target));
+		// YouTube links (in search results, say) open on the YouTube front-end.
+		if (!wantsNew && youtubeAlt(hit.url)) {
+			e.preventDefault();
+			e.stopPropagation();
+			navigate(tab, hit.url);
+			return;
+		}
 		if (!wantsNew) return;
 		e.preventDefault();
 		e.stopPropagation();
