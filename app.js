@@ -288,11 +288,15 @@ function probeWisp(url, timeout = 4000) {
 let wispInUse = null;
 async function chooseWisp() {
 	if (settings.wisp) return settings.wisp;
-	try {
-		return (await Promise.any(WISP_SERVERS.map((u) => probeWisp(u)))).url;
-	} catch {
-		throw new Error("None of the public Wisp servers answered. Check your connection, or set your own server in Settings.");
+	// WISP_SERVERS is in order of preference, not just speed: some relays answer the handshake
+	// quickest but are blocked or very slow on big sites such as YouTube. Probe them all at once,
+	// then take the first one in the list that answered.
+	const probes = WISP_SERVERS.map((u) => probeWisp(u).then((r) => r.url, () => null));
+	for (const p of probes) {
+		const url = await p;
+		if (url) return url;
 	}
+	throw new Error("None of the public Wisp servers answered. Check your connection, or set your own server in Settings.");
 }
 
 const transportScripts = {};
