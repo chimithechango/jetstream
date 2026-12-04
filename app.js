@@ -197,6 +197,16 @@ function loadJSON(key, fallback) {
 		return fallback;
 	}
 }
+// Cloaking is always on: Jetstream moves itself into an about:blank tab (hiding the original tab
+// from history) and the tab always wears a disguise. Only which disguise is used can be changed.
+const DEFAULT_DISGUISE = { cloakTitle: "Home", cloakIcon: "https://ssl.gstatic.com/classroom/favicon.png" }; // Google Classroom
+function enforceCloak(s) {
+	s.autoBlank = true;
+	s.blankLeave = true;
+	if (!s.cloakTitle && !s.cloakIcon) Object.assign(s, DEFAULT_DISGUISE);
+	return s;
+}
+
 function loadSettings() {
 	const saved = loadJSON("jetstream:settings", {});
 	const s = { ...DEFAULTS, ...saved };
@@ -215,7 +225,7 @@ function loadSettings() {
 		delete s.glassStyle;
 	}
 	delete s.rain;
-	return s;
+	return enforceCloak(s);
 }
 let settings = loadSettings();
 let shortcuts = loadJSON("jetstream:shortcuts", DEFAULT_SHORTCUTS);
@@ -1026,8 +1036,9 @@ function openCloaked({ leave = settings.blankLeave } = {}) {
 	d.head.appendChild(link);
 	const f = d.createElement("iframe");
 	// Open tabs come back by themselves when "Reopen tabs" is on; otherwise carry over the current page.
-	const carry = !settings.restoreTabs && activeTab?.url && !activeTab.internal;
-	f.src = location.href.split("#")[0] + (carry ? "#" + encodeURIComponent(activeTab.url) : "");
+	// A link opened straight into Jetstream (…/jetstream/#https://site) comes along too.
+	const carry = initial || (!settings.restoreTabs && activeTab?.url && !activeTab.internal ? activeTab.url : null);
+	f.src = location.href.split("#")[0] + (carry ? "#" + encodeURIComponent(carry) : "");
 	f.allow = "fullscreen; autoplay; clipboard-read; clipboard-write; encrypted-media; picture-in-picture; gamepad";
 	f.setAttribute("allowfullscreen", "");
 	f.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0";
@@ -1414,7 +1425,7 @@ async function applySettings(prev) {
 
 function updateSettings(partial) {
 	const prev = settings;
-	settings = { ...settings, ...partial };
+	settings = enforceCloak({ ...settings, ...partial });
 	saveSettings();
 	return applySettings(prev);
 }
@@ -1427,7 +1438,7 @@ window.Jetstream = {
 	update: updateSettings,
 	reset() {
 		localStorage.removeItem("jetstream:settings");
-		settings = { ...DEFAULTS };
+		settings = enforceCloak({ ...DEFAULTS });
 		return applySettings({});
 	},
 	get shortcuts() { return shortcuts.map((s) => ({ ...s })); },
@@ -1528,7 +1539,7 @@ window.addEventListener("hashchange", () => {
 
 // Optionally reopen inside an about:blank tab right away (needs pop-ups allowed for this site).
 // Browsers usually block a pop-up nobody clicked for, so if it's blocked, the next click does it.
-if (settings.autoBlank && window.top === window && !initial) {
+if (settings.autoBlank && window.top === window) {
 	if (!openCloaked({ leave: true })) cloakOnNextGesture();
 }
 

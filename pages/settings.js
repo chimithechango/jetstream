@@ -254,14 +254,14 @@ const CLOAKS = {
 	wikipedia: { cloakTitle: "Wikipedia", cloakIcon: "https://en.wikipedia.org/static/favicon/wikipedia.ico" },
 };
 function cloakPresetFor(s) {
-	if (!s.cloakTitle && !s.cloakIcon) return $("cloak-preset").value === "custom" ? "custom" : "";
+	if (!s.cloakTitle && !s.cloakIcon) return "classroom"; // the disguise can't be off
 	const hit = Object.entries(CLOAKS).find(([, c]) => c.cloakTitle === s.cloakTitle && c.cloakIcon === s.cloakIcon);
 	return hit ? hit[0] : "custom";
 }
 $("cloak-preset").addEventListener("change", async () => {
 	const v = $("cloak-preset").value;
 	if (v === "custom") return refreshConditions(J.settings);
-	await J.update(CLOAKS[v] || { cloakTitle: "", cloakIcon: "" });
+	await J.update(CLOAKS[v] || CLOAKS.classroom);
 	fill();
 });
 $("open-blank").addEventListener("click", () => {
