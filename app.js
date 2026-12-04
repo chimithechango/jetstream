@@ -1129,7 +1129,34 @@ function openCloaked({ leave = settings.blankLeave } = {}) {
 	if (cloakHost()) return true; // already inside one
 	const w = window.open("about:blank", "_blank");
 	if (!w || w.closed) return false;
-	const d = w.document;
+	// The about:blank a pop-up opens with never counts as a real page load, and until a tab has had
+	// one, Chromium makes every page load in its frames replace the last history entry: Back and
+	// Forward had nothing to go to. Loading about:blank again (replacing, so it adds no entry) fixes
+	// that; the address bar still says about:blank. Build the page once that load has happened.
+	const first = w.document;
+	w.location.replace("about:blank");
+	const started = Date.now();
+	const build = () => {
+		let d;
+		try {
+			if (w.closed) return;
+			d = w.document;
+		} catch {
+			return;
+		}
+		if ((d === first || d.readyState !== "complete") && Date.now() - started < 2000) return setTimeout(build, 20);
+		fillCloak(w, d);
+		if (leave) {
+			window.onbeforeunload = null;
+			leaving = true;
+			location.replace(settings.panicUrl || DEFAULTS.panicUrl);
+		}
+	};
+	build();
+	return true;
+}
+
+function fillCloak(w, d) {
 	d.title = settings.cloakTitle || "New Tab";
 	const link = d.createElement("link");
 	link.rel = "icon";
@@ -1159,12 +1186,6 @@ function openCloaked({ leave = settings.blankLeave } = {}) {
 		setTimeout(() => ring.remove(), 300);
 	}, { once: true });
 	d.body.appendChild(f);
-	if (leave) {
-		window.onbeforeunload = null;
-		leaving = true;
-		location.replace(settings.panicUrl || DEFAULTS.panicUrl);
-	}
-	return true;
 }
 let leaving = false;
 
