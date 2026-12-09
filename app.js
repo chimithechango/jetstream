@@ -33,6 +33,7 @@ const DEFAULTS = {
 	rainSize: 50,
 	rainBlur: 50,
 	lightning: false,
+	rainUncapped: false, // true: the rain draws on every screen refresh instead of at most 30 fps
 	showClock: true,
 	clock24: false,
 	showSeconds: false,
@@ -2128,6 +2129,7 @@ async function applyBackground(s = settings) {
 		zoom: 4.2 - (s.rainSize / 100) * 3.2, // bigger "size" = larger drops = less zoom
 		blur: (s.rainBlur / 100) * 1.2,
 		lightning: s.lightning,
+		uncapped: !!s.rainUncapped,
 	});
 
 	// Static layer behind everything (also shown while the rain loads, or without WebGL).

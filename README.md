@@ -41,7 +41,7 @@ It works at a subfolder (`/repo/`) or at a root domain (`<you>.github.io`) with 
 * **VPN** (the shield button): shows the Wisp server your browsing goes through and the city sites see you in. Pick another server or **Automatic**. Each server's response time is measured when the panel opens, and the current page reloads through the new server. It covers Jetstream tabs only, not the rest of your computer. The servers are Mercury Workshop and Anura (San Jose), Terbium (Reston), Definitely Science (Miami), Lunaar (Seattle), DayDreamX (Beauharnois, Canada) and PeteZah (Montreal, Canada).
 * **Settings** (⚙, or Alt+,) open as a tab at `jetstream://settings`. Changes apply immediately. They cover:
   * search engine (or a custom search URL) and language;
-  * the background: rain, a still picture, a colour gradient or off. You can upload your own picture or paste an image link. Rain amount, speed, drop size, blur, lightning, dimming and the accent colour are adjustable;
+  * the background: rain, a still picture, a colour gradient or off. You can upload your own picture or paste an image link. Rain amount, speed, drop size, blur, lightning, dimming and the accent colour are adjustable. The rain is drawn at up to 30 fps unless **Unlimited frame rate** is on, which draws it at the screen's full refresh rate;
   * the clock, greeting, date and shortcuts on the start page (shortcuts can be renamed and reordered);
   * speed options: Lite mode, saved images, ad blocking, preconnect and parallel downloads;
   * privacy options: history, clearing cookies, a tab disguise, about:blank mode and a panic key;

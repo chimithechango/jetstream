@@ -141,6 +141,10 @@
 				<div class="label"><b>Lightning</b></div>
 				<div class="control"><input type="checkbox" class="switch" data-key="lightning" /></div>
 			</div>
+			<div class="setting" data-show-if="background=rain">
+				<div class="label"><b>Unlimited frame rate</b><small>The rain normally draws at up to 30 frames a second to save battery. On: it draws at your screen's full refresh rate (60, 120 or 144 fps) for smoother rain, and uses more power. Slow devices still lower the quality automatically.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="rainUncapped" /></div>
+			</div>
 			<div class="setting" data-show-if="background=rain|image|color">
 				<div class="label"><b>Dim background</b><small>Darken the background so text stands out.</small></div>
 				<div class="control"><input type="range" min="0" max="80" data-key="bgDim" /><span class="value" data-value-for="bgDim"></span></div>

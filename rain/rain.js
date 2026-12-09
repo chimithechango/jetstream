@@ -30,7 +30,8 @@ void main() {
 	let level = 0;
 	let lowPower = false;
 	const u = {};
-	const opts = { intensity: 0.4, lightning: false, speed: 0.25, zoom: 2.61, blur: 0.5, brightness: 0.8 };
+	// uncapped: draw on every screen refresh instead of at the level's fps (30 at best).
+	const opts = { intensity: 0.4, lightning: false, speed: 0.25, zoom: 2.61, blur: 0.5, brightness: 0.8, uncapped: false };
 	let tex = null;
 
 	// Adaptive quality: average the time each frame really took vs. the target.
@@ -63,7 +64,8 @@ void main() {
 
 	function frame(now) {
 		if (!running) return;
-		const fps = LEVELS[level][2];
+		// Uncapped, frames are judged against 60 fps for the slow-device check.
+		const fps = opts.uncapped ? 60 : LEVELS[level][2];
 		const target = 1000 / fps;
 
 		// Step quality down when frames keep arriving late (slow GPU, e.g. Chromebooks).
@@ -89,7 +91,8 @@ void main() {
 		gl.uniform1f(u.u_blur_intensity, opts.blur);
 		gl.uniform1f(u.u_brightness, opts.brightness);
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
-		timer = setTimeout(() => (raf = requestAnimationFrame(frame)), Math.max(0, target - 4));
+		if (opts.uncapped) raf = requestAnimationFrame(frame);
+		else timer = setTimeout(() => (raf = requestAnimationFrame(frame)), Math.max(0, target - 4));
 	}
 
 	async function init(target, base, options = {}) {
