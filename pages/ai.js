@@ -18,9 +18,15 @@ const GAMES = [
 	{ name: "Pi", url: "https://pi.ai/talk", cat: "chat", emoji: "🥧", c: ["#84cc16", "#3f6212"], desc: "A friendly, conversational personal AI." },
 	{ name: "HuggingChat", url: "https://huggingface.co/chat/", cat: "chat", emoji: "🤗", c: ["#fbbf24", "#d97706"], desc: "Open-source models from Hugging Face." },
 	{ name: "Arena", top: true, url: "https://lmarena.ai/", cat: "chat", emoji: "⚔️", c: ["#f43f5e", "#881337"], desc: "Ask two anonymous models at once and vote for the better answer." },
+	{ name: "Kimi", url: "https://www.kimi.com/", cat: "chat", emoji: "🌙", c: ["#334155", "#020617"], desc: "Moonshot AI's assistant: long documents, slides and research." },
+	{ name: "Z.ai", url: "https://chat.z.ai/", cat: "chat", emoji: "🅉", c: ["#e5e7eb", "#64748b"], desc: "Chat with Zhipu's GLM models." },
+	{ name: "Venice", url: "https://venice.ai/chat", cat: "chat", emoji: "🎭", c: ["#ef4444", "#7f1d1d"], desc: "Private chat and images; chats stay in your browser." },
 	// Search & answers
+	{ name: "Brave Ask", url: "https://search.brave.com/ask", cat: "search", emoji: "🦁", c: ["#fb923c", "#c2410c"], desc: "Brave Search's AI answers, without profiling." },
+	{ name: "Andi", url: "https://andisearch.com/", cat: "search", emoji: "🔆", c: ["#a78bfa", "#5b21b6"], desc: "A friendly AI search assistant." },
 	{ name: "Felo", url: "https://felo.ai/", cat: "search", emoji: "🔎", c: ["#38bdf8", "#1d4ed8"], desc: "AI search that answers with sources." },
 	// Images
+	{ name: "Raphael", url: "https://raphael.app/", cat: "images", emoji: "🖼️", c: ["#f87171", "#9d174d"], desc: "Unlimited free image generation, no sign-up." },
 	{ name: "DeepAI Image Generator", url: "https://deepai.org/machine-learning-model/text2img", cat: "images", emoji: "🎨", c: ["#ec4899", "#7e22ce"], desc: "Turn a text description into a picture." },
 ];
 
