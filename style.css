@@ -324,3 +324,30 @@ dialog code { background: rgba(0, 0, 0, 0.35); padding: 1px 4px; border-radius: 
 .ctx button:disabled { color: #6f7378; }
 .ctx button:disabled .kb { color: #5f6368; }
 .ctx hr { border: 0; border-top: 1px solid #3c4043; margin: 8px 0; }
+
+/* ---------- Split view ---------- */
+#viewport.split { overflow: visible; border-radius: 0; box-shadow: none !important; }
+#viewport.split iframe, #viewport.split #home { right: auto; border-radius: var(--radius); }
+#viewport.split iframe { box-shadow: var(--shadow), 0 0 0 1px var(--line); }
+#viewport.split iframe.pane-active, #viewport.split #home.pane-active { outline: 2px solid var(--accent); outline-offset: -2px; }
+#viewport.dragging iframe { pointer-events: none; }
+#split-divider {
+	position: absolute; top: 0; bottom: 0; width: 6px; z-index: 2; cursor: col-resize; touch-action: none;
+}
+#split-divider::after {
+	content: ""; position: absolute; left: 2px; top: 50%; width: 2px; height: 44px; margin-top: -22px; border-radius: 2px;
+	background: var(--line-strong); transition: background-color .15s, height .15s, margin-top .15s;
+}
+#split-divider:hover::after, #viewport.dragging #split-divider::after { background: var(--accent); height: 80px; margin-top: -40px; }
+#btn-split.on { color: var(--accent); }
+/* The two tabs of a split are joined in the tab strip. */
+.tab.split .fav { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent); border-radius: 4px; }
+.tab.split-l { border-top-right-radius: 3px; border-bottom-right-radius: 3px; }
+.tab.split-r { border-top-left-radius: 3px; border-bottom-left-radius: 3px; }
+
+#tip {
+	position: fixed; left: 50%; bottom: 24px; z-index: 50; transform: translate(-50%, 8px); opacity: 0; pointer-events: none;
+	padding: 9px 16px; border-radius: 12px; font-size: 13px; color: var(--text); background: var(--panel); border: 1px solid var(--line);
+	box-shadow: var(--shadow); transition: opacity .2s, transform .2s;
+}
+#tip.on { opacity: 1; transform: translate(-50%, 0); }

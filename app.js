@@ -342,6 +342,22 @@ const saveSettings = () => localStorage.setItem("jetstream:settings", JSON.strin
 const saveShortcuts = () => localStorage.setItem("jetstream:shortcuts", JSON.stringify(shortcuts));
 const saveHistory = () => localStorage.setItem("jetstream:history", JSON.stringify(visits));
 
+// A short message at the bottom of the window that fades after a few seconds.
+let tipTimer = 0;
+function flashTip(msg) {
+	let el = $("tip");
+	if (!el) {
+		el = document.createElement("div");
+		el.id = "tip";
+		el.setAttribute("role", "status");
+		document.body.appendChild(el);
+	}
+	el.textContent = msg;
+	el.classList.add("on");
+	clearTimeout(tipTimer);
+	tipTimer = setTimeout(() => el.classList.remove("on"), 3000);
+}
+
 function setStatus(msg, isErr = false) {
 	els.status.textContent = msg;
 	els.status.classList.toggle("err", isErr);
@@ -931,6 +947,12 @@ function newTab(input, { background = false } = {}) {
 function closeTab(tab) {
 	const i = tabs.indexOf(tab);
 	if (i < 0) return;
+	// Closing either side of a split ends the split; the other tab stays open.
+	if (splitPair?.includes(tab)) {
+		const other = splitPair.find((t) => t !== tab);
+		splitPair = null;
+		if (activeTab === tab && tabs.includes(other)) activeTab = other;
+	}
 	clearInterval(tab.pendingTimer);
 	tab.iframe.remove();
 	tabs.splice(i, 1);
@@ -942,6 +964,7 @@ function closeTab(tab) {
 
 function selectTab(tab) {
 	activeTab = tab;
+	tab.lastActive = Date.now();
 	update();
 }
 
@@ -1227,9 +1250,11 @@ function updateBar() {
 
 // Show the active tab's page, or the start page if it has none.
 function update() {
-	const onHome = !activeTab.url;
-	for (const t of tabs) t.iframe.hidden = t !== activeTab || !t.url;
-	els.home.hidden = !onHome;
+	const pair = shownPair();
+	const shown = pair || [activeTab];
+	for (const t of tabs) t.iframe.hidden = !shown.includes(t) || !t.url;
+	els.home.hidden = !shown.some((t) => !t.url);
+	layoutSplit(pair);
 	updateBar();
 	updateLoader();
 	renderTabs();
@@ -1249,7 +1274,8 @@ function renderTabs() {
 		const page = t.internal && INTERNAL_PAGES[t.internal];
 		const icon = page ? ICONS[page.icon] : t.icon ? `<img class="fav" alt="" src="${t.icon}" />` : ICONS.globe;
 		const title = escapeHtml(t.title);
-		return `<div class="tab${t === activeTab ? " active" : ""}${t.loading ? " loading" : ""}" role="tab" data-id="${t.id}" title="${title}">
+		const inSplit = splitPair?.includes(t) ? (t === splitPair[0] ? " split split-l" : " split split-r") : "";
+		return `<div class="tab${t === activeTab ? " active" : ""}${t.loading ? " loading" : ""}${inSplit}" role="tab" data-id="${t.id}" title="${title}">
 			${icon}<span class="title">${title}</span>
 			<button class="close" aria-label="Close tab">${ICONS.close}</button>
 		</div>`;
@@ -1296,6 +1322,107 @@ function duplicateTab(tab) {
 	if (tab?.url) newTab(tab.url);
 }
 
+// ---------- Split view ----------
+// Two tabs side by side. splitPair is [left, right]; it shows whenever one of them is the active
+// tab (picking another tab shows that one alone, and picking either half brings the split back).
+// Clicking inside a half makes it the active tab, so the address bar and buttons act on it.
+let splitPair = null;
+let splitRatio = Math.min(0.8, Math.max(0.2, +localStorage.getItem("jetstream:splitratio") || 0.5));
+const divider = $("split-divider");
+
+function shownPair() {
+	if (!splitPair) return null;
+	if (!splitPair.every((t) => tabs.includes(t))) {
+		splitPair = null;
+		return null;
+	}
+	// Too narrow for two pages: show the active one alone until the window is wider again.
+	if (innerWidth < SPLIT_MIN_WIDTH) return null;
+	return splitPair.includes(activeTab) ? splitPair : null;
+}
+const SPLIT_MIN_WIDTH = 700;
+let splitShown = false;
+addEventListener("resize", () => {
+	if (splitPair && !!shownPair() !== splitShown) update();
+});
+
+function layoutSplit(pair) {
+	splitShown = !!pair;
+	els.viewport.classList.toggle("split", !!pair);
+	$("btn-split").classList.toggle("on", !!pair);
+	for (const t of tabs) {
+		t.iframe.style.left = t.iframe.style.width = "";
+		t.iframe.classList.remove("pane-active");
+	}
+	els.home.style.left = els.home.style.width = "";
+	divider.hidden = !pair;
+	if (!pair) return;
+	const half = 3; // half the gap the divider sits in, in px
+	const place = (t, from, size, edge) => {
+		const el = t.url ? t.iframe : els.home;
+		el.style.left = `calc(${from * 100}% + ${edge ? half : 0}px)`;
+		el.style.width = `calc(${size * 100}% - ${half}px)`;
+		if (t.url) t.iframe.classList.toggle("pane-active", t === activeTab);
+	};
+	place(pair[0], 0, splitRatio, false);
+	place(pair[1], splitRatio, 1 - splitRatio, true);
+	els.home.classList.toggle("pane-active", !pair.find((t) => !t.url) ? false : pair.find((t) => !t.url) === activeTab);
+	divider.style.left = `calc(${splitRatio * 100}% - ${half}px)`;
+}
+
+// Split the active tab with another one: the tab you used last, or a new tab if there's no other.
+function splitWith(other) {
+	if (!other || other === activeTab) {
+		other = tabs.filter((t) => t !== activeTab).sort((a, b) => (b.lastActive || 0) - (a.lastActive || 0))[0];
+	}
+	if (!other) other = newTab(null, { background: true });
+	splitPair = [activeTab, other];
+	update();
+}
+function unsplit() {
+	splitPair = null;
+	update();
+}
+function toggleSplit() {
+	if (shownPair()) return unsplit();
+	if (innerWidth < SPLIT_MIN_WIDTH) return flashTip("Make the window wider to use split view.");
+	splitWith();
+}
+
+// Dragging the divider resizes the halves (20% to 80%). The pages ignore the mouse meanwhile, or
+// they'd swallow the drag.
+divider.addEventListener("pointerdown", (e) => {
+	e.preventDefault();
+	divider.setPointerCapture(e.pointerId);
+	els.viewport.classList.add("dragging");
+	const move = (ev) => {
+		const r = els.viewport.getBoundingClientRect();
+		splitRatio = Math.min(0.8, Math.max(0.2, (ev.clientX - r.left) / r.width));
+		layoutSplit(shownPair());
+	};
+	const up = () => {
+		divider.removeEventListener("pointermove", move);
+		divider.removeEventListener("pointerup", up);
+		divider.removeEventListener("pointercancel", up);
+		els.viewport.classList.remove("dragging");
+		localStorage.setItem("jetstream:splitratio", String(splitRatio));
+	};
+	divider.addEventListener("pointermove", move);
+	divider.addEventListener("pointerup", up);
+	divider.addEventListener("pointercancel", up);
+});
+divider.addEventListener("dblclick", () => {
+	splitRatio = 0.5;
+	localStorage.setItem("jetstream:splitratio", "0.5");
+	layoutSplit(shownPair());
+});
+// Clicking the start page half of a split makes that tab active.
+els.home.addEventListener("pointerdown", () => {
+	const pair = shownPair();
+	const homeTab = pair?.find((t) => !t.url);
+	if (homeTab && homeTab !== activeTab) selectTab(homeTab);
+});
+
 // ---------- Toolbar ----------
 
 const tabHistory = (tab) => tab.iframe.contentWindow?.history;
@@ -1304,6 +1431,7 @@ $("btn-back").addEventListener("click", () => activeTab.url && tabHistory(active
 $("btn-fwd").addEventListener("click", () => activeTab.url && tabHistory(activeTab)?.forward());
 $("btn-reload").addEventListener("click", reloadActive);
 $("btn-home").addEventListener("click", () => goHome(activeTab));
+$("btn-split").addEventListener("click", () => toggleSplit());
 $("btn-full").addEventListener("click", () => (activeTab.url ? activeTab.iframe : document.documentElement).requestFullscreen?.());
 $("btn-settings").addEventListener("click", () => openInternal("settings"));
 $("btn-history").addEventListener("click", () => openInternal("history"));
@@ -1593,6 +1721,7 @@ function onKey(e) {
 		h: () => goHome(activeTab),
 		d: toggleShortcutForActive,
 		g: toggleLiquidGlass,
+		s: () => toggleSplit(),
 		",": () => openInternal("settings"),
 		y: () => openInternal("history"),
 		p: () => openInternal("games"),
@@ -1702,6 +1831,7 @@ const CTX_ICON = {
 	image: '<rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="M21 16l-5-5-8 8" />',
 	close: '<path d="M6 6l12 12M18 6L6 18" />',
 	dup: '<rect x="8" y="8" width="12" height="12" rx="2" /><path d="M4 16V6a2 2 0 0 1 2-2h10" />',
+	split: '<rect x="3" y="4" width="18" height="16" rx="2" /><path d="M12 4v16" />',
 	moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />',
 	check: '<path d="M5 12.5l4.5 4.5L19 7.5" />',
 };
@@ -1996,6 +2126,7 @@ function menuFor(tab, e, doc) {
 		if (/^https?:/i.test(href)) {
 			items.push(
 				{ label: "Open link in new tab", icon: "tab", run: () => newTab(href, { background: true }) },
+				{ label: "Open link in split view", icon: "split", run: () => splitWith(newTab(href, { background: true })) },
 				{ label: "Copy link address", icon: "link", run: () => copyText(href) },
 				"-",
 			);
@@ -2033,6 +2164,9 @@ function tabStripMenu(tab) {
 		"-",
 		{ label: "Reload", disabled: !tab.url, run: () => { selectTab(tab); reloadActive(); } },
 		{ label: "Duplicate", icon: "dup", disabled: !tab.url || tab.internal === "source", run: () => duplicateTab(tab) },
+		splitPair?.includes(tab)
+			? { label: "Close split view", icon: "split", kbd: "Alt+S", run: unsplit }
+			: { label: tab === activeTab ? "Split view" : "Open in split view", icon: "split", kbd: tab === activeTab ? "Alt+S" : "", run: () => splitWith(tab) },
 		{ label: "Copy page address", icon: "link", disabled: !pageAddress(tab), run: () => copyText(pageAddress(tab)) },
 		"-",
 		{ label: "Close tab", icon: "close", kbd: "Alt+W", run: () => closeTab(tab) },
@@ -2071,6 +2205,9 @@ function hookFrameMenu(tab) {
 		return;
 	}
 	w.addEventListener("pointerdown", hideContextMenu, true);
+	w.addEventListener("pointerdown", () => {
+		if (activeTab !== tab && shownPair()?.includes(tab)) selectTab(tab);
+	}, true);
 	w.addEventListener("keydown", (e) => {
 		if (e.key === "Escape") hideContextMenu();
 	}, true);
