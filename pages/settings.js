@@ -221,6 +221,36 @@ async function refreshStats() {
 }
 $("block-count").textContent = J.status().blocklistSize;
 $("lg-note").textContent = parent.LiquidGlass?.supported ? "" : " (not this browser, so it shows frosted glass instead)";
+// The launcher bookmark: opens about:blank and loads Jetstream in a frame inside it, so the
+// browser never records a visit to Jetstream's address. It runs in whatever site is open when
+// it's clicked, so everything it needs (address, disguise) is written into it.
+function launcherUrl() {
+	const s = J.settings;
+	const home = new URL("../", location.href).href;
+	const code = `(()=>{var w=open("about:blank","_blank");if(!w){alert("Allow pop-ups for this site to open Jetstream.");return}
+var first=w.document,t0=Date.now();try{w.location.replace("about:blank")}catch(e){}
+(function go(){var d;try{d=w.document}catch(e){return}if((d===first||d.readyState!=="complete")&&Date.now()-t0<3000)return setTimeout(go,20);
+d.title=${JSON.stringify(s.cloakTitle || "New Tab")};var l=d.createElement("link");l.rel="icon";l.href=${JSON.stringify(s.cloakIcon || "data:,")};d.head.appendChild(l);
+var st=d.createElement("style");st.textContent="html,body{margin:0;height:100%;background:#0f1218;color-scheme:dark}";d.head.appendChild(st);
+var f=d.createElement("iframe");f.src=${JSON.stringify(home)};f.allow="fullscreen; autoplay; clipboard-read; clipboard-write; encrypted-media; picture-in-picture; gamepad";f.setAttribute("allowfullscreen","");
+f.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0";d.body.appendChild(f)})()})()`;
+	return "javascript:" + encodeURIComponent(code.replace(/\n/g, ""));
+}
+$("launcher").href = launcherUrl();
+$("launcher").addEventListener("click", (e) => {
+	e.preventDefault();
+	toast("Drag this button to your bookmarks bar, or use Copy.");
+});
+$("launcher-copy").addEventListener("click", async () => {
+	try {
+		await navigator.clipboard.writeText(launcherUrl());
+		toast("Copied. Make a new bookmark and paste this as its URL.");
+	} catch {
+		toast("Couldn't copy. Drag the button to your bookmarks bar instead.");
+	}
+});
+// Rebuilt just before it is dragged, so it carries the disguise picked most recently.
+for (const ev of ["pointerenter", "focus", "dragstart"]) $("launcher").addEventListener(ev, () => ($("launcher").href = launcherUrl()));
 $("lowend-note").textContent = J.LOW_END_DEVICE ? " (this device counts as one)" : "";
 $("cache-clear").addEventListener("click", async () => {
 	await J.clearCache();

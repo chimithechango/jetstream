@@ -258,8 +258,12 @@
 				</div>
 			</div>
 			<div class="setting">
-				<div class="label"><b>about:blank tab</b><small>Always on. Every time Jetstream opens, it moves into a blank tab, so its address doesn't show in the address bar, tab or history entry, and the original tab turns into the panic page below, leaving no history entry. If the browser blocks the pop-up, your first click does it (allow pop-ups for this site to skip that). Use this button if it didn't happen.</small></div>
+				<div class="label"><b>about:blank tab</b><small>Always on. Every time Jetstream opens, it moves into a blank tab, so its address doesn't show in the address bar or tab, and the original tab turns blank. If the browser blocks the pop-up, your first click does it (allow pop-ups for this site to skip that). Use this button if it didn't happen.</small></div>
 				<div class="control"><button id="open-blank">Open now</button></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Open without a history entry</b><small>Opening this site's address always puts one entry in the browser's history; no website can stop that. This bookmark avoids it: it opens an about:blank tab and loads Jetstream inside it, which browsers don't list in history. Drag the button to your bookmarks bar (or copy it and paste it as a new bookmark's URL), then open Jetstream with it. Click it on any website, not on the browser's new-tab page, where bookmarks like this don't run. It uses the tab disguise you have now; make it again after changing that. You can delete the entries you already have with <kbd>Ctrl + H</kbd>.</small></div>
+				<div class="control"><a id="launcher" class="btn-like" draggable="true" title="Drag me to your bookmarks bar">🌧️ Jetstream</a><button id="launcher-copy">Copy</button></div>
 			</div>
 			<div class="setting">
 				<div class="label"><b>Panic key</b><small>Press this key anywhere in Jetstream to instantly leave for the page below.</small></div>

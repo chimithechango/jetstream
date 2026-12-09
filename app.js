@@ -1411,7 +1411,8 @@ function fillCloak(w, d) {
 }
 let leaving = false;
 
-$("btn-cloak").hidden = !!cloakHost(); // already in one
+// Already in one: ours, or the launcher bookmark's (another site's about:blank, which we can't reach).
+$("btn-cloak").hidden = window.top !== window;
 // Inside the about:blank tab: Jetstream is up, so its spinner (underneath this frame) can go.
 try {
 	cloakHost()?.document.querySelector(".ring")?.remove();
