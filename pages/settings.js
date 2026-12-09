@@ -53,6 +53,7 @@ function fill() {
 	if (document.activeElement !== $("bg-url")) $("bg-url").value = s.bgImage && s.bgImage !== "upload" ? s.bgImage : "";
 	$("panic-record").textContent = s.panicKey || "Click to set";
 	$("cloak-preset").value = cloakPresetFor(s);
+	showCloakIcon(s);
 	refreshConditions(s);
 }
 
@@ -294,6 +295,77 @@ $("cloak-preset").addEventListener("change", async () => {
 	await J.update(CLOAKS[v] || CLOAKS.classroom);
 	fill();
 });
+// ---------- Tab icon from a colour or an uploaded picture ----------
+// Both become a small PNG stored in the setting itself (a data: URL), so they work offline,
+// inside the about:blank tab and in the launcher bookmark.
+const ICON_SIZE = 64;
+function iconCanvas() {
+	const c = document.createElement("canvas");
+	c.width = c.height = ICON_SIZE;
+	return c;
+}
+function showCloakIcon(s) {
+	const icon = s.cloakIcon || "";
+	$("cloak-icon-preview").src = icon || "data:,";
+	const own = icon.startsWith("data:");
+	$("cloak-icon-source").textContent = own ? "Your own icon (a colour or picture), saved on this device." : "The icon the tab shows now.";
+	// A long data: URL isn't useful to read; the preview shows it instead.
+	const box = document.querySelector('[data-key="cloakIcon"]');
+	if (own && document.activeElement !== box) {
+		box.value = "";
+		box.placeholder = "Using your own icon (paste a link to change)";
+	} else box.placeholder = "Icon URL";
+}
+async function saveCloakIcon(dataUrl, msg) {
+	await J.update({ cloakIcon: dataUrl });
+	fill();
+	toast(msg);
+}
+let colorTimer = 0;
+$("cloak-color").addEventListener("input", () => {
+	const color = $("cloak-color").value;
+	const c = iconCanvas();
+	const g = c.getContext("2d");
+	// A rounded square in the colour, with a soft highlight so it reads as an app icon.
+	g.beginPath();
+	g.roundRect(2, 2, ICON_SIZE - 4, ICON_SIZE - 4, 14);
+	g.fillStyle = color;
+	g.fill();
+	const shine = g.createLinearGradient(0, 0, 0, ICON_SIZE);
+	shine.addColorStop(0, "rgba(255,255,255,0.28)");
+	shine.addColorStop(0.55, "rgba(255,255,255,0)");
+	g.fillStyle = shine;
+	g.fill();
+	const url = c.toDataURL("image/png");
+	$("cloak-icon-preview").src = url;
+	$("cloak-icon-preview").dataset.color = color;
+	// The picker fires constantly while dragging; save once it settles.
+	clearTimeout(colorTimer);
+	colorTimer = setTimeout(() => saveCloakIcon(url, "Tab icon set to that colour."), 250);
+});
+$("cloak-upload").addEventListener("click", () => $("cloak-file").click());
+$("cloak-file").addEventListener("change", async () => {
+	const file = $("cloak-file").files[0];
+	$("cloak-file").value = "";
+	if (!file) return;
+	if (!file.type.startsWith("image/")) return toast("That isn't a picture.");
+	try {
+		const bmp = await createImageBitmap(file);
+		const c = iconCanvas();
+		const g = c.getContext("2d");
+		g.imageSmoothingQuality = "high";
+		// Fit the whole picture inside the square, centred.
+		const k = Math.min(ICON_SIZE / bmp.width, ICON_SIZE / bmp.height);
+		const w = bmp.width * k, h = bmp.height * k;
+		g.drawImage(bmp, (ICON_SIZE - w) / 2, (ICON_SIZE - h) / 2, w, h);
+		bmp.close?.();
+		delete $("cloak-icon-preview").dataset.color;
+		await saveCloakIcon(c.toDataURL("image/png"), "Tab icon set to your picture.");
+	} catch {
+		toast("Couldn't read that picture. Try a PNG or JPEG.");
+	}
+});
+
 $("open-blank").addEventListener("click", () => {
 	if (!J.openCloaked()) toast("Pop-up blocked. Allow pop-ups for this site and try again.");
 });

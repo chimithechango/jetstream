@@ -52,6 +52,12 @@ button.primary:hover { background: var(--accent); filter: brightness(1.08); }
 button.danger { color: var(--danger); }
 button.danger:hover { border-color: var(--danger); }
 button.link { background: none; border: 0; padding: 0; color: var(--accent); }
+.icon-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.icon-preview { width: 32px; height: 32px; border-radius: 8px; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--line-strong); object-fit: contain; padding: 4px; box-sizing: border-box; }
+.color-btn { display: inline-flex; align-items: center; gap: 8px; background: var(--glass-2); border: 1px solid var(--line-strong); border-radius: 999px; padding: 4px 6px 4px 16px; cursor: pointer; }
+.color-btn input[type="color"] { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.color-btn input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.color-btn input[type="color"]::-webkit-color-swatch { border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 50%; }
 a.btn-like { display: inline-block; background: var(--accent); color: #0d1117; font-weight: 600; text-decoration: none; border-radius: 999px; padding: 7px 16px; cursor: grab; white-space: nowrap; }
 a.btn-like:active { cursor: grabbing; }
 input[type="text"], input[type="url"], input[type="search"], select, textarea {

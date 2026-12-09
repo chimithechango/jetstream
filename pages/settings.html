@@ -251,10 +251,19 @@
 				</div>
 			</div>
 			<div class="setting" data-show-if="cloakCustom=true">
-				<div class="label"><b>Custom title and icon</b><small>The icon is an image link (e.g. a site's <code>/favicon.ico</code>).</small></div>
+				<div class="label"><b>Custom title and icon</b><small>For the icon, paste an image link (e.g. a site's <code>/favicon.ico</code>), pick a colour, or upload a picture. Pictures are shrunk to tab-icon size and kept on this device.</small></div>
 				<div class="control">
 					<input type="text" data-key="cloakTitle" placeholder="Title" />
 					<input type="url" data-key="cloakIcon" spellcheck="false" placeholder="Icon URL" />
+				</div>
+			</div>
+			<div class="setting" data-show-if="cloakCustom=true">
+				<div class="label"><b>Icon</b><small id="cloak-icon-source">The icon the tab shows now.</small></div>
+				<div class="control icon-tools">
+					<img id="cloak-icon-preview" class="icon-preview" alt="" />
+					<label class="color-btn" title="Pick a colour">Colour <input type="color" id="cloak-color" value="#4f8cff" /></label>
+					<button id="cloak-upload">Upload picture…</button>
+					<input type="file" id="cloak-file" accept="image/*" hidden />
 				</div>
 			</div>
 			<div class="setting">
