@@ -15,7 +15,7 @@ your browser ──▶ GitHub Pages (UI + service worker + Scramjet)
 
 * **GitHub Pages** serves only static files: the UI, the service worker and the Scramjet bundles in `vendor/`.
 * The **service worker** catches every request from the proxied page, and **Scramjet** rewrites the HTML, JS and CSS so the page keeps working inside the proxy.
-* The requests leave the browser through a **Wisp server**, a small WebSocket relay. GitHub Pages can't run one, so the site connects to an external server. The default is `wss://wisp.mercurywork.shop/`, Mercury Workshop's public server. You can change it in **⚙ Settings**.
+* The requests leave the browser through a **Wisp server**, a small WebSocket relay. GitHub Pages can't run one, so the site connects to an external server. The default is `wss://wisp.mercurywork.shop/`, Mercury Workshop's public server. Three more public servers are built in as fallbacks. You can switch between them with the **VPN** button, or set your own in **⚙ Settings**.
 * The transport (**libcurl.js** or **epoxy-tls**) does TLS *inside your browser*, so the Wisp server only relays encrypted bytes and can't read your traffic.
 
 ## Deploy to GitHub Pages
@@ -38,6 +38,7 @@ It works at a subfolder (`/repo/`) or at a root domain (`<you>.github.io`) with 
 * Type a URL or a search in the box. Searches go to your chosen engine.
 * **Tabs:** use **+** for a new tab. Click a tab's **×** or middle-click the tab to close it. Each tab has its own history.
 * **Start page:** shows a rainy-window animation, a clock and shortcut tiles. Click **Edit** to add or remove shortcuts. Shortcuts are saved in your browser.
+* **VPN** (the shield button): shows the Wisp server your browsing goes through and the city sites see you in. Pick another server or **Automatic**. Each server's response time is measured when the panel opens, and the current page reloads through the new server. It covers Jetstream tabs only, not the rest of your computer. The servers are Mercury Workshop and Anura (San Jose), Terbium (Reston) and Definitely Science (Miami).
 * **Settings** (⚙, or Alt+,) open as a tab at `jetstream://settings`. Changes apply immediately. They cover:
   * search engine (or a custom search URL) and language;
   * the background: rain, a still picture, a colour gradient or off. You can upload your own picture or paste an image link. Rain amount, speed, drop size, blur, lightning, dimming and the accent colour are adjustable;

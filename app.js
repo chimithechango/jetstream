@@ -56,7 +56,14 @@ const DEFAULTS = {
 
 // Public Wisp servers, in order of preference. On startup all are tried at once and the
 // first one in this list that answers is used, so one being down doesn't break the proxy.
-const WISP_SERVERS = ["wss://wisp.mercurywork.shop/", "wss://anura.pro/"];
+// Each was checked to load pages; the city is where sites see your visits coming from.
+const VPN_SERVERS = [
+	{ url: "wss://wisp.mercurywork.shop/", name: "Mercury Workshop", city: "San Jose", country: "US" },
+	{ url: "wss://anura.pro/", name: "Anura", city: "San Jose", country: "US" },
+	{ url: "wss://terbiumon.top/wisp/", name: "Terbium", city: "Reston", country: "US" },
+	{ url: "wss://definitelyscience.com/wisp/", name: "Definitely Science", city: "Miami", country: "US" },
+];
+const WISP_SERVERS = VPN_SERVERS.map((s) => s.url);
 
 // Chromebooks and other low-end devices get the lighter start page by default.
 const LOW_END_DEVICE =
@@ -221,7 +228,8 @@ function loadSettings() {
 		s.search = Object.keys(SEARCH_ENGINES).find((k) => String(s.search).includes(k)) || DEFAULTS.search;
 	}
 	// Older versions saved the old default server; switch those users to automatic selection.
-	if (s.wisp === "wss://wisp.mercurywork.shop/") s.wisp = "";
+	// (wispPicked marks a server chosen on purpose in the VPN panel.)
+	if (s.wisp === "wss://wisp.mercurywork.shop/" && !s.wispPicked) s.wisp = "";
 	// poketube.fun was the YouTube front-end default for a day; it doesn't play through the relays.
 	if (s.ytFrontend === "https://poketube.fun") s.ytFrontend = DEFAULTS.ytFrontend;
 	// Older versions had a single "rain" on/off switch.
@@ -312,6 +320,7 @@ async function makeTransport() {
 	});
 	const [wisp] = await Promise.all([chooseWisp(), transportScripts[t.src]]);
 	wispInUse = wisp;
+	updateVpnButton();
 	const transport = t.make(wisp);
 	if (typeof transport.init === "function" && !transport.ready) await transport.init();
 	return transport;
@@ -1140,7 +1149,77 @@ $("btn-settings").addEventListener("click", () => openInternal("settings"));
 $("btn-history").addEventListener("click", () => openInternal("history"));
 $("btn-games").addEventListener("click", () => openInternal("games"));
 $("foot-games").addEventListener("click", () => openInternal("games"));
+$("btn-vpn").addEventListener("click", openVpn);
 els.star.addEventListener("click", toggleShortcutForActive);
+
+// ---------- VPN ----------
+// Every proxied page reaches the web through one Wisp relay server, so sites see the relay's
+// address instead of yours. The VPN panel shows which one is in use and lets you switch.
+
+// A country-code badge (Windows doesn't draw flag emoji).
+const flag = (cc) => cc ? `<span class="cc">${escapeHtml(cc)}</span>` : "🌐";
+const serverInfo = (url) => VPN_SERVERS.find((s) => s.url === url) || { url, name: "Your server", city: "", country: "" };
+const pings = new Map(); // url -> ms, or null when it didn't answer
+
+function updateVpnButton() {
+	const b = $("btn-vpn");
+	const on = !!wispInUse;
+	b.classList.toggle("on", on);
+	const s = on && serverInfo(wispInUse);
+	b.title = on ? `VPN on: ${s.city ? s.city + ", " + s.country : s.name}` : "VPN (connecting…)";
+}
+
+function renderVpn() {
+	const cur = wispInUse && serverInfo(wispInUse);
+	$("vpn-state").innerHTML = cur
+		? `<span class="vpn-dot"></span><div><b>Connected</b><small>Sites see you in ${escapeHtml(cur.city ? `${cur.city}, ${cur.country}` : "your server's location")} · ${escapeHtml(cur.name)}</small></div><span class="vpn-flag">${flag(cur.country)}</span>`
+		: `<span class="vpn-dot off"></span><div><b>Connecting…</b><small>Picking the best server.</small></div>`;
+	const ping = (url) => {
+		if (!pings.has(url)) return `<span class="ping">…</span>`;
+		const ms = pings.get(url);
+		return ms == null ? `<span class="ping bad">Down</span>` : `<span class="ping ${ms < 250 ? "good" : ms < 600 ? "ok" : "slow"}">${ms} ms</span>`;
+	};
+	const row = (url, icon, title, sub, right) => {
+		const picked = (settings.wisp || "") === url;
+		return `<button type="button" class="vpn-row${picked ? " picked" : ""}" data-url="${escapeHtml(url)}" ${url && pings.get(url) === null ? "disabled" : ""}>
+			<span class="vpn-ico">${icon}</span><span class="grow"><b>${escapeHtml(title)}</b><small>${escapeHtml(sub)}</small></span>${right}<span class="tick">${picked ? "✓" : ""}</span></button>`;
+	};
+	const custom = settings.wisp && !VPN_SERVERS.some((s) => s.url === settings.wisp) ? settings.wisp : null;
+	$("vpn-list").innerHTML =
+		row("", "⚡", "Automatic", "The first working server, fastest for most people", "") +
+		VPN_SERVERS.map((s) => row(s.url, flag(s.country), `${s.city}, ${s.country}`, s.name, ping(s.url))).join("") +
+		(custom ? row(custom, "🔧", "Your server", custom, ping(custom)) : "");
+}
+
+async function measurePings() {
+	const list = [...new Set([...WISP_SERVERS, settings.wisp].filter(Boolean))];
+	await Promise.all(list.map((url) => probeWisp(url, 5000)
+		.then((r) => pings.set(url, r.ms), () => pings.set(url, null))
+		.finally(() => $("vpn-dialog").open && renderVpn())));
+}
+
+function openVpn() {
+	renderVpn();
+	$("vpn-dialog").showModal();
+	measurePings();
+}
+
+$("vpn-list").addEventListener("click", async (e) => {
+	const b = e.target.closest(".vpn-row");
+	if (!b || b.disabled || b.dataset.url === (settings.wisp || "")) return;
+	wispInUse = null;
+	updateVpnButton();
+	await updateSettings({ wisp: b.dataset.url, wispPicked: true });
+	if (!controller) await ensureBooted().catch(() => {});
+	updateVpnButton();
+	renderVpn();
+	// Pages already open keep their old connection; reload the current one through the new server.
+	if (activeTab.url) reloadActive();
+});
+$("vpn-more").addEventListener("click", () => {
+	$("vpn-dialog").close();
+	openInternal("settings");
+});
 
 function reloadActive() {
 	const tab = activeTab;
@@ -1707,7 +1786,7 @@ function pageImage(url) {
 // ---------- API for the built-in pages (settings, history, games) ----------
 
 window.Jetstream = {
-	VERSION, DEFAULTS, LANGUAGES, WISP_SERVERS, LOW_END_DEVICE,
+	VERSION, DEFAULTS, LANGUAGES, WISP_SERVERS, VPN_SERVERS, LOW_END_DEVICE,
 	get settings() { return { ...settings }; },
 	update: updateSettings,
 	reset() {

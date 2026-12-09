@@ -32,7 +32,7 @@ const GAMES = [
 	{ name: "Bonk.io", url: "https://bonk.io/", cat: "multiplayer", emoji: "⚽", c: ["#f472b6", "#be185d"], desc: "Physics balls knocking each other off the map." },
 	{ name: "Skribbl.io", url: "https://skribbl.io/", cat: "multiplayer", emoji: "🎨", c: ["#f9a8d4", "#7c3aed"], desc: "Draw and guess with other players." },
 	// Puzzle & brain
-	{ name: "2048", url: "https://poki.com/en/g/2048", cat: "puzzle", emoji: "🔢", c: ["#fcd34d", "#d97706"], desc: "Slide and merge tiles to reach 2048." },
+	{ name: "2048", url: "https://play2048.co/", cat: "puzzle", emoji: "🔢", c: ["#fcd34d", "#d97706"], desc: "Slide and merge tiles to reach 2048. The original, by its creator." },
 	{ name: "Tetris", url: "https://tetris.com/play-tetris", cat: "puzzle", emoji: "🧱", c: ["#22d3ee", "#7c3aed"], desc: "The official free Tetris." },
 	{ name: "TETR.IO", url: "https://tetr.io/", cat: "puzzle", emoji: "🟪", c: ["#c084fc", "#581c87"], desc: "Competitive online stacking." },
 	{ name: "Minesweeper Online", url: "https://minesweeper.online/", cat: "puzzle", emoji: "💣", c: ["#94a3b8", "#334155"], desc: "Classic Minesweeper with rankings." },
