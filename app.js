@@ -71,6 +71,9 @@ const VPN_SERVERS = [
 	{ url: "wss://anura.pro/", name: "Anura", city: "San Jose", country: "US" },
 	{ url: "wss://terbiumon.top/wisp/", name: "Terbium", city: "Reston", country: "US" },
 	{ url: "wss://definitelyscience.com/wisp/", name: "Definitely Science", city: "Miami", country: "US" },
+	{ url: "wss://lunaar.org/wisp/", name: "Lunaar", city: "Seattle", country: "US" },
+	{ url: "wss://daydreamx.pro/wisp/", name: "DayDreamX", city: "Beauharnois", country: "CA" },
+	{ url: "wss://petezahgames.com/wisp/", name: "PeteZah", city: "Montreal", country: "CA" },
 ];
 const WISP_SERVERS = VPN_SERVERS.map((s) => s.url);
 
@@ -2225,6 +2228,13 @@ function applyLook() {
 	else delete root.dataset.theme;
 	root.dataset.tone = theme?.tone || "dark";
 	root.dataset.layout = LAYOUTS.includes(settings.layout) ? settings.layout : "floating";
+	// Built-in pages (Settings, Games, AI, History) follow the theme straight away.
+	for (const t of tabs) {
+		if (!t.internal) continue;
+		try {
+			t.iframe.contentWindow.JetPages?.applyTheme(settings);
+		} catch {}
+	}
 	root.classList.toggle("lite", isLite());
 	root.classList.toggle("no-glass", !settings.glass);
 	// Liquid glass is re-rendered with every rain frame, so it's skipped in Lite mode.

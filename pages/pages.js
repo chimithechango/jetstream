@@ -18,6 +18,7 @@
 		const LG = window.LiquidGlass;
 		if (!LG || s.liquidGlass === false || root.classList.contains("no-glass")) return;
 		LG.setEnabled(true);
+		root.classList.add("lg-on");
 		const tint = "rgba(22, 28, 40, 0.5)";
 		// The sidebar bends what's behind it; cards (there are many, and they scroll) get the rim
 		// and frost only, which costs nothing per frame.
@@ -27,5 +28,18 @@
 	}
 	if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", attachGlass);
 	else attachGlass();
-	window.JetPages = { attachGlass };
+
+	// Follow Jetstream's theme (colours in pages.css). Jetstream calls this again when it changes.
+	function applyTheme(st) {
+		const t = (J?.THEMES || []).find((x) => x.id === st.theme);
+		if (t && t.id !== "jetstream") root.dataset.theme = t.id;
+		else delete root.dataset.theme;
+		root.dataset.tone = t?.tone || "dark";
+		if (st.accent) root.style.setProperty("--accent", st.accent);
+		root.classList.toggle("no-glow", st.pageGlow === false);
+		// Themes without liquid glass get plain panels here too.
+		if (window.LiquidGlass && root.classList.contains("lg-on")) window.LiquidGlass.setEnabled(st.liquidGlass !== false);
+	}
+	applyTheme(s);
+	window.JetPages = { attachGlass, applyTheme };
 })();
