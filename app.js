@@ -141,6 +141,44 @@ function applyTheme(id) {
 	return updateSettings(patch);
 }
 
+// ---------- Background gallery ----------
+// Landscape photos for the Rain and Picture backgrounds, from Unsplash (Unsplash License) served by
+// Lorem Picsum at fixed addresses. The picture is saved as its address and loads through the proxy
+// like any picture link.
+const BG_GALLERY = [
+	{ id: 29, name: "Rocky peaks", author: "Go Wild", cat: "mountains" },
+	{ id: 235, name: "Snowy summit", author: "Paul E. Harrer", cat: "mountains" },
+	{ id: 256, name: "Alpine snow", author: "Sylwia Bartyzel", cat: "mountains" },
+	{ id: 296, name: "Mountain range", author: "Greg Shield", cat: "mountains" },
+	{ id: 327, name: "Glacier peaks", author: "Ryan Schroeder", cat: "mountains" },
+	{ id: 377, name: "Misty mountains", author: "Martin Staněk", cat: "mountains" },
+	{ id: 406, name: "Above the clouds", author: "Roland Batke-Mutschler", cat: "mountains" },
+	{ id: 128, name: "Mountain lake", author: "Matteo Minelli", cat: "mountains" },
+	{ id: 15, name: "Waterfall", author: "Paul Jarvis", cat: "forests" },
+	{ id: 28, name: "Forest stream", author: "Jerry Adney", cat: "forests" },
+	{ id: 227, name: "Misty forest path", author: "Andrea Boldizsar", cat: "forests" },
+	{ id: 229, name: "Foggy woods", author: "Orlova Maria", cat: "forests" },
+	{ id: 353, name: "Cloud forest", author: "Forrest Cavale", cat: "forests" },
+	{ id: 287, name: "Green valley", author: "Aleksandra Boguslawska", cat: "forests" },
+	{ id: 10, name: "Pine coast", author: "Paul Jarvis", cat: "water" },
+	{ id: 162, name: "Coast from above", author: "Dillon McIntosh", cat: "water" },
+	{ id: 218, name: "Sea cliffs", author: "Monika Majkowska", cat: "water" },
+	{ id: 323, name: "Cliffs and cove", author: "Paweł Wojciechowski", cat: "water" },
+	{ id: 374, name: "Bay", author: "Ma. Alejandra", cat: "water" },
+	{ id: 381, name: "Fjord", author: "Nick West", cat: "water" },
+	{ id: 384, name: "Ocean waves", author: "Griffin Keller", cat: "water" },
+	{ id: 46, name: "Desert canyon", author: "Jeffrey Kam", cat: "land" },
+	{ id: 184, name: "Dunes at dusk", author: "Tim de Groot", cat: "land" },
+	{ id: 110, name: "Savanna sunset", author: "Kenneth Thewissen", cat: "land" },
+	{ id: 198, name: "Rolling hills", author: "Sylwia Bartyzel", cat: "land" },
+	{ id: 206, name: "Golden meadow", author: "Philipp Reiner", cat: "land" },
+	{ id: 54, name: "Clouds", author: "Nicholas Swanson", cat: "land" },
+	{ id: 122, name: "City lights", author: "Vadim Sherbakov", cat: "cities" },
+	{ id: 249, name: "Skyline at night", author: "Anders Jildén", cat: "cities" },
+	{ id: 392, name: "Golden Gate", author: "Chris Brignola", cat: "cities" },
+];
+const galleryUrl = (id, w = 1920, h = 1080) => `https://picsum.photos/id/${id}/${w}/${h}`;
+
 // ---------- Languages ----------
 // tag: BCP-47 tag sent to sites. ddg: DuckDuckGo region code (kl), where it isn't "<region>-<lang>".
 const LANGUAGES = [
@@ -2374,7 +2412,7 @@ function pageImage(url) {
 
 window.Jetstream = {
 	VERSION, DEFAULTS, LANGUAGES, WISP_SERVERS, VPN_SERVERS, LOW_END_DEVICE, THEMES, LAYOUTS,
-	applyTheme,
+	applyTheme, BG_GALLERY, galleryUrl,
 	get settings() { return { ...settings }; },
 	update: updateSettings,
 	reset() {

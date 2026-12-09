@@ -57,6 +57,8 @@ function fill() {
 	$("cloak-preset").value = cloakPresetFor(s);
 	showCloakIcon(s);
 	for (const c of document.querySelectorAll(".theme-card")) c.classList.toggle("active", c.dataset.theme === s.theme);
+	for (const b of document.querySelectorAll(".gallery button")) b.classList.toggle("active", b.dataset.url === s.bgImage);
+	if (J.BG_GALLERY.some((p) => J.galleryUrl(p.id) === s.bgImage)) $("bg-source").textContent = "Gallery: " + J.BG_GALLERY.find((p) => J.galleryUrl(p.id) === s.bgImage).name;
 	refreshConditions(s);
 }
 
@@ -103,6 +105,31 @@ $("theme-grid").addEventListener("click", async (e) => {
 	await J.applyTheme(card.dataset.theme);
 	fill();
 	toast(`Theme: ${card.querySelector("b").textContent}.`);
+});
+
+// ---------- Background gallery ----------
+const GALLERY_CATS = [["all", "All"], ["mountains", "Mountains"], ["forests", "Forests"], ["water", "Water"], ["land", "Deserts & fields"], ["cities", "Cities"]];
+let galleryCat = "all";
+function renderGallery() {
+	$("gallery-cats").innerHTML = GALLERY_CATS.map(([id, label]) => `<button type="button" data-cat="${id}" class="${id === galleryCat ? "on" : ""}">${label}</button>`).join("");
+	$("gallery").innerHTML = J.BG_GALLERY.filter((p) => galleryCat === "all" || p.cat === galleryCat)
+		.map((p) => `<button type="button" data-url="${J.galleryUrl(p.id)}" title="${escapeHtml(p.name)}. Photo by ${escapeHtml(p.author)} on Unsplash">` +
+			`<img loading="lazy" alt="" src="${J.galleryUrl(p.id, 320, 180)}" /><span>${escapeHtml(p.name)}</span></button>`)
+		.join("");
+	fill();
+}
+$("gallery-cats").addEventListener("click", (e) => {
+	const b = e.target.closest("button");
+	if (!b) return;
+	galleryCat = b.dataset.cat;
+	renderGallery();
+});
+$("gallery").addEventListener("click", async (e) => {
+	const b = e.target.closest("button");
+	if (!b) return;
+	await J.update({ bgImage: b.dataset.url });
+	fill();
+	toast("Background: " + b.querySelector("span").textContent + ".");
 });
 
 // ---------- Background ----------
@@ -533,7 +560,7 @@ $("search").addEventListener("input", () => {
 
 // ---------- Start ----------
 
-fill();
+renderGallery(); // also fills in every setting
 paintColorPreview();
 renderShortcuts();
 refreshStats();

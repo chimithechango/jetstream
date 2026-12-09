@@ -69,6 +69,7 @@ It works at a subfolder (`/repo/`) or at a root domain (`<you>.github.io`) with 
   **Liquid Glass UI** draws the glass with WebGL instead: a frosted face, and buttons that swell under the
   pointer. It works in any current browser but uses more of the graphics card. It shows the still picture through
   the glass, not the rain, and the built-in pages keep the Jetstream style.
+* **Background gallery** (Settings → Background & look, with Rain or Picture): 30 landscape photos (mountains, forests, water, deserts and fields, cities) to put behind the rain or show as a still picture. They load through the proxy like any picture link.
 * **Themes** (Settings → Background & look): 12 one-click looks that change colours, fonts, layout, accent and background: Jetstream, Classic, Daylight, Midnight, Terminal, Neon, Sunset, Ocean, Forest, Paper, Retro and Bubblegum. **Layout** can also be set on its own: Floating, Classic (tabs on top, edge to edge), Compact (one row), toolbar at the bottom, or vertical tabs in a sidebar. The built-in Settings, History, Games and AI pages follow the theme too. Colours live in `themes.css` and `pages/pages.css`.
 * **Right-click menu:** a Chrome-style menu on pages: Back, Forward, Reload, Save as, Print, Copy page address, Open in new tab, Translate (through Google Translate, when the page isn't in your language), **Force dark page**, View page source and Inspect. Links, pictures and selected text get their own items (open in new tab, copy address, save or copy the picture, search for the text), and right-clicking a tab gives New tab, Reload, Duplicate, Close and Close other tabs. Text boxes, pages with their own menu, and Shift + right-click keep the browser's menu.
 * **Force dark page** inverts a light site's colours (pictures and videos keep theirs). It's remembered per site.
@@ -170,6 +171,8 @@ The other glass style (`lib/liquid-glass-gl.js`) is
 ([liquidglass.onemorethink.dev](https://liquidglass.onemorethink.dev)), **MIT License**, Copyright (c) 2026
 Bilal Abdullah Gürşen. It is bundled with React 19 (MIT) and a small wrapper so it works without React. It is
 loaded only when that style is picked.
+
+The background gallery photos are from [Unsplash](https://unsplash.com) (Unsplash License), served by [Lorem Picsum](https://picsum.photos). Pointing at a photo in Settings shows its photographer.
 
 The devtools (`vendor/eruda/eruda.js`) are [Eruda](https://github.com/liriliri/eruda) 3.4.3, **MIT License**,
 Copyright (c) liriliri. They are loaded into a page only when you open them.

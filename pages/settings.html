@@ -100,6 +100,11 @@
 					<input type="file" id="bg-file" accept="image/*" hidden />
 				</div>
 			</div>
+			<div class="setting wide" data-show-if="background=rain|image">
+				<div class="label"><b>Gallery</b><small>Pick a photo for the rain or picture background. Photos from <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a>; point at one to see who took it.</small></div>
+				<div class="gallery-cats" id="gallery-cats"></div>
+				<div class="gallery" id="gallery"></div>
+			</div>
 			<div class="setting" data-show-if="background=rain|image">
 				<div class="label"><b>Picture from the web</b><small>Paste an image link. It is loaded through the proxy.</small></div>
 				<div class="control"><input type="url" id="bg-url" spellcheck="false" placeholder="https://…/photo.jpg" /><button id="bg-url-set">Use</button></div>
