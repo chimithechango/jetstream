@@ -1,0 +1,235 @@
+/* Themes and layouts (Settings → Background & look → Theme / Layout).
+   app.js sets <html data-theme="…" data-tone="light|dark" data-layout="…">. The default theme
+   ("jetstream") and layout ("floating") add nothing here: style.css is the default look. */
+
+/* =====================================================================
+   Layouts
+   ===================================================================== */
+
+/* ---------- Classic: tabs on top, attached to the window edges, tab shapes like a desktop browser ---------- */
+html[data-layout="classic"] { --gap: 0px; }
+html[data-layout="classic"] #chrome {
+	margin: 0; border-radius: 0; border: 0; border-bottom: 1px solid var(--line); box-shadow: none;
+	background: var(--tabstrip, var(--chrome));
+}
+html[data-layout="classic"] #tabstrip { padding: 8px 8px 0; min-height: 40px; gap: 4px; }
+html[data-layout="classic"] #tabs { padding: 0; gap: 2px; align-self: flex-end; }
+html[data-layout="classic"] .tab { border-radius: 10px 10px 0 0; border: 0; padding: 8px 8px 9px 14px; box-shadow: none; }
+html[data-layout="classic"] .tab.active { background: var(--toolbar, var(--panel)); box-shadow: none; }
+html[data-layout="classic"] #toolbar { background: var(--toolbar, var(--panel)); padding: 6px 8px; }
+html[data-layout="classic"] #viewport { margin: 0; border-radius: 0; }
+html[data-layout="classic"] #viewport:has(> iframe:not([hidden])) { box-shadow: none; }
+html[data-layout="classic"] #progress { left: 0; right: 0; border-radius: 0; }
+
+/* ---------- Compact: tabs and the address bar share one row ---------- */
+html[data-layout="compact"] #chrome { display: flex; align-items: center; }
+html[data-layout="compact"] #toolbar { order: 1; flex: 1 1 55%; min-width: 0; padding: 5px 4px 5px 6px; }
+html[data-layout="compact"] #tabstrip { order: 2; flex: 1 1 45%; min-width: 0; padding: 5px 6px 5px 0; min-height: 0; }
+html[data-layout="compact"] .brand, html[data-layout="compact"] #btn-full, html[data-layout="compact"] #btn-cloak { display: none; }
+html[data-layout="compact"] .tab { flex-basis: 170px; padding: 5px 4px 5px 10px; }
+html[data-layout="compact"] #bar-form { height: 32px; margin: 0 4px; }
+html[data-layout="compact"] .icon-btn { width: 30px; height: 30px; }
+
+/* ---------- Bottom: the page on top, the toolbar and tabs along the bottom ---------- */
+html[data-layout="bottom"] body { flex-direction: column-reverse; }
+html[data-layout="bottom"] #chrome { margin: 0 var(--gap) var(--gap); display: flex; flex-direction: column-reverse; }
+html[data-layout="bottom"] #viewport { margin: var(--gap) var(--gap) var(--gap); }
+html[data-layout="bottom"] #toolbar { padding: 8px 8px 4px; }
+html[data-layout="bottom"] #tabstrip { padding: 0 8px 6px; }
+html[data-layout="bottom"] .tab.active { box-shadow: inset 0 2px 0 var(--accent); }
+html[data-layout="bottom"] #progress { top: 0; bottom: auto; }
+html[data-layout="bottom"] .cloak-note { bottom: auto; top: 22px; }
+
+/* ---------- Sidebar: vertical tabs down the left, the toolbar above the page ---------- */
+@media (min-width: 700px) {
+	html[data-layout="sidebar"] body {
+		display: grid; grid-template-columns: 236px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+	}
+	html[data-layout="sidebar"] #chrome { display: contents; }
+	html[data-layout="sidebar"] #tabstrip,
+	html[data-layout="sidebar"] #toolbar {
+		position: relative; z-index: 3; border-radius: var(--radius); background: var(--chrome);
+		border: 1px solid var(--line); box-shadow: var(--shadow);
+		backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
+	}
+	html[data-layout="sidebar"] #tabstrip {
+		grid-column: 1; grid-row: 1 / 3; margin: var(--gap) 0 var(--gap) var(--gap); min-height: 0;
+		flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 8px;
+	}
+	html[data-layout="sidebar"] .brand { padding: 2px 6px 6px; }
+	html[data-layout="sidebar"] #tabs { flex-direction: column; flex: 0 1 auto; overflow: auto; padding: 0; gap: 3px; }
+	html[data-layout="sidebar"] .tab { width: auto; flex: none; }
+	html[data-layout="sidebar"] .tab.active { box-shadow: inset 3px 0 0 var(--accent); }
+	html[data-layout="sidebar"] #tab-new { width: 100%; height: 34px; border-radius: 10px; border: 1px dashed var(--line-strong); }
+	html[data-layout="sidebar"] #toolbar { grid-column: 2; grid-row: 1; margin: var(--gap) var(--gap) 0; padding: 6px 8px; }
+	html[data-layout="sidebar"] #viewport { grid-column: 2; grid-row: 2; }
+	html[data-layout="sidebar"].no-glass #tabstrip, html[data-layout="sidebar"].no-glass #toolbar,
+	html[data-layout="sidebar"].lite #tabstrip, html[data-layout="sidebar"].lite #toolbar { backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
+/* =====================================================================
+   Shared by every theme other than the default
+   ===================================================================== */
+html[data-theme] body { font-family: var(--font, system-ui, -apple-system, "Segoe UI", sans-serif); }
+html[data-theme] #chrome { background: var(--chrome); }
+html[data-theme] .glass { background: var(--glass); }
+html[data-theme] dialog { background: var(--dialog, var(--panel)); }
+html[data-theme] #loader { background: var(--bg); }
+
+/* Light themes: dark text, and no shadows meant for white text on photos. */
+html[data-tone="light"] { color-scheme: light; }
+html[data-tone="light"] .home-inner, html[data-tone="light"] .home-footer,
+html[data-tone="light"] .shortcuts h2, html[data-tone="light"] .shortcuts header .link,
+html[data-tone="light"] .sc .name, html[data-tone="light"] .cloak-note { text-shadow: none; }
+html[data-tone="light"] #home::before { display: none; }
+html[data-tone="light"] #home-input::placeholder, html[data-tone="light"] #bar-input::placeholder { color: var(--muted); }
+html[data-tone="light"] .tab:hover, html[data-tone="light"] .icon-btn:hover { background: rgba(0, 0, 0, 0.06); }
+html[data-tone="light"] .tab.active { background: rgba(0, 0, 0, 0.07); }
+html[data-tone="light"] .tab .close:hover { background: rgba(0, 0, 0, 0.1); }
+html[data-tone="light"] #bar-form { background: rgba(0, 0, 0, 0.05); }
+html[data-tone="light"] input, html[data-tone="light"] select { background: rgba(255, 255, 255, 0.7); }
+html[data-tone="light"] .sc { background: rgba(255, 255, 255, 0.55); }
+html[data-tone="light"] .sc:hover { background: rgba(255, 255, 255, 0.85); }
+html[data-tone="light"] .sc .ico { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12); }
+html[data-tone="light"] .search .go, html[data-tone="light"] button.primary { color: #fff; }
+html[data-tone="light"] dialog::backdrop { background: rgba(0, 0, 0, 0.25); }
+html[data-tone="light"] .cc, html[data-tone="light"] .ping, html[data-tone="light"] .vpn-row { background: rgba(0, 0, 0, 0.04); }
+
+/* =====================================================================
+   Themes
+   ===================================================================== */
+
+/* ---------- Classic: a plain dark-grey desktop browser ---------- */
+html[data-theme="classic"] {
+	--bg: #202124; --chrome: #202124; --tabstrip: #202124; --toolbar: #35363a; --panel: #35363a;
+	--line: rgba(255, 255, 255, 0.08); --line-strong: rgba(255, 255, 255, 0.16);
+	--text: #e8eaed; --muted: #9aa0a6; --glass: rgba(53, 54, 58, 0.92); --radius: 10px; --shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+html[data-theme="classic"] #bar-form { background: #202124; border-color: transparent; }
+
+/* ---------- Daylight: bright and airy ---------- */
+html[data-theme="daylight"] {
+	--bg: #eef2f7; --chrome: rgba(255, 255, 255, 0.78); --panel: #ffffff; --dialog: rgba(255, 255, 255, 0.96);
+	--line: rgba(15, 23, 42, 0.08); --line-strong: rgba(15, 23, 42, 0.16);
+	--text: #0f172a; --muted: #5b6474; --glass: rgba(255, 255, 255, 0.62); --radius: 18px; --shadow: 0 10px 30px rgba(15, 23, 42, 0.10);
+}
+
+/* ---------- Midnight: true black, white accents ---------- */
+html[data-theme="midnight"] {
+	--bg: #000; --chrome: #000; --panel: #0d0d0d; --dialog: #0d0d0d;
+	--line: rgba(255, 255, 255, 0.09); --line-strong: rgba(255, 255, 255, 0.18);
+	--text: #f5f5f5; --muted: #8a8a8a; --glass: rgba(14, 14, 14, 0.92); --radius: 12px; --shadow: none;
+}
+html[data-theme="midnight"] #chrome { border-color: rgba(255, 255, 255, 0.1); }
+html[data-theme="midnight"] #clock-time { font-weight: 200; letter-spacing: -1px; }
+html[data-theme="midnight"] .brand-mark { background: #fff; color: #000; }
+html[data-theme="midnight"] .search .go, html[data-theme="midnight"] button.primary { color: #000; }
+
+/* ---------- Terminal: green phosphor on black, square everything ---------- */
+html[data-theme="terminal"] {
+	--bg: #000; --chrome: #000; --panel: #000; --dialog: #000;
+	--line: rgba(57, 255, 20, 0.25); --line-strong: rgba(57, 255, 20, 0.55);
+	--text: #39ff14; --muted: #1fa80f; --glass: rgba(0, 0, 0, 0.88); --radius: 0px; --shadow: none;
+	--font: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+}
+html[data-theme="terminal"] #chrome, html[data-theme="terminal"] .tab, html[data-theme="terminal"] .icon-btn,
+html[data-theme="terminal"] #bar-form, html[data-theme="terminal"] .glass, html[data-theme="terminal"] .sc,
+html[data-theme="terminal"] .sc .ico, html[data-theme="terminal"] button, html[data-theme="terminal"] input,
+html[data-theme="terminal"] dialog, html[data-theme="terminal"] #viewport { border-radius: 0 !important; }
+html[data-theme="terminal"] #clock-time, html[data-theme="terminal"] #greeting { text-shadow: 0 0 14px rgba(57, 255, 20, 0.7); }
+html[data-theme="terminal"] .home-inner { text-shadow: none; }
+html[data-theme="terminal"] .brand-mark { background: none; box-shadow: none; }
+html[data-theme="terminal"] .brand-name::before { content: "> "; }
+html[data-theme="terminal"] .sc .ico { background: #000; border: 1px solid var(--line-strong); }
+html[data-theme="terminal"] .search .go, html[data-theme="terminal"] button.primary { color: #000; }
+html[data-theme="terminal"] .tab.active { background: rgba(57, 255, 20, 0.12); }
+
+/* ---------- Neon: synthwave pink and cyan glow ---------- */
+html[data-theme="neon"] {
+	--bg: #0b0221; --chrome: rgba(26, 6, 51, 0.72); --panel: #1a0633; --dialog: rgba(26, 6, 51, 0.95);
+	--line: rgba(255, 62, 165, 0.25); --line-strong: rgba(0, 229, 255, 0.45);
+	--text: #fbeaff; --muted: #b69cd6; --glass: rgba(26, 6, 51, 0.5); --radius: 14px;
+	--shadow: 0 0 24px rgba(255, 62, 165, 0.35);
+}
+html[data-theme="neon"] #chrome { border-color: rgba(255, 62, 165, 0.6); }
+html[data-theme="neon"] .tab.active { box-shadow: inset 0 -2px 0 #00e5ff, 0 0 14px rgba(0, 229, 255, 0.35); border-color: rgba(0, 229, 255, 0.5); }
+html[data-theme="neon"] #bar-form { border-color: rgba(0, 229, 255, 0.45); }
+html[data-theme="neon"] #clock-time { text-shadow: 0 0 18px rgba(255, 62, 165, 0.9), 0 0 42px rgba(0, 229, 255, 0.45); }
+html[data-theme="neon"] .brand-mark { background: linear-gradient(135deg, #ff3ea5, #00e5ff); }
+html[data-theme="neon"] .sc:hover { box-shadow: 0 0 18px rgba(255, 62, 165, 0.45); }
+
+/* ---------- Sunset: warm glass, pill tabs, toolbar at the bottom ---------- */
+html[data-theme="sunset"] {
+	--bg: #2a1220; --chrome: rgba(60, 22, 40, 0.7); --panel: #3d1830; --dialog: rgba(61, 24, 48, 0.95);
+	--line: rgba(255, 190, 150, 0.16); --line-strong: rgba(255, 190, 150, 0.34);
+	--text: #fff3ea; --muted: #e6b9a4; --glass: rgba(70, 25, 40, 0.42); --radius: 22px;
+}
+html[data-theme="sunset"] .tab { border-radius: 999px; }
+html[data-theme="sunset"] .brand-mark { background: linear-gradient(135deg, #ffb36b, #ff5e62); }
+
+/* ---------- Ocean: deep teal glass ---------- */
+html[data-theme="ocean"] {
+	--bg: #06222b; --chrome: rgba(6, 40, 52, 0.62); --panel: #0b3340; --dialog: rgba(11, 51, 64, 0.95);
+	--line: rgba(94, 234, 212, 0.16); --line-strong: rgba(94, 234, 212, 0.34);
+	--text: #e6fffb; --muted: #8cc9c0; --glass: rgba(6, 40, 52, 0.4); --radius: 20px;
+}
+html[data-theme="ocean"] .brand-mark { background: linear-gradient(135deg, #5eead4, #3b82f6); }
+
+/* ---------- Forest: mossy greens, vertical tabs ---------- */
+html[data-theme="forest"] {
+	--bg: #0c1a12; --chrome: rgba(16, 36, 24, 0.8); --panel: #163222; --dialog: rgba(22, 50, 34, 0.96);
+	--line: rgba(154, 230, 180, 0.14); --line-strong: rgba(154, 230, 180, 0.3);
+	--text: #eefbf1; --muted: #9fc4aa; --glass: rgba(16, 36, 24, 0.5); --radius: 14px;
+}
+html[data-theme="forest"] .brand-mark { background: linear-gradient(135deg, #9ae6b4, #2f855a); }
+
+/* ---------- Paper: cream pages and a serif font ---------- */
+html[data-theme="paper"] {
+	--bg: #efe7d6; --chrome: #e9dfca; --tabstrip: #e3d6bc; --toolbar: #f7f1e3; --panel: #fffaf0; --dialog: #fffaf0;
+	--line: rgba(60, 45, 20, 0.12); --line-strong: rgba(60, 45, 20, 0.26);
+	--text: #2d2a26; --muted: #7a6f60; --glass: rgba(255, 250, 240, 0.82); --radius: 6px;
+	--shadow: 0 2px 0 rgba(60, 45, 20, 0.08); --font: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+}
+html[data-theme="paper"] #clock-time { font-weight: 400; letter-spacing: -1px; }
+html[data-theme="paper"] .brand-mark { background: #2d2a26; color: #fffaf0; }
+html[data-theme="paper"] #bar-form { background: #fffaf0; }
+
+/* ---------- Retro: a 90s desktop, grey bevels on teal ---------- */
+html[data-theme="retro"] {
+	--bg: #008080; --chrome: #c0c0c0; --tabstrip: #c0c0c0; --toolbar: #c0c0c0; --panel: #c0c0c0; --dialog: #c0c0c0;
+	--line: #808080; --line-strong: #808080; --text: #000; --muted: #404040; --glass: #c0c0c0;
+	--radius: 0px; --shadow: none; --font: Tahoma, "MS Sans Serif", Verdana, sans-serif;
+}
+html[data-theme="retro"] #tabstrip { background: linear-gradient(90deg, #000080, #1084d0); }
+html[data-theme="retro"] .brand { color: #fff; }
+html[data-theme="retro"] .brand-mark { background: #c0c0c0; box-shadow: none; border-radius: 0; }
+html[data-theme="retro"] #tab-new { color: #fff; }
+html[data-theme="retro"] .tab { color: #000; background: #a8a8a8; border-radius: 0 !important; }
+html[data-theme="retro"] .tab.active { background: #c0c0c0; font-weight: 700; }
+html[data-theme="retro"] .tab, html[data-theme="retro"] .icon-btn, html[data-theme="retro"] button,
+html[data-theme="retro"] .sc, html[data-theme="retro"] .glass {
+	border: 2px solid; border-color: #fff #404040 #404040 #fff; border-radius: 0 !important;
+}
+html[data-theme="retro"] .icon-btn { color: #000; background: #c0c0c0; width: 30px; height: 30px; margin: 0 1px; }
+html[data-theme="retro"] .icon-btn:hover { background: #d4d4d4; border-color: #fff #404040 #404040 #fff; }
+html[data-theme="retro"] button:active, html[data-theme="retro"] .icon-btn:active { border-color: #404040 #fff #fff #404040; transform: none; }
+html[data-theme="retro"] #bar-form, html[data-theme="retro"] input {
+	background: #fff; border: 2px solid; border-color: #404040 #fff #fff #404040; border-radius: 0; box-shadow: none;
+}
+html[data-theme="retro"] .hero, html[data-theme="retro"] .home-footer { color: #fff; text-shadow: 1px 1px 0 #000; }
+html[data-theme="retro"] .home-footer { border-radius: 0; }
+html[data-theme="retro"] .sc { background: #c0c0c0; }
+html[data-theme="retro"] .sc .ico { border-radius: 0; box-shadow: none; }
+html[data-theme="retro"] .search .go { border-radius: 0; color: #fff; }
+html[data-theme="retro"] #clock-time { font-weight: 700; letter-spacing: 0; }
+
+/* ---------- Bubblegum: soft pink, round everything, toolbar at the bottom ---------- */
+html[data-theme="bubblegum"] {
+	--bg: #ffe4ef; --chrome: rgba(255, 255, 255, 0.72); --panel: #fff; --dialog: rgba(255, 255, 255, 0.96);
+	--line: rgba(232, 62, 140, 0.15); --line-strong: rgba(232, 62, 140, 0.3);
+	--text: #4a1030; --muted: #a35a7d; --glass: rgba(255, 255, 255, 0.55); --radius: 26px;
+	--shadow: 0 10px 30px rgba(232, 62, 140, 0.16); --font: "Nunito", "Segoe UI Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+}
+html[data-theme="bubblegum"] .tab { border-radius: 999px; }
+html[data-theme="bubblegum"] .sc .ico { border-radius: 50%; }
+html[data-theme="bubblegum"] .brand-mark { background: linear-gradient(135deg, #ff8fc1, #e83e8c); border-radius: 50%; }

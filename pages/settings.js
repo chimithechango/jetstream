@@ -56,6 +56,7 @@ function fill() {
 	$("panic-record").textContent = s.panicKey || "Click to set";
 	$("cloak-preset").value = cloakPresetFor(s);
 	showCloakIcon(s);
+	for (const c of document.querySelectorAll(".theme-card")) c.classList.toggle("active", c.dataset.theme === s.theme);
 	refreshConditions(s);
 }
 
@@ -86,6 +87,23 @@ for (const el of controls) {
 $("lang").innerHTML =
 	`<option value="auto">Automatic (${escapeHtml(navigator.language)})</option>` +
 	J.LANGUAGES.map((l) => `<option value="${l.tag}">${escapeHtml(l.name)}</option>`).join("");
+
+// ---------- Themes ----------
+$("theme-grid").innerHTML = J.THEMES.map((t) => {
+	const [bg, bar, accent, text] = t.preview;
+	return `<button type="button" class="theme-card" data-theme="${t.id}">` +
+		`<span class="pv l-${t.layout}" style="background:${bg}">` +
+		`<span class="bar" style="background:${bar}"><i class="on" style="background:${accent}"></i><i style="background:${text}"></i></span>` +
+		`<span class="txt" style="color:${text}">Aa</span><span class="dot" style="background:${accent}"></span></span>` +
+		`<b>${escapeHtml(t.name)}</b><small>${escapeHtml(t.desc)}</small></button>`;
+}).join("");
+$("theme-grid").addEventListener("click", async (e) => {
+	const card = e.target.closest(".theme-card");
+	if (!card) return;
+	await J.applyTheme(card.dataset.theme);
+	fill();
+	toast(`Theme: ${card.querySelector("b").textContent}.`);
+});
 
 // ---------- Background ----------
 

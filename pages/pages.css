@@ -60,6 +60,29 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); }
 .color-btn input[type="color"]::-webkit-color-swatch { border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 50%; }
 /* "Page glow" off: a plain background behind the built-in pages. */
 html.no-glow body::before { background: var(--bg); }
+/* Theme cards: a tiny drawing of each theme (background, toolbar, a tab, the accent). */
+.setting.wide { flex-direction: column; align-items: stretch; }
+.theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.theme-card {
+	display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 14px; text-align: left;
+	background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line-strong); cursor: pointer;
+}
+.theme-card:hover { transform: translateY(-2px); }
+.theme-card.active { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+.theme-card .pv { position: relative; height: 72px; border-radius: 8px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.1); }
+.theme-card .pv .bar { position: absolute; left: 6px; right: 6px; top: 6px; height: 16px; border-radius: 5px; display: flex; align-items: center; gap: 4px; padding: 0 5px; }
+.theme-card .pv .bar i { width: 26px; height: 7px; border-radius: 3px; opacity: .5; }
+.theme-card .pv .bar i.on { opacity: 1; }
+.theme-card .pv .dot { position: absolute; right: 10px; bottom: 10px; width: 14px; height: 14px; border-radius: 50%; }
+.theme-card .pv .txt { position: absolute; left: 10px; bottom: 10px; font-weight: 700; font-size: 18px; line-height: 1; }
+.theme-card .pv.l-bottom .bar { top: auto; bottom: 6px; }
+.theme-card .pv.l-bottom .txt, .theme-card .pv.l-bottom .dot { bottom: auto; top: 12px; }
+.theme-card .pv.l-sidebar .bar { right: auto; width: 26px; bottom: 6px; height: auto; flex-direction: column; padding: 5px 4px; }
+.theme-card .pv.l-sidebar .bar i { width: 16px; }
+.theme-card .pv.l-sidebar .txt { left: 40px; }
+.theme-card .pv.l-classic .bar { left: 0; right: 0; top: 0; border-radius: 0; }
+.theme-card b { font-size: 13.5px; }
+.theme-card small { color: var(--muted); font-size: 12px; margin-top: -6px; }
 a.btn-like { display: inline-block; background: var(--accent); color: #0d1117; font-weight: 600; text-decoration: none; border-radius: 999px; padding: 7px 16px; cursor: grab; white-space: nowrap; }
 a.btn-like:active { cursor: grabbing; }
 input[type="text"], input[type="url"], input[type="search"], select, textarea {

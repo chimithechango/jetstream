@@ -16,6 +16,8 @@ const DEFAULTS = {
 	// YouTube addresses open on this front-end instead ("" = open YouTube itself); see youtubeAlt.
 	ytFrontend: "https://inv.nadeko.net",
 	// Appearance
+	theme: "jetstream", // see THEMES; colours in themes.css
+	layout: "floating", // floating | classic | compact | bottom | sidebar
 	accent: "#8cc4ff",
 	background: "rain", // rain | image | color | none
 	bgImage: "", // "" = built-in photo, "upload" = file saved in IndexedDB, or an image URL
@@ -108,6 +110,33 @@ const INTERNAL_PAGES = {
 	ai: { title: "AI", file: "pages/ai.html", icon: "sparkle" },
 	source: { title: "Page source", file: "pages/source.html", icon: "code" },
 };
+
+// ---------- Themes ----------
+// Each theme sets colours (themes.css) and picks a layout, accent and background. Everything it
+// sets can still be changed afterwards. "preview" colours draw its card in Settings.
+const THEMES = [
+	{ id: "jetstream", name: "Jetstream", desc: "Floating glass over the rain", tone: "dark", layout: "floating", accent: "#8cc4ff", background: "rain", glass: true, liquidGlass: true, preview: ["#1d2a3a", "rgba(16,19,26,.8)", "#8cc4ff", "#e8edf4"] },
+	{ id: "classic", name: "Classic", desc: "A plain desktop browser", tone: "dark", layout: "classic", accent: "#8ab4f8", background: "color", bgColor1: "#2b2c30", bgColor2: "#1b1c1f", glass: false, liquidGlass: false, preview: ["#2b2c30", "#35363a", "#8ab4f8", "#e8eaed"] },
+	{ id: "daylight", name: "Daylight", desc: "Bright, light and airy", tone: "light", layout: "floating", accent: "#2563eb", background: "color", bgColor1: "#dbe7fb", bgColor2: "#f4f7fc", glass: true, liquidGlass: false, preview: ["#e6eefb", "#ffffff", "#2563eb", "#0f172a"] },
+	{ id: "midnight", name: "Midnight", desc: "True black, one compact row", tone: "dark", layout: "compact", accent: "#ffffff", background: "none", glass: false, liquidGlass: false, preview: ["#000000", "#0d0d0d", "#ffffff", "#f5f5f5"] },
+	{ id: "terminal", name: "Terminal", desc: "Green text, square corners", tone: "dark", layout: "compact", accent: "#39ff14", background: "color", bgColor1: "#04140a", bgColor2: "#000000", glass: false, liquidGlass: false, preview: ["#020a04", "#000000", "#39ff14", "#39ff14"] },
+	{ id: "neon", name: "Neon", desc: "Synthwave pink and cyan", tone: "dark", layout: "floating", accent: "#ff3ea5", background: "color", bgColor1: "#2b0a4a", bgColor2: "#0b0221", glass: true, liquidGlass: false, preview: ["#2b0a4a", "#1a0633", "#ff3ea5", "#00e5ff"] },
+	{ id: "sunset", name: "Sunset", desc: "Warm glass, toolbar at the bottom", tone: "dark", layout: "bottom", accent: "#ffb36b", background: "color", bgColor1: "#f0765d", bgColor2: "#3b1d4f", glass: true, liquidGlass: false, preview: ["#c4566a", "#3c1628", "#ffb36b", "#fff3ea"] },
+	{ id: "ocean", name: "Ocean", desc: "Deep teal liquid glass", tone: "dark", layout: "floating", accent: "#5eead4", background: "color", bgColor1: "#0b3d4f", bgColor2: "#05161d", glass: true, liquidGlass: true, preview: ["#0b3d4f", "#06283a", "#5eead4", "#e6fffb"] },
+	{ id: "forest", name: "Forest", desc: "Mossy greens, tabs down the side", tone: "dark", layout: "sidebar", accent: "#9ae6b4", background: "color", bgColor1: "#1d4d36", bgColor2: "#0a1a12", glass: true, liquidGlass: false, preview: ["#1d4d36", "#102418", "#9ae6b4", "#eefbf1"] },
+	{ id: "paper", name: "Paper", desc: "Cream pages and a serif font", tone: "light", layout: "classic", accent: "#b5651d", background: "color", bgColor1: "#efe7d6", bgColor2: "#e3d6bc", glass: false, liquidGlass: false, preview: ["#efe7d6", "#f7f1e3", "#b5651d", "#2d2a26"] },
+	{ id: "retro", name: "Retro", desc: "A 90s desktop with grey bevels", tone: "light", layout: "classic", accent: "#000080", background: "color", bgColor1: "#008080", bgColor2: "#008080", glass: false, liquidGlass: false, preview: ["#008080", "#c0c0c0", "#000080", "#000000"] },
+	{ id: "bubblegum", name: "Bubblegum", desc: "Soft pink, round everything", tone: "light", layout: "bottom", accent: "#e83e8c", background: "color", bgColor1: "#ffd1e6", bgColor2: "#fff0f7", glass: true, liquidGlass: false, preview: ["#ffd9ea", "#ffffff", "#e83e8c", "#4a1030"] },
+];
+const LAYOUTS = ["floating", "classic", "compact", "bottom", "sidebar"];
+
+function applyTheme(id) {
+	const t = THEMES.find((x) => x.id === id);
+	if (!t) return;
+	const patch = { theme: t.id, layout: t.layout, accent: t.accent, background: t.background, glass: t.glass, liquidGlass: t.liquidGlass, bgGradient: true };
+	if (t.bgColor1) Object.assign(patch, { bgColor1: t.bgColor1, bgColor2: t.bgColor2 });
+	return updateSettings(patch);
+}
 
 // ---------- Languages ----------
 // tag: BCP-47 tag sent to sites. ddg: DuckDuckGo region code (kl), where it isn't "<region>-<lang>".
@@ -2190,6 +2219,12 @@ function toggleLiquidGlass() {
 // recomputed on every rain frame, which is expensive on Chromebook GPUs).
 function applyLook() {
 	const root = document.documentElement;
+	// Theme colours and layout (themes.css). The default theme needs no attribute.
+	const theme = THEMES.find((t) => t.id === settings.theme);
+	if (theme && theme.id !== "jetstream") root.dataset.theme = theme.id;
+	else delete root.dataset.theme;
+	root.dataset.tone = theme?.tone || "dark";
+	root.dataset.layout = LAYOUTS.includes(settings.layout) ? settings.layout : "floating";
 	root.classList.toggle("lite", isLite());
 	root.classList.toggle("no-glass", !settings.glass);
 	// Liquid glass is re-rendered with every rain frame, so it's skipped in Lite mode.
@@ -2328,7 +2363,8 @@ function pageImage(url) {
 // ---------- API for the built-in pages (settings, history, games) ----------
 
 window.Jetstream = {
-	VERSION, DEFAULTS, LANGUAGES, WISP_SERVERS, VPN_SERVERS, LOW_END_DEVICE,
+	VERSION, DEFAULTS, LANGUAGES, WISP_SERVERS, VPN_SERVERS, LOW_END_DEVICE, THEMES, LAYOUTS,
+	applyTheme,
 	get settings() { return { ...settings }; },
 	update: updateSettings,
 	reset() {

@@ -70,6 +70,22 @@
 		<!-- ================= Appearance ================= -->
 		<section class="card" id="appearance">
 			<h2>Background &amp; look</h2>
+			<div class="setting wide">
+				<div class="label"><b>Theme</b><small>Colours, layout, accent and background in one click. You can change any of them afterwards below.</small></div>
+				<div class="theme-grid" id="theme-grid"></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Layout</b><small>Where the tabs and toolbar go.</small></div>
+				<div class="control">
+					<select data-key="layout">
+						<option value="floating">Floating (rounded, over the background)</option>
+						<option value="classic">Classic (tabs on top, edge to edge)</option>
+						<option value="compact">Compact (one row)</option>
+						<option value="bottom">Toolbar at the bottom</option>
+						<option value="sidebar">Vertical tabs (sidebar)</option>
+					</select>
+				</div>
+			</div>
 			<div class="bg-modes" id="bg-modes">
 				<button class="bg-mode" data-mode="rain" id="mode-rain"><span>Rain</span></button>
 				<button class="bg-mode" data-mode="image" id="mode-image"><span>Picture</span></button>
