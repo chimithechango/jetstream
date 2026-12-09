@@ -1280,7 +1280,34 @@ function openCloaked({ leave = settings.blankLeave } = {}) {
 	if (cloakHost()) return true; // already inside one
 	const w = window.open("about:blank", "_blank");
 	if (!w || w.closed) return false;
-	const d = w.document;
+	// The about:blank a pop-up opens with never counts as a real page load, and until a tab has had
+	// one, Chromium makes every page load in its frames replace the last history entry: Back and
+	// Forward had nothing to go to. Loading about:blank again (replacing, so it adds no entry) fixes
+	// that; the address bar still says about:blank. Build the page once that load has happened.
+	const first = w.document;
+	w.location.replace("about:blank");
+	const started = Date.now();
+	const build = () => {
+		let d;
+		try {
+			if (w.closed) return;
+			d = w.document;
+		} catch {
+			return;
+		}
+		if ((d === first || d.readyState !== "complete") && Date.now() - started < 8000) return setTimeout(build, 20);
+		fillCloak(w, d);
+		if (leave) {
+			window.onbeforeunload = null;
+			leaving = true;
+			location.replace(settings.panicUrl || DEFAULTS.panicUrl);
+		}
+	};
+	build();
+	return true;
+}
+
+function fillCloak(w, d) {
 	d.title = settings.cloakTitle || "New Tab";
 	const link = d.createElement("link");
 	link.rel = "icon";
@@ -1294,32 +1321,30 @@ function openCloaked({ leave = settings.blankLeave } = {}) {
 	f.src = location.href.split("#")[0] + (carry ? "#" + encodeURIComponent(carry) : "");
 	f.allow = "fullscreen; autoplay; clipboard-read; clipboard-write; encrypted-media; picture-in-picture; gamepad";
 	f.setAttribute("allowfullscreen", "");
-	f.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .25s";
+	// The iframe sits above the spinner and is see-through until Jetstream paints its dark page over
+	// it. Nothing here waits for an event: this code belongs to the original tab, which usually
+	// navigates away (to the panic page) before Jetstream has loaded, and its event handlers and
+	// timers stop working then. Waiting for "load" left slow devices on the spinner forever.
+	f.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1;background:transparent";
 	// Dark with a spinner until Jetstream has loaded inside, instead of a blank white tab.
 	const style = d.createElement("style");
 	style.textContent = `html,body{margin:0;height:100%;background:#0f1218;color-scheme:dark}
-		.ring{position:fixed;top:50%;left:50%;width:38px;height:38px;margin:-19px;border-radius:50%;
+		.ring{position:fixed;z-index:0;top:50%;left:50%;width:38px;height:38px;margin:-19px;border-radius:50%;
 		border:3px solid rgba(255,255,255,.1);border-top-color:${settings.accent || DEFAULTS.accent};animation:s .8s linear infinite}
 		@keyframes s{to{transform:rotate(360deg)}}`;
 	d.head.appendChild(style);
 	const ring = d.createElement("div");
 	ring.className = "ring";
 	d.body.appendChild(ring);
-	f.addEventListener("load", () => {
-		f.style.opacity = "1";
-		setTimeout(() => ring.remove(), 300);
-	}, { once: true });
 	d.body.appendChild(f);
-	if (leave) {
-		window.onbeforeunload = null;
-		leaving = true;
-		location.replace(settings.panicUrl || DEFAULTS.panicUrl);
-	}
-	return true;
 }
 let leaving = false;
 
 $("btn-cloak").hidden = !!cloakHost(); // already in one
+// Inside the about:blank tab: Jetstream is up, so its spinner (underneath this frame) can go.
+try {
+	cloakHost()?.document.querySelector(".ring")?.remove();
+} catch {}
 $("btn-cloak").addEventListener("click", () => {
 	if (!openCloaked()) alert("Pop-up blocked. Allow pop-ups for this site and try again.");
 });
