@@ -220,7 +220,7 @@ async function refreshStats() {
 		<div class="stat"><div class="n">${st.lite ? "Lite" : "Full"}</div><div class="k">current performance mode</div></div>`;
 }
 $("block-count").textContent = J.status().blocklistSize;
-$("lg-note").textContent = parent.LiquidGlass?.supported ? "" : " (not this browser, so it uses frosted glass)";
+$("lg-note").textContent = parent.LiquidGlass?.supported ? "" : " (not this browser, so it shows frosted glass instead)";
 $("lowend-note").textContent = J.LOW_END_DEVICE ? " (this device counts as one)" : "";
 $("cache-clear").addEventListener("click", async () => {
 	await J.clearCache();

@@ -64,6 +64,10 @@ It works at a subfolder (`/repo/`) or at a root domain (`<you>.github.io`) with 
 * **Look:** the tabs and toolbar float over the background as one rounded liquid-glass panel, pages open in a
   rounded card, the address bar is a pill, and shortcuts are app-style icons. The start page, loading screen,
   footer and pop-up note use liquid glass with darker tints so text stays readable on bright pictures.
+* **Glass style** (Settings → Look): **Jetstream** is the light SVG glass above (Chromium browsers only).
+  **Liquid Glass UI** draws the glass with WebGL instead: a frosted face, and buttons that swell under the
+  pointer. It works in any current browser but uses more of the graphics card. It shows the still picture through
+  the glass, not the rain, and the built-in pages keep the Jetstream style.
 * **☆** in the address bar adds the current page to your start-page shortcuts.
 * **Keyboard:** Alt+T new tab, Alt+W close, Alt+1…9 switch tab, Alt+L address bar, Alt+←/→ back/forward,
   Alt+R reload, Alt+H start page, Alt+D shortcut. Double-click a tab to duplicate it.
@@ -155,3 +159,9 @@ The liquid glass effect (`lib/liquid-glass.js`) adapts the SVG technique from
 [liquid-glass by Archis Vaze](https://github.com/archisvaze/liquid-glass), **MIT License**,
 Copyright (c) 2026 Archis Vaze. The full notice is at the top of that file. It only renders in
 Chromium browsers (Chrome, Edge, Opera); others get the frosted look.
+
+The other glass style (`lib/liquid-glass-gl.js`) is
+[Liquid Glass UI by Bilal Abdullah Gürşen](https://github.com/bilalgursen/liquid-glass)
+([liquidglass.onemorethink.dev](https://liquidglass.onemorethink.dev)), **MIT License**, Copyright (c) 2026
+Bilal Abdullah Gürşen. It is bundled with React 19 (MIT) and a small wrapper so it works without React. It is
+loaded only when that style is picked.

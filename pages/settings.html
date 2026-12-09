@@ -125,8 +125,17 @@
 				<div class="control"><div class="presets" id="accent-presets"></div><input type="color" data-key="accent" /></div>
 			</div>
 			<div class="setting">
-				<div class="label"><b>Liquid glass</b><small>iOS-style glass on the toolbar, search box and shortcuts: the background bends at their edges. Needs Chrome, Edge or Opera<span id="lg-note"></span>, and pauses in Lite mode. Quick toggle: <kbd>Alt + G</kbd>.</small></div>
+				<div class="label"><b>Liquid glass</b><small>iOS-style glass on the toolbar, search box and shortcuts: the background bends at their edges. Pauses in Lite mode. Quick toggle: <kbd>Alt + G</kbd>.</small></div>
 				<div class="control"><input type="checkbox" class="switch" data-key="liquidGlass" /></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Glass style</b><small><b>Jetstream</b>: a light SVG filter. Needs Chrome, Edge or Opera<span id="lg-note"></span>. <b>Liquid Glass UI</b> (<a href="https://liquidglass.onemorethink.dev" target="_blank" rel="noopener">liquidglass.onemorethink.dev</a>): drawn with WebGL, with a frosted face and buttons that swell under the pointer. Works in any current browser, but uses more of the graphics card. It applies to the main window; the built-in pages keep the Jetstream style.</small></div>
+				<div class="control">
+					<select data-key="glassEngine">
+						<option value="svg">Jetstream</option>
+						<option value="webgl">Liquid Glass UI</option>
+					</select>
+				</div>
 			</div>
 			<div class="setting">
 				<div class="label"><b>Frosted glass</b><small>When liquid glass is off: blur behind panels. Turn off too for solid panels, the fastest option.</small></div>

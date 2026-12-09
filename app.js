@@ -33,7 +33,8 @@ const DEFAULTS = {
 	showGreeting: true,
 	showDate: true,
 	showShortcuts: true,
-	liquidGlass: true, // iOS-style glass (Chromium only, skipped in Lite mode)
+	liquidGlass: true, // iOS-style glass (skipped in Lite mode)
+	glassEngine: "svg", // "svg": Jetstream's own (Chromium only); "webgl": Liquid Glass UI (WebGL2)
 	glass: true, // frosted blur behind panels when liquid glass is off
 	// Performance
 	performance: "auto", // auto | fast | quality
@@ -264,6 +265,72 @@ function loadScript(src) {
 		document.head.appendChild(s);
 	});
 }
+
+// ---------- Liquid glass: two styles ----------
+// "svg" is Jetstream's own lib/liquid-glass.js (an SVG filter, Chromium only). "webgl" is Liquid
+// Glass UI (lib/liquid-glass-gl.js, WebGL2, any current browser), loaded the first time it's
+// picked. Every LiquidGlass.attach() is remembered, so switching moves the glass across.
+const GL_SUPPORTED = (() => {
+	try {
+		return !!document.createElement("canvas").getContext("webgl2");
+	} catch {
+		return false;
+	}
+})();
+const glassHosts = new Map(); // element -> the options given to LiquidGlass.attach
+const svgGlass = { attach: LiquidGlass.attach, detach: LiquidGlass.detach };
+let glLoad = null;
+let glOn = false;
+// Buttons swell under the pointer; panels stay still. The toolbar is darker so its text reads.
+const glOptions = (el) =>
+	el.matches(".sc, .tab, #bar-form, #cloak-note") ? { kind: "button", tint: el.id === "bar-form" ? 0.5 : 0.3 }
+	: el.id === "chrome" ? { kind: "panel", tint: 0.7, blur: 6 }
+	: { kind: "panel", tint: 0.45 };
+LiquidGlass.attach = (el, opts = {}) => {
+	if (!el) return;
+	glassHosts.set(el, opts);
+	if (glOn) window.LiquidGlassGL.attach(el, glOptions(el));
+	else svgGlass.attach(el, opts);
+};
+LiquidGlass.detach = (el) => {
+	glassHosts.delete(el);
+	svgGlass.detach(el);
+	window.LiquidGlassGL?.detach(el);
+};
+
+async function applyGlassEngine() {
+	const on = settings.liquidGlass && !isLite();
+	const wantGL = on && settings.glassEngine === "webgl" && GL_SUPPORTED;
+	if (wantGL && !window.LiquidGlassGL) {
+		glLoad ||= loadScript(BASE + "lib/liquid-glass-gl.js").catch((e) => {
+			glLoad = null;
+			throw e;
+		});
+		try {
+			await glLoad;
+		} catch {
+			return LiquidGlass.setEnabled(on); // couldn't load it: keep the SVG glass
+		}
+		// It ignores CSS opacity, so the (usually see-through) dimming layer would come out solid black,
+		// and it can't read the WebGL rain, so the glass shows the still picture under it.
+		window.LiquidGlassGL.except = "#bg-dim, #rain";
+		if (settings.glassEngine !== "webgl") return; // changed again while loading
+	}
+	if (wantGL !== glOn) {
+		glOn = wantGL;
+		for (const [el, opts] of glassHosts) {
+			if (glOn) {
+				svgGlass.detach(el);
+				window.LiquidGlassGL.attach(el, glOptions(el));
+			} else {
+				window.LiquidGlassGL?.detach(el);
+				svgGlass.attach(el, opts);
+			}
+		}
+	}
+	LiquidGlass.setEnabled(on && !glOn);
+}
+
 
 // ---------- Proxy boot ----------
 
@@ -1676,9 +1743,9 @@ function applyLook() {
 	root.classList.toggle("lite", isLite());
 	root.classList.toggle("no-glass", !settings.glass);
 	// Liquid glass is re-rendered with every rain frame, so it's skipped in Lite mode.
-	LiquidGlass.setEnabled(settings.liquidGlass && !isLite());
+	applyGlassEngine();
 	const btn = $("foot-glass");
-	btn.hidden = !LiquidGlass.supported;
+	btn.hidden = !LiquidGlass.supported && !GL_SUPPORTED;
 	btn.textContent = `Liquid glass: ${settings.liquidGlass ? (isLite() ? "on (paused in Lite mode)" : "on") : "off"}`;
 	root.style.setProperty("--accent", settings.accent || DEFAULTS.accent);
 	RainBackground.setLowPower(isLite());
