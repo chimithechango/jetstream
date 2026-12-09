@@ -89,12 +89,16 @@
 				<div class="control"><input type="url" id="bg-url" spellcheck="false" placeholder="https://…/photo.jpg" /><button id="bg-url-set">Use</button></div>
 			</div>
 			<div class="setting" data-show-if="background=color">
-				<div class="label"><b>Colours</b><small>A gradient from the first colour to the second. Pick the same colour twice for a solid background.</small></div>
+				<div class="label"><b>Colours</b><small>A gradient from the first colour to the second, or just the first colour when Gradient is off.</small></div>
 				<div class="control">
 					<div class="presets" id="color-presets"></div>
 					<input type="color" data-key="bgColor1" />
 					<input type="color" data-key="bgColor2" />
 				</div>
+			</div>
+			<div class="setting" data-show-if="background=color">
+				<div class="label"><b>Gradient</b><small>Blend the two colours. Off: a solid background in the first colour.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="bgGradient" /></div>
 			</div>
 			<div class="setting" data-show-if="background=rain">
 				<div class="label"><b>Rain amount</b></div>
@@ -140,6 +144,10 @@
 			<div class="setting">
 				<div class="label"><b>Frosted glass</b><small>When liquid glass is off: blur behind panels. Turn off too for solid panels, the fastest option.</small></div>
 				<div class="control"><input type="checkbox" class="switch" data-key="glass" /></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Page glow</b><small>The soft accent-coloured gradient behind Settings, History, Games and AI. Off: a plain dark background.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="pageGlow" /></div>
 			</div>
 		</section>
 
@@ -266,9 +274,26 @@
 					<input type="file" id="cloak-file" accept="image/*" hidden />
 				</div>
 			</div>
+			<div class="setting" data-show-if="cloakCustom=true">
+				<div class="label"><b>Icon shine</b><small>A soft gradient highlight on a colour icon. Off: a flat colour.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="iconShine" /></div>
+			</div>
 			<div class="setting">
-				<div class="label"><b>about:blank tab</b><small>Always on. Every time Jetstream opens, it moves into a blank tab, so its address doesn't show in the address bar or tab, and the original tab turns blank. If the browser blocks the pop-up, your first click does it (allow pop-ups for this site to skip that). Use this button if it didn't happen.</small></div>
+				<div class="label"><b>about:blank tab</b><small>Always on. Every time Jetstream opens, it moves into a blank tab, so its address doesn't show in the address bar or tab, and the original tab turns blank (or goes to a website; see below). If the browser blocks the pop-up, your first click does it (allow pop-ups for this site to skip that). Use this button if it didn't happen.</small></div>
 				<div class="control"><button id="open-blank">Open now</button></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Original tab</b><small>What the tab Jetstream moves out of does. Blank: it closes, or turns into an empty page. Redirect: the original technique, where it goes to a normal website, so it looks like you were just there.</small></div>
+				<div class="control">
+					<select data-key="leaveMode">
+						<option value="blank">Turn blank</option>
+						<option value="redirect">Redirect to a website</option>
+					</select>
+				</div>
+			</div>
+			<div class="setting" data-show-if="leaveMode=redirect">
+				<div class="label"><b>Redirect URL</b><small>Where the original tab goes. Any https:// address; Google if left empty.</small></div>
+				<div class="control"><input type="url" data-key="leaveUrl" spellcheck="false" placeholder="https://www.google.com" /></div>
 			</div>
 			<div class="setting">
 				<div class="label"><b>Open without a history entry</b><small>Opening this site's address always puts one entry in the browser's history; no website can stop that. This bookmark avoids it: it opens an about:blank tab and loads Jetstream inside it, which browsers don't list in history. Drag the button to your bookmarks bar (or copy it and paste it as a new bookmark's URL), then open Jetstream with it. Click it on any website, not on the browser's new-tab page, where bookmarks like this don't run. It uses the tab disguise you have now; make it again after changing that. You can delete the entries you already have with <kbd>Ctrl + H</kbd>.</small></div>
@@ -279,7 +304,7 @@
 				<div class="control"><button id="panic-record" style="min-width:140px">Off</button><button id="panic-clear" class="link">Turn off</button></div>
 			</div>
 			<div class="setting">
-				<div class="label"><b>Panic page</b><small>Where the panic key sends this tab. (The tab Jetstream moves out of just turns blank.)</small></div>
+				<div class="label"><b>Panic page</b><small>Where the panic key sends this tab. (The tab Jetstream moves out of follows the Original tab setting above.)</small></div>
 				<div class="control"><input type="url" data-key="panicUrl" spellcheck="false" placeholder="https://www.google.com" /></div>
 			</div>
 		</section>

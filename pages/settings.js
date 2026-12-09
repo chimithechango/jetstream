@@ -48,6 +48,8 @@ function fill() {
 	for (const v of document.querySelectorAll("[data-value-for]")) v.textContent = s[v.dataset.valueFor];
 	for (const r of document.querySelectorAll('input[type="range"]')) paintRange(r);
 	document.documentElement.style.setProperty("--accent", s.accent);
+	document.documentElement.classList.toggle("no-glow", s.pageGlow === false);
+	paintColorPreview();
 	for (const b of document.querySelectorAll(".bg-mode")) b.classList.toggle("active", b.dataset.mode === s.background);
 	$("bg-source").textContent = s.bgImage === "upload" ? "Your uploaded picture" : s.bgImage ? s.bgImage : "Built-in photo";
 	if (document.activeElement !== $("bg-url")) $("bg-url").value = s.bgImage && s.bgImage !== "upload" ? s.bgImage : "";
@@ -92,7 +94,7 @@ $("mode-rain").style.backgroundImage = `url("${base}rain/background.webp")`;
 $("mode-image").style.backgroundImage = `url("${base}rain/background.webp")`;
 function paintColorPreview() {
 	const s = J.settings;
-	$("mode-color").style.background = `linear-gradient(160deg, ${s.bgColor1}, ${s.bgColor2})`;
+	$("mode-color").style.background = s.bgGradient === false ? s.bgColor1 : `linear-gradient(160deg, ${s.bgColor1}, ${s.bgColor2})`;
 }
 for (const b of document.querySelectorAll(".bg-mode")) {
 	b.addEventListener("click", async () => {
@@ -322,8 +324,7 @@ async function saveCloakIcon(dataUrl, msg) {
 	toast(msg);
 }
 let colorTimer = 0;
-$("cloak-color").addEventListener("input", () => {
-	const color = $("cloak-color").value;
+function colorIcon(color, shine) {
 	const c = iconCanvas();
 	const g = c.getContext("2d");
 	// A rounded square in the colour, with a soft highlight so it reads as an app icon.
@@ -331,17 +332,32 @@ $("cloak-color").addEventListener("input", () => {
 	g.roundRect(2, 2, ICON_SIZE - 4, ICON_SIZE - 4, 14);
 	g.fillStyle = color;
 	g.fill();
-	const shine = g.createLinearGradient(0, 0, 0, ICON_SIZE);
-	shine.addColorStop(0, "rgba(255,255,255,0.28)");
-	shine.addColorStop(0.55, "rgba(255,255,255,0)");
-	g.fillStyle = shine;
-	g.fill();
-	const url = c.toDataURL("image/png");
+	if (shine) {
+		const light = g.createLinearGradient(0, 0, 0, ICON_SIZE);
+		light.addColorStop(0, "rgba(255,255,255,0.28)");
+		light.addColorStop(0.55, "rgba(255,255,255,0)");
+		g.fillStyle = light;
+		g.fill();
+	}
+	return c.toDataURL("image/png");
+}
+$("cloak-color").addEventListener("input", () => {
+	const color = $("cloak-color").value;
+	const url = colorIcon(color, J.settings.iconShine !== false);
 	$("cloak-icon-preview").src = url;
-	$("cloak-icon-preview").dataset.color = color;
 	// The picker fires constantly while dragging; save once it settles.
 	clearTimeout(colorTimer);
-	colorTimer = setTimeout(() => saveCloakIcon(url, "Tab icon set to that colour."), 250);
+	colorTimer = setTimeout(async () => {
+		await J.update({ cloakIconColor: color });
+		saveCloakIcon(url, "Tab icon set to that colour.");
+	}, 250);
+});
+// Turning the shine on or off redraws a colour icon straight away.
+document.querySelector('[data-key="iconShine"]').addEventListener("change", async (e) => {
+	const s = J.settings;
+	if (!s.cloakIconColor || !String(s.cloakIcon).startsWith("data:")) return;
+	await J.update({ cloakIcon: colorIcon(s.cloakIconColor, e.target.checked) });
+	fill();
 });
 $("cloak-upload").addEventListener("click", () => $("cloak-file").click());
 $("cloak-file").addEventListener("change", async () => {
@@ -359,7 +375,7 @@ $("cloak-file").addEventListener("change", async () => {
 		const w = bmp.width * k, h = bmp.height * k;
 		g.drawImage(bmp, (ICON_SIZE - w) / 2, (ICON_SIZE - h) / 2, w, h);
 		bmp.close?.();
-		delete $("cloak-icon-preview").dataset.color;
+		await J.update({ cloakIconColor: "" });
 		await saveCloakIcon(c.toDataURL("image/png"), "Tab icon set to your picture.");
 	} catch {
 		toast("Couldn't read that picture. Try a PNG or JPEG.");

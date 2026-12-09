@@ -11,6 +11,7 @@
 	const s = J?.settings || {};
 	const root = document.documentElement;
 	if (s.accent) root.style.setProperty("--accent", s.accent);
+	if (s.pageGlow === false) root.classList.add("no-glow");
 	if (s.glass === false || parent.document?.documentElement.classList.contains("lite")) root.classList.add("no-glass");
 
 	function attachGlass() {

@@ -58,6 +58,8 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); }
 .color-btn input[type="color"] { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
 .color-btn input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
 .color-btn input[type="color"]::-webkit-color-swatch { border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 50%; }
+/* "Page glow" off: a plain background behind the built-in pages. */
+html.no-glow body::before { background: var(--bg); }
 a.btn-like { display: inline-block; background: var(--accent); color: #0d1117; font-weight: 600; text-decoration: none; border-radius: 999px; padding: 7px 16px; cursor: grab; white-space: nowrap; }
 a.btn-like:active { cursor: grabbing; }
 input[type="text"], input[type="url"], input[type="search"], select, textarea {

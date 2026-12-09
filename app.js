@@ -21,6 +21,10 @@ const DEFAULTS = {
 	bgImage: "", // "" = built-in photo, "upload" = file saved in IndexedDB, or an image URL
 	bgColor1: "#24344d",
 	bgColor2: "#0f1218",
+	bgGradient: true, // false: a solid background in the first colour
+	pageGlow: true, // the accent glow behind the built-in pages (Settings, History, Games, AI)
+	iconShine: true, // the highlight on a colour tab icon
+	cloakIconColor: "", // the colour a colour tab icon was made from, so it can be redrawn
 	bgDim: 0,
 	rainAmount: 40,
 	rainSpeed: 25,
@@ -48,6 +52,8 @@ const DEFAULTS = {
 	cloakIcon: "",
 	autoBlank: false,
 	blankLeave: true,
+	leaveMode: "blank", // what the original tab does: "blank" (close or turn blank) | "redirect" (the old way)
+	leaveUrl: "https://www.google.com", // where "redirect" sends it
 	panicKey: "",
 	panicUrl: "https://www.google.com",
 	// Connection
@@ -1383,12 +1389,29 @@ function openCloaked({ leave = settings.blankLeave } = {}) {
 			// Jetstream out of that tab's history.
 			window.onbeforeunload = null;
 			leaving = true;
+			if (settings.leaveMode === "redirect") {
+				// The original technique: the tab goes to a normal website (Google unless you set
+				// your own). Replacing keeps Jetstream out of that tab's Back history.
+				location.replace(safeLeaveUrl(settings.leaveUrl));
+				return;
+			}
 			window.close();
 			setTimeout(() => location.replace("about:blank"), 50);
 		}
 	};
 	build();
 	return true;
+}
+
+// Only real web addresses (a bare "example.com" gets https:// added); anything else falls back to Google.
+function safeLeaveUrl(raw) {
+	let v = String(raw || "").trim();
+	if (v && !/^[a-z][a-z0-9+.-]*:/i.test(v)) v = "https://" + v;
+	try {
+		const u = new URL(v);
+		if (u.protocol === "https:" || u.protocol === "http:") return u.href;
+	} catch {}
+	return "https://www.google.com";
 }
 
 function fillCloak(w, d) {
@@ -1632,11 +1655,11 @@ async function applyBackground(s = settings) {
 	// Static layer behind everything (also shown while the rain loads, or without WebGL).
 	const imgUrl = mode === "rain" || mode === "image" ? await backgroundImageUrl() : null;
 	if (gen !== bgGeneration) return; // a newer change arrived while the picture was loading
-	const key = mode + "|" + imgUrl + "|" + s.bgColor1 + "|" + s.bgColor2;
+	const key = mode + "|" + imgUrl + "|" + s.bgColor1 + "|" + s.bgColor2 + "|" + (s.bgGradient !== false);
 	if (key !== appliedBgKey) {
 		appliedBgKey = key;
 		if (imgUrl) els.bg.style.background = `#1b2430 url("${imgUrl}") center / cover no-repeat`;
-		else if (mode === "color") els.bg.style.background = `linear-gradient(160deg, ${s.bgColor1}, ${s.bgColor2})`;
+		else if (mode === "color") els.bg.style.background = s.bgGradient === false ? s.bgColor1 : `linear-gradient(160deg, ${s.bgColor1}, ${s.bgColor2})`;
 		else els.bg.style.background = "var(--bg)";
 		if (mode === "rain" && RainBackground.ready) RainBackground.setImage(imgUrl).catch(() => {});
 	}
