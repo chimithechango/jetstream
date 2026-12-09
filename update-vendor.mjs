@@ -10,19 +10,21 @@ const pkgs = [
 	"@mercuryworkshop/scramjet-controller",
 	"@mercuryworkshop/libcurl-transport",
 	"@mercuryworkshop/epoxy-transport",
+	"eruda", // devtools inside proxied pages (Inspect)
 ];
 const tmp = mkdtempSync(join(tmpdir(), "jetstream-"));
 execSync(`npm init -y && npm i --ignore-scripts ${pkgs.join(" ")}`, { cwd: tmp, stdio: "inherit" });
 
-const nm = join(tmp, "node_modules", "@mercuryworkshop");
+const nm = join(tmp, "node_modules");
 const copies = {
-	"scramjet/dist/scramjet.js": "vendor/scramjet/scramjet.js",
-	"scramjet/dist/scramjet.wasm": "vendor/scramjet/scramjet.wasm",
-	"scramjet-controller/dist/controller.api.js": "vendor/controller/controller.api.js",
-	"scramjet-controller/dist/controller.inject.js": "vendor/controller/controller.inject.js",
-	"scramjet-controller/dist/controller.sw.js": "vendor/controller/controller.sw.js",
-	"libcurl-transport/dist/index.js": "vendor/libcurl/index.js",
-	"epoxy-transport/dist/index.js": "vendor/epoxy/index.js",
+	"@mercuryworkshop/scramjet/dist/scramjet.js": "vendor/scramjet/scramjet.js",
+	"@mercuryworkshop/scramjet/dist/scramjet.wasm": "vendor/scramjet/scramjet.wasm",
+	"@mercuryworkshop/scramjet-controller/dist/controller.api.js": "vendor/controller/controller.api.js",
+	"@mercuryworkshop/scramjet-controller/dist/controller.inject.js": "vendor/controller/controller.inject.js",
+	"@mercuryworkshop/scramjet-controller/dist/controller.sw.js": "vendor/controller/controller.sw.js",
+	"@mercuryworkshop/libcurl-transport/dist/index.js": "vendor/libcurl/index.js",
+	"@mercuryworkshop/epoxy-transport/dist/index.js": "vendor/epoxy/index.js",
+	"eruda/eruda.js": "vendor/eruda/eruda.js",
 };
 for (const [from, to] of Object.entries(copies)) {
 	mkdirSync(join(to, ".."), { recursive: true });

@@ -106,6 +106,7 @@ const INTERNAL_PAGES = {
 	history: { title: "History", file: "pages/history.html", icon: "clock" },
 	games: { title: "Games", file: "pages/games.html", icon: "gamepad" },
 	ai: { title: "AI", file: "pages/ai.html", icon: "sparkle" },
+	source: { title: "Page source", file: "pages/source.html", icon: "code" },
 };
 
 // ---------- Languages ----------
@@ -201,6 +202,7 @@ const ICONS = {
 	gear: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" /></svg>',
 	clock: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>',
 	plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>',
+	code: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5" /></svg>',
 	sparkle: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>',
 	gamepad: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><path d="M6 8h12a4 4 0 0 1 4 4v1a4 4 0 0 1-7 2.6L14 14h-4l-1 1.6A4 4 0 0 1 2 13v-1a4 4 0 0 1 4-4z" /><path d="M7 10.5v3M5.5 12h3" /><circle cx="16" cy="11" r=".6" /><circle cx="18" cy="13" r=".6" /></svg>',
 };
@@ -842,6 +844,8 @@ function newTab(input, { background = false } = {}) {
 		if (tab.pending) checkLoaded(tab);
 		hookFrameKeys(iframe);
 		hookFrameLinks(tab);
+		hookFrameMenu(tab);
+		applyDark(tab);
 		syncTab(tab);
 		checkPagesCase(tab);
 	});
@@ -1521,7 +1525,7 @@ function onKey(e) {
 		",": () => openInternal("settings"),
 		y: () => openInternal("history"),
 		p: () => openInternal("games"),
-		i: () => openInternal("ai"),
+		i: () => (e.shiftKey ? toggleDevtools() : openInternal("ai")),
 		arrowleft: () => $("btn-back").click(),
 		arrowright: () => $("btn-fwd").click(),
 	};
@@ -1602,6 +1606,410 @@ function hookFrameLinks(tab) {
 		e.preventDefault();
 		newTab(hit.url, { background: true });
 	}, true);
+}
+
+// ---------- Right-click menu ----------
+// A Chrome-style menu for pages, links, images, selected text and tabs. Text boxes keep the
+// browser's own menu (spelling, paste), as does a page that shows its own menu (Google Docs,
+// games), and holding Shift while right-clicking always gives the browser's menu.
+
+const ctxEl = $("ctx");
+const sourceStore = new Map(); // id -> { url, html } for "View page source" tabs
+let nextSourceId = 1;
+let ctxItems = [];
+
+const CTX_ICON = {
+	tab: '<path d="M4 6h16v13H4z" /><path d="M4 10h16" />',
+	copy: '<rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />',
+	save: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14" />',
+	print: '<path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2" /><path d="M7 14h10v6H7z" />',
+	search: '<circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5" />',
+	translate: '<path d="M4 6h9M8.5 4v2M6 6c0 4 3 7 6 8M11 6c0 4-3 7-6 8" /><path d="M13 20l3.5-8 3.5 8M14.2 17.5h4.6" />',
+	code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5" />',
+	inspect: '<path d="M4 4h10M4 4v10M4 4l0 0" /><path d="M11 11l9 3.5-4 1.5-1.5 4z" />',
+	link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />',
+	image: '<rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="M21 16l-5-5-8 8" />',
+	close: '<path d="M6 6l12 12M18 6L6 18" />',
+	dup: '<rect x="8" y="8" width="12" height="12" rx="2" /><path d="M4 16V6a2 2 0 0 1 2-2h10" />',
+	moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />',
+	check: '<path d="M5 12.5l4.5 4.5L19 7.5" />',
+};
+
+function hideContextMenu() {
+	if (ctxEl.hidden) return;
+	ctxEl.hidden = true;
+	ctxEl.innerHTML = "";
+	ctxItems = [];
+}
+
+// items: [{ label, icon?, kbd?, run?, disabled? } | "-"]
+function showContextMenu(items, x, y) {
+	// No separators at the ends or twice in a row.
+	const list = [];
+	for (const it of items) {
+		if (!it) continue;
+		if (it === "-" && (!list.length || list[list.length - 1] === "-")) continue;
+		list.push(it);
+	}
+	while (list[list.length - 1] === "-") list.pop();
+	if (!list.length) return;
+	ctxItems = list;
+	ctxEl.innerHTML = list
+		.map((it, i) => it === "-"
+			? "<hr />"
+			: `<button type="button" role="menuitem" data-i="${i}"${it.disabled ? " disabled" : ""}>` +
+				`<span class="ic">${it.icon || it.checked ? `<svg viewBox="0 0 24 24">${CTX_ICON[it.checked ? "check" : it.icon] || ""}</svg>` : ""}</span>` +
+				`<span class="lb">${escapeHtml(it.label)}</span>${it.kbd ? `<span class="kb">${escapeHtml(it.kbd)}</span>` : ""}</button>`)
+		.join("");
+	ctxEl.hidden = false;
+	// Keep it on screen: flip left or up when it would run off the edge.
+	const w = ctxEl.offsetWidth, h = ctxEl.offsetHeight;
+	const vw = innerWidth, vh = innerHeight;
+	ctxEl.style.left = Math.max(4, x + w > vw - 4 ? x - w : x) + "px";
+	ctxEl.style.top = Math.max(4, y + h > vh - 4 ? Math.max(4, vh - h - 4) : y) + "px";
+	ctxEl.focus({ preventScroll: true });
+}
+ctxEl.tabIndex = -1;
+ctxEl.addEventListener("click", (e) => {
+	const b = e.target.closest("button");
+	if (!b || b.disabled) return;
+	const it = ctxItems[+b.dataset.i];
+	hideContextMenu();
+	Promise.resolve()
+		.then(() => it.run?.())
+		.catch((err) => setStatus(String(err?.message || err), true));
+});
+ctxEl.addEventListener("contextmenu", (e) => e.preventDefault());
+ctxEl.addEventListener("keydown", (e) => {
+	const buttons = [...ctxEl.querySelectorAll("button:not(:disabled)")];
+	const at = buttons.indexOf(document.activeElement);
+	if (e.key === "Escape") hideContextMenu();
+	else if (e.key === "ArrowDown") buttons[(at + 1) % buttons.length]?.focus();
+	else if (e.key === "ArrowUp") buttons[(at - 1 + buttons.length) % buttons.length]?.focus();
+	else if (e.key === "Home") buttons[0]?.focus();
+	else if (e.key === "End") buttons[buttons.length - 1]?.focus();
+	else return;
+	e.preventDefault();
+	e.stopPropagation();
+});
+// Anything else closes it: a click elsewhere (pages hook this too), losing focus, resizing.
+document.addEventListener("pointerdown", (e) => {
+	if (!ctxEl.contains(e.target)) hideContextMenu();
+}, true);
+window.addEventListener("blur", () => setTimeout(() => document.activeElement !== ctxEl && !ctxEl.contains(document.activeElement) && hideContextMenu(), 0));
+window.addEventListener("resize", hideContextMenu);
+
+const isEditable = (el) => !!el?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]');
+const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
+const copyText = (text) => navigator.clipboard.writeText(text).then(() => setStatus("Copied."), () => setStatus("Couldn't copy.", true));
+
+// The page's address as the user knows it (the real site, or the built-in page / own-site file).
+function pageAddress(tab) {
+	if (!tab?.url) return null;
+	if (tab.internal) return tab.url;
+	return realUrl(tab) || tab.url;
+}
+
+// The original HTML of a page: fetched again from inside it, so it goes through the proxy exactly
+// like the page did (and isn't Scramjet's rewritten copy).
+async function pageSource(tab) {
+	const w = tab.iframe.contentWindow;
+	if (tab.internal) return (await fetch(tab.iframe.contentWindow.location.href)).text();
+	return (await w.fetch(pageAddress(tab))).text();
+}
+
+function download(blob, name) {
+	const a = document.createElement("a");
+	a.href = URL.createObjectURL(blob);
+	a.download = name;
+	document.body.appendChild(a);
+	a.click();
+	a.remove();
+	setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+const fileName = (s, ext) => (String(s || "page").replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 80) || "page") + ext;
+function nameFromUrl(url, fallback) {
+	try {
+		const last = decodeURIComponent(new URL(url).pathname.split("/").pop() || "");
+		if (last) return fileName(last, "");
+	} catch {}
+	return fallback;
+}
+
+async function viewSource(tab) {
+	const url = pageAddress(tab);
+	const html = await pageSource(tab);
+	const id = nextSourceId++;
+	sourceStore.set(id, { url, html });
+	const t = newTab();
+	t.internal = "source";
+	t.url = "jetstream://source";
+	t.title = "Source: " + (tab.title || url);
+	t.loading = true;
+	beginLoading(t);
+	t.iframe.src = BASE + "pages/source.html#" + id;
+	update();
+}
+
+// Fetch an image through the page that shows it (so it goes through the proxy).
+async function fetchImage(tab, src) {
+	const w = tab.iframe.contentWindow;
+	const res = await (tab.internal || tab.direct ? fetch(src) : w.fetch(src));
+	if (!res.ok) throw new Error("Couldn't download the picture.");
+	return res.blob();
+}
+async function copyImage(tab, src) {
+	const blob = await fetchImage(tab, src);
+	// The clipboard only takes PNG everywhere; convert anything else.
+	let png = blob;
+	if (blob.type !== "image/png") {
+		const bmp = await createImageBitmap(blob);
+		const c = document.createElement("canvas");
+		c.width = bmp.width;
+		c.height = bmp.height;
+		c.getContext("2d").drawImage(bmp, 0, 0);
+		png = await new Promise((r) => c.toBlob(r, "image/png"));
+	}
+	await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+	setStatus("Picture copied.");
+}
+
+// ---------- Devtools (Eruda) ----------
+// Chrome's own DevTools would inspect Jetstream, not the site. Eruda is a devtools panel that runs
+// inside the page itself: Elements, Console, Network, Resources, Sources. It's added to a page the
+// first time you open it there.
+let erudaCode = null;
+async function devtoolsIn(w) {
+	if (!w.eruda) {
+		erudaCode ||= fetch(BASE + "vendor/eruda/eruda.js").then((r) => {
+			if (!r.ok) throw new Error("Couldn't load the devtools.");
+			return r.text();
+		});
+		const code = await erudaCode;
+		// Run it as the page's own code (a <script> pointing at Jetstream's site wouldn't get
+		// through the proxy).
+		new w.Function(code)();
+	}
+	if (!w.__jetEruda) {
+		w.eruda.init({ defaults: { theme: "Dark", displaySize: 45, transparency: 1 } });
+		w.__jetEruda = true;
+	}
+	return w.eruda;
+}
+// The window a tab shows: the site's frame, or Jetstream itself on the home page.
+const tabWindow = (tab) => (tab?.url ? tab.iframe.contentWindow : window);
+async function inspect(tab, el) {
+	const w = tabWindow(tab);
+	const eruda = await devtoolsIn(w);
+	eruda.show();
+	eruda.show("elements");
+	w.__jetDevOpen = true;
+	if (el) {
+		// The Elements panel needs a moment to draw before it can select a node.
+		setTimeout(() => {
+			try {
+				eruda.get("elements").select(el);
+			} catch {}
+		}, 60);
+	}
+}
+async function toggleDevtools() {
+	const w = tabWindow(activeTab);
+	if (w.__jetDevOpen) {
+		w.eruda?.hide();
+		w.__jetDevOpen = false;
+		return;
+	}
+	const eruda = await devtoolsIn(w);
+	eruda.show();
+	w.__jetDevOpen = true;
+}
+
+// ---------- Force dark page ----------
+// Turns a light site dark by inverting its colours (and turning pictures and videos back, so they
+// look normal). Remembered per site, and applied again every time a page from it loads.
+const darkSites = new Set(loadJSON("jetstream:darksites", []));
+const DARK_CSS =
+	"html { filter: invert(1) hue-rotate(180deg) !important; background: #fff !important; } " +
+	"img, video, picture, canvas, iframe, embed, object, svg image, [style*='background-image'], #eruda { filter: invert(1) hue-rotate(180deg) !important; }";
+function siteOf(tab) {
+	if (!tab?.url || tab.internal) return null;
+	try {
+		return new URL(pageAddress(tab)).hostname;
+	} catch {
+		return null;
+	}
+}
+function applyDark(tab) {
+	let d;
+	try {
+		d = tab.iframe.contentDocument;
+	} catch {
+		return;
+	}
+	if (!d?.documentElement) return;
+	const on = darkSites.has(siteOf(tab));
+	let style = d.getElementById("jetstream-dark");
+	if (on && !style) {
+		style = d.createElement("style");
+		style.id = "jetstream-dark";
+		style.textContent = DARK_CSS;
+		(d.head || d.documentElement).appendChild(style);
+	} else if (!on && style) style.remove();
+}
+function toggleDark(tab) {
+	const host = siteOf(tab);
+	if (!host) return;
+	if (darkSites.has(host)) darkSites.delete(host);
+	else darkSites.add(host);
+	localStorage.setItem("jetstream:darksites", JSON.stringify([...darkSites]));
+	for (const t of tabs) if (siteOf(t) === host) applyDark(t);
+}
+
+// ---------- What goes in the menu ----------
+
+function translateItem(tab, doc) {
+	if (!tab.url || tab.internal || tab.direct) return null;
+	const target = currentLanguage().lang;
+	const pageLang = (doc?.documentElement?.lang || "").split("-")[0].toLowerCase();
+	if (pageLang === target) return null; // already in your language
+	let name = target;
+	try {
+		name = new Intl.DisplayNames([navigator.language], { type: "language" }).of(target);
+	} catch {}
+	const url = pageAddress(tab);
+	return {
+		label: `Translate to ${name}`, icon: "translate",
+		run: () => navigate(tab, `https://translate.google.com/translate?sl=auto&tl=${encodeURIComponent(target)}&u=${encodeURIComponent(url)}`),
+	};
+}
+
+function pageItems(tab, doc, target) {
+	const w = tab.url ? tab.iframe.contentWindow : null;
+	let canBack = !!tab.url, canFwd = !!tab.url;
+	try {
+		const nav = w?.navigation;
+		if (nav && "canGoBack" in nav) {
+			canBack = nav.canGoBack;
+			canFwd = nav.canGoForward;
+		}
+	} catch {}
+	const url = pageAddress(tab);
+	return [
+		{ label: "Back", kbd: "Alt+Left Arrow", disabled: !canBack, run: () => tabHistory(tab)?.back() },
+		{ label: "Forward", kbd: "Alt+Right Arrow", disabled: !canFwd, run: () => tabHistory(tab)?.forward() },
+		{ label: "Reload", kbd: "Alt+R", disabled: !tab.url, run: () => (tab.url ? reloadActive() : location.reload()) },
+		"-",
+		{ label: "Save as…", icon: "save", disabled: !tab.url, run: async () => download(new Blob([await pageSource(tab)], { type: "text/html" }), fileName(tab.title, ".html")) },
+		{ label: "Print…", icon: "print", disabled: !tab.url, run: () => w.print() },
+		"-",
+		{ label: "Copy page address", icon: "link", disabled: !url, run: () => copyText(url) },
+		{ label: "Open in new tab", icon: "dup", disabled: !url || tab.internal === "source", run: () => newTab(url) },
+		translateItem(tab, doc),
+		{ label: "Force dark page", icon: "moon", checked: darkSites.has(siteOf(tab)), disabled: !siteOf(tab), run: () => toggleDark(tab) },
+		"-",
+		{ label: "View page source", icon: "code", disabled: !tab.url || tab.internal === "source", run: () => viewSource(tab) },
+		{ label: "Inspect", icon: "inspect", kbd: "Alt+Shift+I", run: () => inspect(tab, target) },
+	];
+}
+
+function menuFor(tab, e, doc) {
+	const t = e.target;
+	const items = [];
+	const a = t.closest?.("a[href]");
+	const img = t.closest?.("img");
+	const sel = String(doc.getSelection?.() || "").trim();
+	const proxied = tab.url && !tab.internal && !tab.direct;
+	if (a) {
+		const href = proxied ? unproxy(a.href) : a.href;
+		if (/^https?:/i.test(href)) {
+			items.push(
+				{ label: "Open link in new tab", icon: "tab", run: () => newTab(href, { background: true }) },
+				{ label: "Copy link address", icon: "link", run: () => copyText(href) },
+				"-",
+			);
+		}
+	}
+	if (img && (img.currentSrc || img.src)) {
+		const raw = img.currentSrc || img.src;
+		const src = proxied ? unproxy(raw) : raw;
+		items.push(
+			{ label: "Open image in new tab", icon: "image", disabled: !/^https?:/i.test(src), run: () => newTab(src, { background: true }) },
+			{ label: "Save image as…", icon: "save", run: async () => download(await fetchImage(tab, raw), nameFromUrl(src, "image")) },
+			{ label: "Copy image", icon: "copy", run: () => copyImage(tab, raw) },
+			{ label: "Copy image address", icon: "link", run: () => copyText(src) },
+			"-",
+		);
+	}
+	if (sel) {
+		items.push(
+			{ label: "Copy", icon: "copy", kbd: "Ctrl+C", run: () => copyText(sel) },
+			{ label: `Search for “${clip(sel.replace(/\s+/g, " "), 28)}”`, icon: "search", run: () => newTab(sel) },
+			"-",
+		);
+	}
+	if (a || img || sel) {
+		// Like Chrome: a short menu for the thing you clicked, then Inspect.
+		items.push({ label: "Inspect", icon: "inspect", kbd: "Alt+Shift+I", run: () => inspect(tab, t) });
+		return items;
+	}
+	return pageItems(tab, doc, t);
+}
+
+function tabStripMenu(tab) {
+	return [
+		{ label: "New tab", icon: "tab", kbd: "Alt+T", run: () => newTab() },
+		"-",
+		{ label: "Reload", disabled: !tab.url, run: () => { selectTab(tab); reloadActive(); } },
+		{ label: "Duplicate", icon: "dup", disabled: !tab.url || tab.internal === "source", run: () => duplicateTab(tab) },
+		{ label: "Copy page address", icon: "link", disabled: !pageAddress(tab), run: () => copyText(pageAddress(tab)) },
+		"-",
+		{ label: "Close tab", icon: "close", kbd: "Alt+W", run: () => closeTab(tab) },
+		{ label: "Close other tabs", disabled: tabs.length < 2, run: () => tabs.filter((t) => t !== tab).forEach(closeTab) },
+	];
+}
+
+function wantsOwnMenu(e) {
+	return e.shiftKey || e.defaultPrevented || isEditable(e.target);
+}
+
+// Jetstream's own window: the tab strip, and the home page.
+window.addEventListener("contextmenu", (e) => {
+	if (ctxEl.contains(e.target)) return e.preventDefault();
+	if (wantsOwnMenu(e)) return;
+	const tabEl = e.target.closest?.(".tab");
+	if (tabEl) {
+		e.preventDefault();
+		return showContextMenu(tabStripMenu(tabFromEl(tabEl)), e.clientX, e.clientY);
+	}
+	if (e.target.closest?.("dialog, #toolbar")) return; // the toolbar keeps the browser's menu
+	e.preventDefault();
+	// Outside the page (the home screen, or around it): a menu for Jetstream itself.
+	showContextMenu(menuFor({ ...activeTab, url: null, internal: null }, e, document), e.clientX, e.clientY);
+});
+
+// Inside each tab's page. Listening on the window (bubble phase) lets the page go first: if it
+// shows its own menu it cancels the event, and ours stays out of the way.
+function hookFrameMenu(tab) {
+	let w;
+	try {
+		w = tab.iframe.contentWindow;
+		if (!w || w.__jetMenu) return;
+		w.__jetMenu = true;
+	} catch {
+		return;
+	}
+	w.addEventListener("pointerdown", hideContextMenu, true);
+	w.addEventListener("keydown", (e) => {
+		if (e.key === "Escape") hideContextMenu();
+	}, true);
+	w.addEventListener("scroll", hideContextMenu, true);
+	w.addEventListener("contextmenu", (e) => {
+		if (wantsOwnMenu(e)) return;
+		e.preventDefault();
+		const r = tab.iframe.getBoundingClientRect();
+		showContextMenu(menuFor(tab, e, w.document), r.left + e.clientX, r.top + e.clientY);
+	});
 }
 
 // "Ask before leaving": a "Leave site?" prompt when the tab is closed or navigated away. Inside the
@@ -1935,6 +2343,7 @@ window.Jetstream = {
 		renderShortcuts();
 	},
 	defaultShortcuts: () => DEFAULT_SHORTCUTS.map((s) => ({ ...s })),
+	sourceFor: (id) => sourceStore.get(+id) || null,
 	get history() { return visits.slice(); },
 	deleteHistory(times) {
 		const drop = new Set(times);

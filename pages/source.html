@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Page source</title>
+	<style>
+		:root { color-scheme: dark; }
+		body { margin: 0; background: #202124; color: #e8eaed; font: 13px/1.55 ui-monospace, Consolas, "Cascadia Mono", monospace; }
+		header { position: sticky; top: 0; display: flex; align-items: center; gap: 12px; padding: 8px 14px; background: #292a2d; border-bottom: 1px solid #3c4043; font-family: system-ui, "Segoe UI", sans-serif; font-size: 13px; z-index: 1; }
+		header .url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #9aa0a6; }
+		header label { display: flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; }
+		header button { background: #3c4043; color: inherit; border: 0; border-radius: 6px; padding: 5px 12px; font: inherit; cursor: pointer; }
+		header button:hover { background: #4a4e53; }
+		table { border-collapse: collapse; width: 100%; }
+		td { padding: 0 12px; vertical-align: top; }
+		td.n { width: 1%; text-align: right; color: #6f7378; user-select: none; border-right: 1px solid #3c4043; }
+		td.c { white-space: pre; }
+		body.wrap td.c { white-space: pre-wrap; word-break: break-all; }
+		.t { color: #8ab4f8; } /* tag names */
+		.a { color: #c58af9; } /* attribute names */
+		.v { color: #f28b82; } /* attribute values */
+		.m { color: #81c995; } /* comments */
+		.empty { padding: 40px; text-align: center; color: #9aa0a6; font-family: system-ui, sans-serif; }
+	</style>
+</head>
+<body class="wrap">
+	<header>
+		<span class="url" id="url"></span>
+		<label><input type="checkbox" id="wrap" checked /> Wrap lines</label>
+		<button id="copy">Copy</button>
+	</header>
+	<main id="out"></main>
+<script src="./source.js"></script>
+</body>
+</html>

@@ -302,3 +302,25 @@ dialog code { background: rgba(0, 0, 0, 0.35); padding: 1px 4px; border-radius: 
 	.home-footer { border-radius: 16px; justify-content: center; text-align: center; }
 	#btn-cloak, #btn-full, #btn-history { display: none; }
 }
+
+/* ---------- Right-click menu (Chrome-style) ---------- */
+.ctx {
+	position: fixed; z-index: 10000; min-width: 250px; max-width: 380px; padding: 8px 0;
+	background: #202124; color: #e8eaed; border-radius: 8px;
+	box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
+	font: 14px/1 system-ui, "Segoe UI", Roboto, sans-serif; user-select: none; outline: none;
+}
+.ctx[hidden] { display: none; }
+.ctx button {
+	display: flex; align-items: center; width: 100%; height: 32px; padding: 0 20px 0 0; margin: 0;
+	border: 0; border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: default;
+	box-shadow: none;
+}
+.ctx button .ic { width: 56px; flex: none; display: flex; justify-content: center; }
+.ctx button .ic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ctx button .lb { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctx button .kb { margin-left: 28px; color: #9aa0a6; white-space: nowrap; }
+.ctx button:not(:disabled):hover, .ctx button:not(:disabled):focus-visible, .ctx button.hot { background: #35363a; outline: none; }
+.ctx button:disabled { color: #6f7378; }
+.ctx button:disabled .kb { color: #5f6368; }
+.ctx hr { border: 0; border-top: 1px solid #3c4043; margin: 8px 0; }

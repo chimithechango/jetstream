@@ -69,6 +69,9 @@ It works at a subfolder (`/repo/`) or at a root domain (`<you>.github.io`) with 
   **Liquid Glass UI** draws the glass with WebGL instead: a frosted face, and buttons that swell under the
   pointer. It works in any current browser but uses more of the graphics card. It shows the still picture through
   the glass, not the rain, and the built-in pages keep the Jetstream style.
+* **Right-click menu:** a Chrome-style menu on pages: Back, Forward, Reload, Save as, Print, Copy page address, Open in new tab, Translate (through Google Translate, when the page isn't in your language), **Force dark page**, View page source and Inspect. Links, pictures and selected text get their own items (open in new tab, copy address, save or copy the picture, search for the text), and right-clicking a tab gives New tab, Reload, Duplicate, Close and Close other tabs. Text boxes, pages with their own menu, and Shift + right-click keep the browser's menu.
+* **Force dark page** inverts a light site's colours (pictures and videos keep theirs). It's remembered per site.
+* **Devtools:** **Inspect** (or Alt+Shift+I) opens [Eruda](https://github.com/liriliri/eruda) inside the page: Elements, Console, Network, Resources and Sources for the site itself, which Chrome's own DevTools can't reach through the proxy. **View page source** opens the page's original HTML in a tab.
 * **☆** in the address bar adds the current page to your start-page shortcuts.
 * **Keyboard:** Alt+T new tab, Alt+W close, Alt+1…9 switch tab, Alt+L address bar, Alt+←/→ back/forward,
   Alt+R reload, Alt+H start page, Alt+D shortcut. Double-click a tab to duplicate it.
@@ -166,3 +169,6 @@ The other glass style (`lib/liquid-glass-gl.js`) is
 ([liquidglass.onemorethink.dev](https://liquidglass.onemorethink.dev)), **MIT License**, Copyright (c) 2026
 Bilal Abdullah Gürşen. It is bundled with React 19 (MIT) and a small wrapper so it works without React. It is
 loaded only when that style is picked.
+
+The devtools (`vendor/eruda/eruda.js`) are [Eruda](https://github.com/liriliri/eruda) 3.4.3, **MIT License**,
+Copyright (c) liriliri. They are loaded into a page only when you open them.
