@@ -48,7 +48,8 @@ It works at a subfolder (`/repo/`) or at a root domain (`<you>.github.io`) with 
   * the Wisp server and transport, with a server speed test;
   * export, import and reset.
 * **History** (🕘, or Alt+Y) opens at `jetstream://history`. You can search it and delete entries. It can be turned off.
-* **Games** (🎮 in the toolbar, the start page footer, or Alt+P) opens at `jetstream://games`: popular free browser games (Subway Surfers, Retro Bowl, Slither.io, Smash Karts, 2048, Tetris, chess and more) with a sidebar (search, categories, favourites, recently played, random pick) and each game's own picture, read through the proxy and remembered for a week. Each one was checked to load through the proxy; they are made and hosted by their own developers.
+* **AI** (✨ in the toolbar, or Alt+I) opens at `jetstream://ai`: free AI tools that work through the proxy without an account: Duck.ai, ChatGPT, Gemini, Grok, DeepAI, Pi, HuggingChat, Arena and Felo, plus DeepAI's image generator. Same layout as Games (search, favourites, recently used). Duck.ai is also a start-page shortcut.
+* **Games** (🎮 in the toolbar, the start page footer, or Alt+P) opens at `jetstream://games`: popular free browser games (Subway Surfers, Retro Bowl, Slither.io, Smash Karts, Narrow.One, Pac-Man, Slow Roads, 2048, Tetris, chess, solitaire, Neal.fun and more) with a sidebar (search, categories, favourites, recently played, random pick) and each game's own picture, read through the proxy and remembered for a week. Each one was checked to load through the proxy; they are made and hosted by their own developers.
 * **YouTube plays on a front-end**, [Invidious](https://invidious.io) at `inv.nadeko.net` by default. YouTube asks
   visitors coming from the public Wisp relays to "confirm you're not a bot" and won't send them videos, so YouTube
   addresses (typed ones, the shortcut, `youtu.be` links, Shorts, links and embedded players on other pages) open the

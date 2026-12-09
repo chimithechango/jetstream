@@ -14,12 +14,15 @@ const GAMES = [
 	{ name: "Temple Run 2", url: "https://poki.com/en/g/temple-run-2", cat: "action", emoji: "🏃", c: ["#e0a43a", "#7a4a1d"], desc: "Run, jump and slide away from the temple guardian." },
 	{ name: "Stickman Hook", url: "https://poki.com/en/g/stickman-hook", cat: "action", emoji: "🪝", c: ["#8b5cf6", "#3b82f6"], desc: "Swing from hook to hook to reach the finish." },
 	{ name: "Chrome Dino", url: "https://chromedino.com/", cat: "action", emoji: "🦖", c: ["#9ca3af", "#4b5563"], desc: "The no-internet dinosaur. Jump the cacti." },
+	{ name: "Pac-Man", url: "https://www.google.com/logos/2010/pacman10-i.html", cat: "action", emoji: "🟡", c: ["#facc15", "#1e3a8a"], desc: "Google's playable Pac-Man doodle." },
+	{ name: "Google Snake", url: "https://www.google.com/fbx?fbx=snake_arcade", cat: "action", emoji: "🐍", c: ["#4ade80", "#15803d"], desc: "Google's Snake: eat the apples, don't bite your tail." },
 	{ name: "Cookie Clicker", url: "https://orteil.dashnet.org/cookieclicker/", cat: "action", emoji: "🍪", c: ["#d6a05a", "#7c4a1e"], desc: "Bake cookies. Then bake a lot more cookies." },
 	// Racing & sports
 	{ name: "Retro Bowl", url: "https://poki.com/en/g/retro-bowl", cat: "sports", emoji: "🏈", c: ["#22c55e", "#15803d"], desc: "Run your own American football team." },
 	{ name: "Basketball Stars", url: "https://poki.com/en/g/basketball-stars", cat: "sports", emoji: "🏀", c: ["#fb923c", "#c2410c"], desc: "One-on-one basketball against a friend or the computer." },
 	{ name: "Moto X3M", url: "https://poki.com/en/g/moto-x3m", cat: "sports", emoji: "🏍️", c: ["#f43f5e", "#9f1239"], desc: "Stunt bike races over loops and traps." },
 	{ name: "Drive Mad", url: "https://poki.com/en/g/drive-mad", cat: "sports", emoji: "🚙", c: ["#38bdf8", "#1d4ed8"], desc: "Get your truck to the finish without flipping." },
+	{ name: "Slow Roads", url: "https://slowroads.io/", cat: "sports", emoji: "🛣️", c: ["#fda4af", "#7c3aed"], desc: "A relaxing endless drive through scenery." },
 	{ name: "Smash Karts", url: "https://smashkarts.io/", cat: "multiplayer", emoji: "🏎️", c: ["#facc15", "#ea580c"], desc: "Kart battles with rockets and mines, online." },
 	// Multiplayer .io
 	{ name: "Slither.io", url: "https://slither.io/", cat: "multiplayer", emoji: "🐍", c: ["#4ade80", "#0f766e"], desc: "Grow the longest snake in the arena." },
@@ -30,6 +33,8 @@ const GAMES = [
 	{ name: "Venge.io", url: "https://venge.io/", cat: "multiplayer", emoji: "🎯", c: ["#a78bfa", "#6d28d9"], desc: "Fast online arena matches." },
 	{ name: "Zombs Royale", url: "https://zombsroyale.io/", cat: "multiplayer", emoji: "🪂", c: ["#2dd4bf", "#0e7490"], desc: "100-player 2D battle royale." },
 	{ name: "Bonk.io", url: "https://bonk.io/", cat: "multiplayer", emoji: "⚽", c: ["#f472b6", "#be185d"], desc: "Physics balls knocking each other off the map." },
+	{ name: "Narrow.One", url: "https://narrow.one/", cat: "multiplayer", emoji: "🏹", c: ["#a3e635", "#4d7c0f"], desc: "Capture-the-flag with bows and arrows." },
+	{ name: "Territorial.io", url: "https://territorial.io/", cat: "multiplayer", emoji: "🗺️", c: ["#86efac", "#166534"], desc: "Expand your territory and conquer the map." },
 	{ name: "Skribbl.io", url: "https://skribbl.io/", cat: "multiplayer", emoji: "🎨", c: ["#f9a8d4", "#7c3aed"], desc: "Draw and guess with other players." },
 	// Puzzle & brain
 	{ name: "2048", url: "https://play2048.co/", cat: "puzzle", emoji: "🔢", c: ["#fcd34d", "#d97706"], desc: "Slide and merge tiles to reach 2048. The original, by its creator." },
@@ -37,7 +42,14 @@ const GAMES = [
 	{ name: "TETR.IO", url: "https://tetr.io/", cat: "puzzle", emoji: "🟪", c: ["#c084fc", "#581c87"], desc: "Competitive online stacking." },
 	{ name: "Minesweeper Online", url: "https://minesweeper.online/", cat: "puzzle", emoji: "💣", c: ["#94a3b8", "#334155"], desc: "Classic Minesweeper with rankings." },
 	{ name: "Lichess", url: "https://lichess.org/", cat: "puzzle", emoji: "♟️", c: ["#e5e7eb", "#6b7280"], desc: "Free chess against people or the computer." },
+	{ name: "Chess vs Computer", url: "https://www.chess.com/play/computer", cat: "puzzle", emoji: "🤖", c: ["#86efac", "#3f6212"], desc: "Chess.com's bots, from beginner to master." },
+	{ name: "Solitaire", url: "https://www.solitaired.com/", cat: "puzzle", emoji: "🃏", c: ["#4ade80", "#14532d"], desc: "Klondike solitaire and many other card games." },
+	{ name: "Universal Paperclips", url: "https://www.decisionproblem.com/paperclips/index2.html", cat: "puzzle", emoji: "📎", c: ["#e5e7eb", "#475569"], desc: "Make paperclips. Then make all the paperclips." },
 	{ name: "Little Alchemy 2", url: "https://littlealchemy2.com/", cat: "puzzle", emoji: "⚗️", c: ["#93c5fd", "#1e3a8a"], desc: "Combine elements to discover new ones." },
+	// Just for fun
+	{ name: "Quick, Draw!", url: "https://quickdraw.withgoogle.com/", cat: "fun", emoji: "✏️", c: ["#fde047", "#ca8a04"], desc: "Doodle, and see if Google's AI can guess what it is." },
+	{ name: "Sandspiel", url: "https://sandspiel.club/", cat: "fun", emoji: "⏳", c: ["#fcd9a8", "#b45309"], desc: "A falling-sand toy: water, fire, plants and more." },
+	{ name: "Neal.fun", url: "https://neal.fun/", cat: "fun", emoji: "🎡", c: ["#93c5fd", "#7c3aed"], desc: "Dozens of clever little games and toys." },
 	// Game sites
 	{ name: "Poki", url: "https://poki.com/", cat: "sites", emoji: "🎮", c: ["#3b82f6", "#1e3a8a"], desc: "Hundreds more free games." },
 	{ name: "CrazyGames", url: "https://www.crazygames.com/", cat: "sites", emoji: "🕹️", c: ["#a855f7", "#4c1d95"], desc: "Thousands of browser games." },
@@ -52,6 +64,7 @@ const CATS = [
 	["sports", "Racing & sports", svg('<circle cx="12" cy="12" r="9" /><path d="M12 3v18M3 12h18" />')],
 	["multiplayer", "Multiplayer", svg('<circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6" />')],
 	["puzzle", "Puzzle", svg('<path d="M10 3h4v3a2 2 0 1 0 4 0V3h3v7h-3a2 2 0 1 0 0 4h3v7h-7v-3a2 2 0 1 0-4 0v3H3v-7h3a2 2 0 1 0 0-4H3V3z" />')],
+	["fun", "Just for fun", svg('<circle cx="12" cy="12" r="9" /><path d="M8 14a4.5 4.5 0 0 0 8 0" /><path d="M9 9.5h.01M15 9.5h.01" />')],
 	["sites", "Game sites", svg('<circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />')],
 ];
 

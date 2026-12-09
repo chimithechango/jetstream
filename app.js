@@ -91,6 +91,7 @@ const DEFAULT_SHORTCUTS = [
 	{ name: "Discord", url: "https://discord.com/app" },
 	{ name: "Spotify", url: "https://open.spotify.com" },
 	{ name: "Twitch", url: "https://www.twitch.tv" },
+	{ name: "Duck.ai", url: "https://duck.ai" },
 ];
 
 // Pages built into Jetstream, opened as tabs at jetstream://<name>.
@@ -98,6 +99,7 @@ const INTERNAL_PAGES = {
 	settings: { title: "Settings", file: "pages/settings.html", icon: "gear" },
 	history: { title: "History", file: "pages/history.html", icon: "clock" },
 	games: { title: "Games", file: "pages/games.html", icon: "gamepad" },
+	ai: { title: "AI", file: "pages/ai.html", icon: "sparkle" },
 };
 
 // ---------- Languages ----------
@@ -193,6 +195,7 @@ const ICONS = {
 	gear: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" /></svg>',
 	clock: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>',
 	plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>',
+	sparkle: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>',
 	gamepad: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><path d="M6 8h12a4 4 0 0 1 4 4v1a4 4 0 0 1-7 2.6L14 14h-4l-1 1.6A4 4 0 0 1 2 13v-1a4 4 0 0 1 4-4z" /><path d="M7 10.5v3M5.5 12h3" /><circle cx="16" cy="11" r=".6" /><circle cx="18" cy="13" r=".6" /></svg>',
 };
 
@@ -246,6 +249,15 @@ function loadSettings() {
 }
 let settings = loadSettings();
 let shortcuts = loadJSON("jetstream:shortcuts", DEFAULT_SHORTCUTS);
+// Shortcuts added to the defaults later are added once to saved lists too (removing one keeps it removed).
+for (const [flag, sc] of [["jetstream:added:duckai", { name: "Duck.ai", url: "https://duck.ai" }]]) {
+	if (localStorage.getItem(flag)) continue;
+	localStorage.setItem(flag, "1");
+	if (!shortcuts.some((s) => String(s.url).includes("duck.ai"))) {
+		shortcuts.push(sc);
+		localStorage.setItem("jetstream:shortcuts", JSON.stringify(shortcuts));
+	}
+}
 let visits = loadJSON("jetstream:history", []);
 const saveSettings = () => localStorage.setItem("jetstream:settings", JSON.stringify(settings));
 const saveShortcuts = () => localStorage.setItem("jetstream:shortcuts", JSON.stringify(shortcuts));
@@ -1215,6 +1227,7 @@ $("btn-full").addEventListener("click", () => (activeTab.url ? activeTab.iframe 
 $("btn-settings").addEventListener("click", () => openInternal("settings"));
 $("btn-history").addEventListener("click", () => openInternal("history"));
 $("btn-games").addEventListener("click", () => openInternal("games"));
+$("btn-ai").addEventListener("click", () => openInternal("ai"));
 $("foot-games").addEventListener("click", () => openInternal("games"));
 $("btn-vpn").addEventListener("click", openVpn);
 els.star.addEventListener("click", toggleShortcutForActive);
@@ -1485,6 +1498,7 @@ function onKey(e) {
 		",": () => openInternal("settings"),
 		y: () => openInternal("history"),
 		p: () => openInternal("games"),
+		i: () => openInternal("ai"),
 		arrowleft: () => $("btn-back").click(),
 		arrowright: () => $("btn-fwd").click(),
 	};
