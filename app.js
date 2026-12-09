@@ -1365,9 +1365,13 @@ function openCloaked({ leave = settings.blankLeave } = {}) {
 		if ((d === first || d.readyState !== "complete") && Date.now() - started < 8000) return setTimeout(build, 20);
 		fillCloak(w, d);
 		if (leave) {
+			// The original tab goes away: closed when the browser allows it (only tabs a script
+			// opened), otherwise turned into an empty about:blank page. Replacing it keeps
+			// Jetstream out of that tab's history.
 			window.onbeforeunload = null;
 			leaving = true;
-			location.replace(settings.panicUrl || DEFAULTS.panicUrl);
+			window.close();
+			setTimeout(() => location.replace("about:blank"), 50);
 		}
 	};
 	build();
