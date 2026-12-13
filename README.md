@@ -69,6 +69,12 @@ It works at a subfolder (`/repo/`) or at a root domain (`<you>.github.io`) with 
   **Liquid Glass UI** draws the glass with WebGL instead: a frosted face, and buttons that swell under the
   pointer. It works in any current browser but uses more of the graphics card. It shows the still picture through
   the glass, not the rain, and the built-in pages keep the Jetstream style.
+* **Chat** (💬 in the toolbar, the start page footer, or Alt+C) opens at `jetstream://chat`.
+  * **Profile:** the first time, you pick a username (2–24 characters), a profile picture and a short description (up to 200 characters). Change them any time with the profile button at the top left. Pictures are cropped to a square and shrunk to about 10 KB. A number tag such as `#0CWi` after each name tells apart people with the same name. Click anyone's name or picture to see their profile, or to **Mute** them (hides their messages on your device).
+  * **Public rooms:** General, Games, Music and Help are built in. Use **+** next to *Public rooms* to create one that everyone sees in the list. Whoever created a room can delete it.
+  * **Private rooms:** use **+** next to *Private rooms*. They aren't listed anywhere. Creating one copies an **invite code**; send it to the people you want in. They join with **Join with an invite code**. Everything in a private room is encrypted with a key made from the code, so the relay and anyone without the code can't read it.
+  * The last 50 messages each person sent in a room (from the past 14 days) stay visible to people who join later. You can delete your own messages. **N online** shows who's in the room right now.
+  * **How it works:** GitHub Pages can't run a chat server, so chat goes through a free public MQTT relay over `wss://` (`broker.emqx.io` by default, with HiveMQ and Mosquitto as fallbacks; pick one, or your own broker, with **Server** at the bottom left). Everyone has to use the same server to see each other. Each browser makes its own signing key: your profile and messages are signed with it, so nobody else can post as you. Your profile is tied to this browser, so clearing site data gives you a new one. Public rooms and profiles are readable by anyone, so don't post anything private there. The code is in `pages/chat.js` and `lib/mqtt.js`.
 * **Split view**: two tabs side by side. Click the split button in the toolbar or press **Alt+S** to split the current tab with the one you used last; right-click a tab for **Open in split view**, or a link for **Open link in split view**. Drag the divider to resize (double-click it for equal halves). Clicking a half makes it the active tab, so the address bar and buttons act on it. Needs a window at least 700 px wide.
 * **Background gallery** (Settings → Background & look, with Rain or Picture): 30 landscape photos (mountains, forests, water, deserts and fields, cities) to put behind the rain or show as a still picture. They load through the proxy like any picture link.
 * **Themes** (Settings → Background & look): 12 one-click looks that change colours, fonts, layout, accent and background: Jetstream, Classic, Daylight, Midnight, Terminal, Neon, Sunset, Ocean, Forest, Paper, Retro and Bubblegum. **Layout** can also be set on its own: Floating, Classic (tabs on top, edge to edge), Compact (one row), toolbar at the bottom, or vertical tabs in a sidebar. The built-in Settings, History, Games and AI pages follow the theme too. Colours live in `themes.css` and `pages/pages.css`.
@@ -77,7 +83,7 @@ It works at a subfolder (`/repo/`) or at a root domain (`<you>.github.io`) with 
 * **Devtools:** **Inspect** (or Alt+Shift+I) opens [Eruda](https://github.com/liriliri/eruda) inside the page: Elements, Console, Network, Resources and Sources for the site itself, which Chrome's own DevTools can't reach through the proxy. **View page source** opens the page's original HTML in a tab.
 * **☆** in the address bar adds the current page to your start-page shortcuts.
 * **Keyboard:** Alt+T new tab, Alt+W close, Alt+1…9 switch tab, Alt+L address bar, Alt+←/→ back/forward,
-  Alt+R reload, Alt+H start page, Alt+D shortcut. Double-click a tab to duplicate it.
+  Alt+R reload, Alt+H start page, Alt+D shortcut, Alt+C chat. Double-click a tab to duplicate it.
 * **Language:** pick one in Settings. Searches use that language and region, and every site receives it as `Accept-Language`, so results don't follow the Wisp server's location.
 * Deep link: `https://<you>.github.io/jetstream/#https://example.com`
 * **GitHub Pages sites** work with any capitalisation: `you.github.io/my-game` opens `you.github.io/My-Game`. If GitHub says the page doesn't exist, Jetstream looks up that account's repositories and retries with the right spelling. Pages on the same site as Jetstream load directly, without the proxy.
@@ -145,8 +151,8 @@ Scramjet and the controller must have the same major.minor version.
 | `index.html`, `style.css`, `app.js` | UI, settings, controller setup |
 | `sw.js` | Service worker that routes proxied requests to Scramjet |
 | `404.html` | Catches proxied pages opened outside the proxy (a new browser tab, a pop-up, a stale link) and reopens them inside Jetstream |
-| `pages/` | Built-in pages: settings and history. They talk to `app.js` through `window.Jetstream`. |
-| `lib/` | Resource cache, ad/tracker blocklist and ad hiding (`adhide.js`), IndexedDB store (uploaded background), liquid glass effect, `shims.js` (injected into proxied pages to restore APIs some sites need) |
+| `pages/` | Built-in pages: settings, history, games, AI and chat. They talk to `app.js` through `window.Jetstream`. |
+| `lib/` | MQTT client for chat (`mqtt.js`), resource cache, ad/tracker blocklist and ad hiding (`adhide.js`), IndexedDB store (uploaded background), liquid glass effect, `shims.js` (injected into proxied pages to restore APIs some sites need) |
 | `rain/` | Rain shader, background image and its license; `rain.js` is a small WebGL host for the shader |
 | `vendor/scramjet/` | Scramjet core and WASM rewriter |
 | `vendor/controller/` | Scramjet controller (page, service worker, inject) |

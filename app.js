@@ -112,6 +112,7 @@ const INTERNAL_PAGES = {
 	history: { title: "History", file: "pages/history.html", icon: "clock" },
 	games: { title: "Games", file: "pages/games.html", icon: "gamepad" },
 	ai: { title: "AI", file: "pages/ai.html", icon: "sparkle" },
+	chat: { title: "Chat", file: "pages/chat.html", icon: "chat" },
 	source: { title: "Page source", file: "pages/source.html", icon: "code" },
 };
 
@@ -275,6 +276,7 @@ const ICONS = {
 	plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>',
 	code: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5" /></svg>',
 	sparkle: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>',
+	chat: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /><path d="M8.5 11h.01M12 11h.01M15.5 11h.01" /></svg>',
 	gamepad: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><path d="M6 8h12a4 4 0 0 1 4 4v1a4 4 0 0 1-7 2.6L14 14h-4l-1 1.6A4 4 0 0 1 2 13v-1a4 4 0 0 1 4-4z" /><path d="M7 10.5v3M5.5 12h3" /><circle cx="16" cy="11" r=".6" /><circle cx="18" cy="13" r=".6" /></svg>',
 };
 
@@ -1437,6 +1439,8 @@ $("btn-settings").addEventListener("click", () => openInternal("settings"));
 $("btn-history").addEventListener("click", () => openInternal("history"));
 $("btn-games").addEventListener("click", () => openInternal("games"));
 $("btn-ai").addEventListener("click", () => openInternal("ai"));
+$("btn-chat").addEventListener("click", () => openInternal("chat"));
+$("foot-chat").addEventListener("click", () => openInternal("chat"));
 $("foot-games").addEventListener("click", () => openInternal("games"));
 $("btn-vpn").addEventListener("click", openVpn);
 els.star.addEventListener("click", toggleShortcutForActive);
@@ -1726,6 +1730,7 @@ function onKey(e) {
 		y: () => openInternal("history"),
 		p: () => openInternal("games"),
 		i: () => (e.shiftKey ? toggleDevtools() : openInternal("ai")),
+		c: () => openInternal("chat"),
 		arrowleft: () => $("btn-back").click(),
 		arrowright: () => $("btn-fwd").click(),
 	};

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Chat</title>
+	<link rel="stylesheet" href="./pages.css" />
+	<link rel="stylesheet" href="./chat.css" />
+</head>
+<body>
+<div class="layout">
+	<nav class="side" id="nav">
+		<button class="me" id="me" title="Edit your profile">
+			<span class="av-slot" id="me-av"></span>
+			<span class="me-text"><b id="me-name">Set up your profile</b><small id="me-sub">Edit profile</small></span>
+		</button>
+		<div class="sec-head"><span>Public rooms</span><button class="mini" id="new-public" title="Create a public room" aria-label="Create a public room">+</button></div>
+		<div id="public-rooms"></div>
+		<div class="sec-head"><span>Private rooms</span><button class="mini" id="new-private" title="Create a private room" aria-label="Create a private room">+</button></div>
+		<div id="private-rooms"></div>
+		<button class="join-btn" id="join-private">Join with an invite code</button>
+		<div class="status" id="status"><i></i><span>Connecting…</span><button class="link" id="server-btn">Server</button></div>
+	</nav>
+	<main class="chat" id="main">
+		<header class="room-head">
+			<div class="room-title">
+				<h1 id="room-name">Chat</h1>
+				<small id="room-desc"></small>
+			</div>
+			<div class="room-actions">
+				<button class="online" id="online-btn" title="Who's here">0 online</button>
+				<button id="invite-btn" hidden>Copy invite code</button>
+				<button id="leave-btn" class="danger" hidden>Leave</button>
+				<button id="delete-room-btn" class="danger" hidden>Delete room</button>
+			</div>
+		</header>
+		<div class="online-list" id="online-list" hidden></div>
+		<div class="messages" id="messages" aria-live="polite"></div>
+		<form class="composer" id="composer">
+			<textarea id="text" rows="1" maxlength="1000" placeholder="Message" aria-label="Message"></textarea>
+			<button class="primary" id="send" type="submit">Send</button>
+		</form>
+	</main>
+</div>
+
+<!-- Profile -->
+<dialog id="profile-dlg">
+	<form method="dialog" id="profile-form">
+		<h2 id="profile-title">Your profile</h2>
+		<p class="hint" id="profile-intro" hidden>Pick a username and a picture so people know who you are. You can change them any time.</p>
+		<div class="pf-pic">
+			<span class="av-slot big" id="pf-av"></span>
+			<div class="pf-pic-actions">
+				<button type="button" id="pf-upload">Upload picture</button>
+				<button type="button" id="pf-remove" class="link">Remove picture</button>
+				<input type="file" id="pf-file" accept="image/*" hidden />
+			</div>
+		</div>
+		<label>Username <input type="text" id="pf-name" maxlength="24" required autocomplete="off" spellcheck="false" /></label>
+		<label>Description <textarea id="pf-bio" maxlength="200" rows="3" placeholder="A few words about you"></textarea><small class="count" id="pf-count">0 / 200</small></label>
+		<p class="hint">Your profile is public and tied to this browser. Clearing site data gives you a new one.</p>
+		<p class="err" id="pf-err"></p>
+		<div class="dlg-actions">
+			<button type="button" id="pf-cancel">Cancel</button>
+			<button class="primary" id="pf-save" type="submit">Save profile</button>
+		</div>
+	</form>
+</dialog>
+
+<!-- New room -->
+<dialog id="room-dlg">
+	<form method="dialog" id="room-form">
+		<h2>Create a room</h2>
+		<div class="seg" role="radiogroup" aria-label="Room type">
+			<label><input type="radio" name="kind" value="public" checked /> <span><b>Public</b><small>Listed for everyone</small></span></label>
+			<label><input type="radio" name="kind" value="private" /> <span><b>Private</b><small>Invite code only, encrypted</small></span></label>
+		</div>
+		<label>Room name <input type="text" id="rm-name" maxlength="40" required autocomplete="off" /></label>
+		<label>Description <input type="text" id="rm-desc" maxlength="120" autocomplete="off" placeholder="What's it about? (optional)" /></label>
+		<p class="err" id="rm-err"></p>
+		<div class="dlg-actions">
+			<button type="button" data-close>Cancel</button>
+			<button class="primary" type="submit">Create room</button>
+		</div>
+	</form>
+</dialog>
+
+<!-- Join private room -->
+<dialog id="join-dlg">
+	<form method="dialog" id="join-form">
+		<h2>Join a private room</h2>
+		<label>Invite code <input type="text" id="join-code" required autocomplete="off" spellcheck="false" placeholder="Paste the code someone sent you" /></label>
+		<p class="err" id="join-err"></p>
+		<div class="dlg-actions">
+			<button type="button" data-close>Cancel</button>
+			<button class="primary" type="submit">Join room</button>
+		</div>
+	</form>
+</dialog>
+
+<!-- Someone's profile -->
+<dialog id="user-dlg">
+	<div class="user-card">
+		<span class="av-slot big" id="u-av"></span>
+		<h2 id="u-name"></h2>
+		<small id="u-tag"></small>
+		<p id="u-bio"></p>
+		<div class="dlg-actions">
+			<button type="button" id="u-mute" class="danger">Mute</button>
+			<button type="button" class="primary" data-close>Close</button>
+		</div>
+	</div>
+</dialog>
+
+<!-- Chat server -->
+<dialog id="server-dlg">
+	<form method="dialog" id="server-form">
+		<h2>Chat server</h2>
+		<p class="hint">Chat goes through a public MQTT relay. Everyone has to use the same server to see each other, so leave it on Automatic unless your group agrees on another.</p>
+		<label>Server
+			<select id="sv-pick">
+				<option value="">Automatic</option>
+			</select>
+		</label>
+		<label id="sv-custom-wrap" hidden>Server address <input type="text" id="sv-custom" placeholder="wss://example.com:8084/mqtt" spellcheck="false" /></label>
+		<div class="dlg-actions">
+			<button type="button" data-close>Cancel</button>
+			<button class="primary" type="submit">Save and reconnect</button>
+		</div>
+	</form>
+</dialog>
+
+<div class="toast" id="toast"></div>
+<script src="../lib/liquid-glass.js"></script>
+<script src="./pages.js"></script>
+<script src="../lib/mqtt.js"></script>
+<script src="./chat.js"></script>
+</body>
+</html>
