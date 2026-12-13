@@ -21,6 +21,9 @@ button.mini { width: 26px; height: 26px; padding: 0; border-radius: 8px; font-si
 nav.side a.room { cursor: pointer; }
 nav.side a.room .hash { width: 17px; text-align: center; opacity: .7; flex: none; }
 nav.side a.room .rname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+nav.side a.room .hash .av { vertical-align: middle; }
+nav.side a.room.unread { color: var(--text); font-weight: 650; }
+nav.side a.room .dot { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; box-shadow: 0 0 8px var(--accent); }
 nav.side .none { color: var(--muted); font-size: 12.5px; padding: 4px 12px 6px; }
 .join-btn { margin: 8px 4px 0; font-size: 13px; }
 .status { margin-top: auto; display: flex; align-items: center; gap: 8px; padding: 12px 8px 0; color: var(--muted); font-size: 12px; }
@@ -103,7 +106,7 @@ html[data-tone="light"] .msg:hover { background: rgba(0, 0, 0, 0.04); }
 	.layout { height: auto; }
 	nav.side { flex-direction: row; }
 	nav.side .sec-head { width: 100%; padding: 8px 4px 2px; }
-	nav.side #public-rooms, nav.side #private-rooms { width: 100%; }
+	nav.side #public-rooms, nav.side #private-rooms, nav.side #dm-list { width: 100%; }
 	.status { margin-top: 0; padding: 4px 8px; width: 100%; }
 	main.chat { height: auto; min-height: 70vh; }
 	.messages { min-height: 50vh; }

@@ -10,6 +10,10 @@
 //    Only the owner can write a valid one, and it replaces their earlier list (so deleting works).
 //  * Who's here: everyone in a room says "here" on <room>/here every 25 seconds.
 //  * Public rooms: a few built-in ones, plus rooms people create, listed at <P>/rooms/<id>.
+//  * Direct messages: each browser also has an ECDH key, whose public half is in its signed
+//    profile. Two people derive the same secret from their keys; it names the conversation's
+//    topic (<P>/d/<hash>) and encrypts it, so only those two can find or read it. Sending one
+//    leaves a signed notice at <P>/inbox/<them>/<you> so they see it in their list.
 //  * Private rooms aren't listed. Their invite code is the secret: the relay topic is a hash of
 //    it and everything in the room is encrypted (AES-GCM) with a key made from it, so only
 //    people with the code can find the room or read it.
@@ -53,6 +57,9 @@
 	state.rooms ||= []; // private rooms you joined: { code, name, desc }
 	state.muted ||= [];
 	state.own ||= {}; // public rooms you created: id -> true
+	state.dms ||= []; // direct messages: [{ id, t }] (t: newest message)
+	state.dmRead ||= {}; // id -> time of the newest message you've seen
+	state.dmClosed ||= {}; // id -> when you closed the conversation
 	const save = () => localStorage.setItem(STORE, JSON.stringify(state));
 
 	// ---------- Bytes and crypto ----------
@@ -62,6 +69,7 @@
 	const idFromPub = async (pubB64) => b64u(await sha(unb64u(pubB64))).slice(0, 16);
 	const EC = { name: "ECDSA", namedCurve: "P-256" };
 	const SIG = { name: "ECDSA", hash: "SHA-256" };
+	const ECDH = { name: "ECDH", namedCurve: "P-256" };
 
 	let me = null; // { id, pub, priv }
 	async function loadIdentity() {
@@ -83,6 +91,25 @@
 		}
 		const pub = b64u(await crypto.subtle.exportKey("raw", pubKey));
 		me = { id: await idFromPub(pub), pub, priv };
+		// The key for direct messages (added later than the signing key, so made separately).
+		let dhPriv = null, dhPub = null;
+		if (state.dhKey) {
+			try {
+				dhPriv = await crypto.subtle.importKey("jwk", state.dhKey.priv, ECDH, true, ["deriveBits"]);
+				dhPub = await crypto.subtle.importKey("jwk", state.dhKey.pub, ECDH, true, []);
+			} catch {
+				dhPriv = null;
+			}
+		}
+		if (!dhPriv) {
+			const pair = await crypto.subtle.generateKey(ECDH, true, ["deriveBits"]);
+			dhPriv = pair.privateKey;
+			dhPub = pair.publicKey;
+			state.dhKey = { priv: await crypto.subtle.exportKey("jwk", dhPriv), pub: await crypto.subtle.exportKey("jwk", dhPub) };
+			save();
+		}
+		me.dhPriv = dhPriv;
+		me.dh = b64u(await crypto.subtle.exportKey("raw", dhPub));
 	}
 	const sign = async (parts) => b64u(await crypto.subtle.sign(SIG, me.priv, enc.encode(JSON.stringify(parts))));
 	const pubKeys = new Map();
@@ -126,6 +153,7 @@
 		};
 		mq.connect();
 		mq.subscribe(`${P}/rooms/+`, onRoomListing);
+		mq.subscribe(`${P}/inbox/${me.id}/+`, onInbox);
 		for (const id of watchedProfiles) mq.subscribe(`${P}/u/${id}`, onProfile);
 		if (current) enterRoom(current, { reconnect: true });
 	}
@@ -154,7 +182,9 @@
 		if (!(await verify(p.pub, p.sig, ["profile", p.name, p.bio || "", p.avatar || "", p.t]))) return;
 		const old = profiles.get(id);
 		if (old && old.t >= p.t) return;
-		profiles.set(id, { name: cleanName(p.name) || "Someone", bio, avatar, t: p.t });
+		// The direct-message key counts only if signed by the same person.
+		const dh = typeof p.dh === "string" && p.dh.length < 200 && (await verify(p.pub, p.dhSig, ["dh", p.dh])) ? p.dh : "";
+		profiles.set(id, { name: cleanName(p.name) || "Someone", bio, avatar, t: p.t, dh });
 		if (id === me.id && !state.profile) {
 			// This browser's profile came back from the relay (e.g. saved data was partly cleared).
 			state.profile = { name: p.name, bio, avatar, t: p.t };
@@ -167,7 +197,8 @@
 		const p = state.profile;
 		if (!p || !mq) return;
 		const sig = await sign(["profile", p.name, p.bio, p.avatar, p.t]);
-		mq.publish(`${P}/u/${me.id}`, JSON.stringify({ pub: me.pub, name: p.name, bio: p.bio, avatar: p.avatar, t: p.t, sig }), { retain: true });
+		const dhSig = await sign(["dh", me.dh]);
+		mq.publish(`${P}/u/${me.id}`, JSON.stringify({ pub: me.pub, name: p.name, bio: p.bio, avatar: p.avatar, t: p.t, sig, dh: me.dh, dhSig }), { retain: true });
 	}
 	const profileOf = (id) => (id === me.id && state.profile ? state.profile : profiles.get(id)) || null;
 	const nameOf = (id) => profileOf(id)?.name || "Someone";
@@ -308,7 +339,7 @@
 	}
 	async function seal(room, obj) {
 		const text = enc.encode(JSON.stringify(obj));
-		if (room.kind !== "private") return text;
+		if (!room.aes) return text;
 		const iv = crypto.getRandomValues(new Uint8Array(12));
 		const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, room.aes, text);
 		return enc.encode(JSON.stringify({ iv: b64u(iv), ct: b64u(ct) }));
@@ -316,7 +347,7 @@
 	async function unseal(room, bytes) {
 		try {
 			let obj = JSON.parse(dec.decode(bytes));
-			if (room.kind === "private") {
+			if (room.aes) {
 				const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64u(obj.iv) }, room.aes, unb64u(obj.ct));
 				obj = JSON.parse(dec.decode(pt));
 			}
@@ -325,6 +356,87 @@
 			return null;
 		}
 	}
+
+	// ---------- Direct messages ----------
+	async function theirDhKey(id) {
+		watchProfile(id);
+		for (let i = 0; i < 25 && !profiles.get(id)?.dh; i++) await new Promise((r) => setTimeout(r, 200));
+		return profiles.get(id)?.dh || "";
+	}
+	async function dmRoom(other) {
+		if (other === me.id) return null;
+		const dh = await theirDhKey(other);
+		if (!dh) return null;
+		try {
+			const theirs = await crypto.subtle.importKey("raw", unb64u(dh), ECDH, false, []);
+			const bits = await crypto.subtle.deriveBits({ name: "ECDH", public: theirs }, me.dhPriv, 256);
+			const secret = b64u(bits) + "|" + [me.id, other].sort().join(":");
+			const tag = b64u(await sha("jetstream-chat-dm-topic:" + secret)).slice(0, 22);
+			const aes = await crypto.subtle.importKey("raw", await sha("jetstream-chat-dm-key:" + secret), "AES-GCM", false, ["encrypt", "decrypt"]);
+			return { key: "dm:" + other, kind: "dm", other, name: nameOf(other), desc: "", base: `${P}/d/${tag}`, aes };
+		} catch {
+			return null;
+		}
+	}
+	const dmEntry = (id) => state.dms.find((d) => d.id === id);
+	const isUnread = (d) => d.t > (state.dmRead[d.id] || 0);
+	const viewingDm = (id) => current?.kind === "dm" && current.other === id && !document.hidden;
+	function noteDm(id, t) {
+		let d = dmEntry(id);
+		if (!d) state.dms.push((d = { id, t: 0 }));
+		d.t = Math.max(d.t, t);
+		delete state.dmClosed[id];
+		state.dms.sort((a, b) => b.t - a.t);
+	}
+	// Someone sent you a direct message (or did earlier, while you were away).
+	async function onInbox(topic, bytes) {
+		const from = topic.split("/").pop();
+		if (!bytes.length || from === me.id || state.muted.includes(from)) return;
+		let n;
+		try {
+			n = JSON.parse(dec.decode(bytes));
+		} catch {
+			return;
+		}
+		if (!n || typeof n.pub !== "string" || typeof n.t !== "number" || n.t > Date.now() + 300e3) return;
+		if ((await idFromPub(n.pub)) !== from) return;
+		if (!(await verify(n.pub, n.sig, ["dm", me.id, n.t]))) return;
+		if (n.t <= (state.dmClosed[from] || 0) || n.t <= (dmEntry(from)?.t || 0)) return;
+		watchProfile(from);
+		noteDm(from, n.t);
+		if (viewingDm(from)) state.dmRead[from] = n.t;
+		else if (isUnread(dmEntry(from)) && Date.now() - n.t < 60e3) setTimeout(() => toast(`New message from ${nameOf(from)}`), 400);
+		save();
+		renderRooms();
+	}
+	async function notifyDm(room, t) {
+		const sig = await sign(["dm", room.other, t]);
+		mq.publish(`${P}/inbox/${room.other}/${me.id}`, JSON.stringify({ pub: me.pub, t, sig }), { retain: true });
+		noteDm(room.other, t);
+		state.dmRead[room.other] = t;
+		save();
+		renderRooms();
+	}
+	async function openDm(id) {
+		if (id === me.id) return;
+		$("user-dlg").close();
+		if (current?.kind === "dm" && current.other === id) return;
+		const room = await dmRoom(id);
+		if (!room) return toast(`${nameOf(id)} hasn't opened Chat since direct messages were added, so you can't message them yet.`);
+		if (!dmEntry(id)) noteDm(id, 0);
+		delete state.dmClosed[id];
+		save();
+		enterRoom(room);
+	}
+	document.addEventListener("visibilitychange", () => {
+		if (current?.kind !== "dm" || document.hidden) return;
+		const d = dmEntry(current.other);
+		if (d && isUnread(d)) {
+			state.dmRead[d.id] = d.t;
+			save();
+			renderRooms();
+		}
+	});
 
 	async function onRoomListing(topic, bytes) {
 		const id = topic.split("/").pop();
@@ -354,11 +466,19 @@
 		a.title = room.desc || room.name;
 		const icon = document.createElement("span");
 		icon.className = "hash";
-		icon.textContent = room.kind === "private" ? "🔒" : "#";
+		if (room.kind === "dm") icon.append(avatarEl(room.other, 20));
+		else icon.textContent = room.kind === "private" ? "🔒" : "#";
 		const name = document.createElement("span");
 		name.className = "rname";
 		name.textContent = room.name;
 		a.append(icon, name);
+		if (room.unread) {
+			a.classList.add("unread");
+			const dot = document.createElement("i");
+			dot.className = "dot";
+			dot.title = "New messages";
+			a.append(dot);
+		}
 		return a;
 	}
 	function renderRooms() {
@@ -386,6 +506,22 @@
 			a.onclick = go;
 			a.onkeydown = (e) => e.key === "Enter" && go();
 			priv.append(a);
+		}
+		const dms = $("dm-list");
+		dms.replaceChildren();
+		const list = state.dms.filter((d) => !state.muted.includes(d.id));
+		if (!list.length) {
+			const n = document.createElement("div");
+			n.className = "none";
+			n.textContent = "Click someone's name to message them";
+			dms.append(n);
+		}
+		for (const d of list) {
+			const a = roomLink({ kind: "dm", other: d.id, name: nameOf(d.id), unread: isUnread(d) && !viewingDm(d.id) }, current?.key === "dm:" + d.id);
+			a.title = `${nameOf(d.id)} ${tagOf(d.id)}`;
+			a.onclick = () => openDm(d.id);
+			a.onkeydown = (e) => e.key === "Enter" && openDm(d.id);
+			dms.append(a);
 		}
 	}
 
@@ -418,9 +554,13 @@
 			deleted = new Set();
 			here = new Map();
 			try {
-				history.replaceState(null, "", room.kind === "public" ? `#room=${room.id}` : "#");
+				history.replaceState(null, "", room.kind === "public" ? `#room=${room.id}` : room.kind === "dm" ? `#dm=${room.other}` : "#");
 			} catch {}
-			state.last = room.kind === "public" ? { id: room.id } : { code: room.code };
+			state.last = room.kind === "public" ? { id: room.id } : room.kind === "dm" ? { dm: room.other } : { code: room.code };
+			if (room.kind === "dm") {
+				const d = dmEntry(room.other);
+				if (d) state.dmRead[d.id] = Math.max(state.dmRead[d.id] || 0, d.t);
+			}
 			save();
 		} else {
 			for (const u of unsubs) u();
@@ -531,6 +671,7 @@
 		messages.set(me.id, mine.slice());
 		renderMessages(true);
 		await publishMine(room);
+		if (room.kind === "dm") notifyDm(room, m.t);
 		return true;
 	}
 	async function publishMine(room) {
@@ -549,15 +690,19 @@
 	// ---------- Drawing ----------
 	function renderHeader() {
 		const r = current;
-		$("room-name").textContent = (r.kind === "private" ? "🔒 " : "# ") + r.name;
+		if (r.kind === "dm") r.name = nameOf(r.other);
+		$("room-name").textContent = (r.kind === "private" ? "🔒 " : r.kind === "dm" ? "@ " : "# ") + r.name;
 		let desc = r.desc || "";
 		if (r.kind === "public" && r.by) desc = (desc ? desc + " · " : "") + `created by ${nameOf(r.by)}`;
 		if (r.kind === "private") desc = (desc ? desc + " · " : "") + "Private and encrypted: only people with the invite code can see it";
+		if (r.kind === "dm") desc = `Direct message with ${r.name} ${tagOf(r.other)} · encrypted, only you two can read it`;
 		$("room-desc").textContent = desc;
 		$("invite-btn").hidden = r.kind !== "private";
-		$("leave-btn").hidden = r.kind !== "private";
+		$("leave-btn").hidden = r.kind === "public";
+		$("leave-btn").textContent = r.kind === "dm" ? "Close" : "Leave";
+		$("leave-btn").title = r.kind === "dm" ? "Remove this conversation from your list (it comes back if they message you)" : "";
 		$("delete-room-btn").hidden = !(r.kind === "public" && r.by === me.id);
-		$("text").placeholder = `Message ${r.kind === "private" ? "" : "#"}${r.name}`;
+		$("text").placeholder = `Message ${r.kind === "public" ? "#" : r.kind === "dm" ? "@" : ""}${r.name}`;
 		document.title = `Chat · ${r.name}`;
 	}
 
@@ -618,7 +763,7 @@
 		if (!all.length) {
 			const e = document.createElement("div");
 			e.className = "empty";
-			e.textContent = current?.kind === "private" ? "No messages yet. Share the invite code (top right) with the people you want here, then say hi." : "No messages yet. Say hi!";
+			e.textContent = current?.kind === "dm" ? `This is the start of your conversation with ${nameOf(current.other)}. Only you two can read it.` : current?.kind === "private" ? "No messages yet. Share the invite code (top right) with the people you want here, then say hi." : "No messages yet. Say hi!";
 			frag.append(e);
 		}
 		let prev = null;
@@ -683,6 +828,7 @@
 		requestAnimationFrame(() => {
 			peopleQueued = false;
 			renderMe();
+			renderRooms();
 			if (current) {
 				renderMessages();
 				renderOnline();
@@ -702,6 +848,8 @@
 		$("u-bio").textContent = p?.bio || "";
 		const muted = state.muted.includes(id);
 		$("u-mute").hidden = id === me.id;
+		$("u-dm").hidden = id === me.id;
+		$("u-dm").onclick = () => openDm(id);
 		$("u-mute").textContent = muted ? "Unmute" : "Mute";
 		$("u-mute").onclick = () => {
 			state.muted = muted ? state.muted.filter((x) => x !== id) : [...state.muted, id];
@@ -710,6 +858,7 @@
 			$("user-dlg").close();
 			renderMessages();
 			renderOnline();
+			renderRooms();
 		};
 		if (!$("user-dlg").open) $("user-dlg").showModal();
 	}
@@ -804,6 +953,15 @@
 	}
 	$("invite-btn").onclick = copyInvite;
 	$("leave-btn").onclick = () => {
+		if (current?.kind === "dm") {
+			const id = current.other;
+			state.dms = state.dms.filter((d) => d.id !== id);
+			state.dmClosed[id] = Date.now();
+			save();
+			leaveCurrent();
+			current = null;
+			return enterRoom(publicRoom(BUILT_IN[0]));
+		}
 		if (current?.kind !== "private") return;
 		if (!confirm(`Leave "${current.name}"? You'll need the invite code to come back.`)) return;
 		state.rooms = state.rooms.filter((s) => s.code !== current.code);
@@ -886,6 +1044,8 @@
 			const s = state.rooms.find((x) => x.code === state.last.code);
 			start = await privateRoom(s.code, s.name, s.desc);
 		}
+		const dmId = location.hash.match(/dm=([A-Za-z0-9_-]{16})/)?.[1] || (!start && state.last?.dm);
+		if (!start && dmId && dmId !== me.id) start = await dmRoom(dmId);
 		if (!start && state.last?.id) start = publicRoom(BUILT_IN.find((r) => r.id === state.last.id) || { id: state.last.id, name: "Room" });
 		enterRoom(start || publicRoom(BUILT_IN[0]));
 	})();

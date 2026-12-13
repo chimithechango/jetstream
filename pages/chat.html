@@ -19,6 +19,8 @@
 		<div class="sec-head"><span>Private rooms</span><button class="mini" id="new-private" title="Create a private room" aria-label="Create a private room">+</button></div>
 		<div id="private-rooms"></div>
 		<button class="join-btn" id="join-private">Join with an invite code</button>
+		<div class="sec-head"><span>Direct messages</span></div>
+		<div id="dm-list"></div>
 		<div class="status" id="status"><i></i><span>Connecting…</span><button class="link" id="server-btn">Server</button></div>
 	</nav>
 	<main class="chat" id="main">
@@ -107,7 +109,8 @@
 		<p id="u-bio"></p>
 		<div class="dlg-actions">
 			<button type="button" id="u-mute" class="danger">Mute</button>
-			<button type="button" class="primary" data-close>Close</button>
+			<button type="button" data-close>Close</button>
+			<button type="button" id="u-dm" class="primary">Message</button>
 		</div>
 	</div>
 </dialog>
