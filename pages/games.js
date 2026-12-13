@@ -144,6 +144,117 @@ async function loadGd(category) {
 	return l.loading;
 }
 
+// ---------- Searching all of GameDistribution ----------
+// gd-index.json (made by update-gd-index.mjs) lists every game in the catalogue: id, title,
+// categories and tags. It's loaded the first time you search. Games published since it was made
+// are read from the newest pages of the feed until they reach a game the index already has.
+const GD_IMG = "https://img.gamedistribution.com/";
+let gdIndex = null; // Promise<{ entries, made }> while loading
+let gdReady = null; // { entries, made } once loaded
+let gdFailed = false;
+const gdExtra = new Map(); // url -> game, for search results (so favourites and recents know them)
+const SEARCH_PAGE = 60;
+let searchShown = SEARCH_PAGE;
+let searchFor = "";
+
+function indexGame(e, cats) {
+	const [id, name, catNos, tags, pic] = e;
+	const names = catNos.map((n) => cats[n]).filter(Boolean);
+	const tagText = tags ? tags.split(" ").slice(0, 4).join(", ") : "";
+	return {
+		name,
+		url: `https://html5.gamedistribution.com/${id}/`,
+		desc: names.join(" · ") + (tagText ? (names.length ? " — " : "") + tagText : ""),
+		img: GD_IMG + (pic === 1 ? `${id}-512x384.jpeg` : typeof pic === "string" ? pic : `${id}-512x384.jpg`),
+		cat: "gd",
+		gdCats: names,
+		host: "GameDistribution",
+		emoji: "🎮",
+		c: ["#6d28d9", "#1e1b4b"],
+		hay: `${name.toLowerCase()} ${tags} ${names.join(" ").toLowerCase()}`,
+	};
+}
+
+function loadIndex() {
+	gdIndex ||= (async () => {
+		const r = await fetch("./gd-index.json");
+		if (!r.ok) throw new Error("index " + r.status);
+		const data = await r.json();
+		const entries = data.games.map((e) => indexGame(e, data.cats));
+		// Newer games than the index: up to 5 pages of the newest, stopping at one it already has.
+		const known = new Set(entries.map((g) => g.url));
+		const fresh = [];
+		for (let page = 1; page <= 5; page++) {
+			let items;
+			try {
+				items = await readFeed(`${GD_FEED}?${new URLSearchParams({ format: "json", collection: "all", amount: 100, page })}`);
+			} catch {
+				break;
+			}
+			const games = (Array.isArray(items) ? items : []).map(gdGame).filter(Boolean);
+			const stop = games.findIndex((g) => known.has(g.url));
+			for (const g of stop < 0 ? games : games.slice(0, stop)) {
+				g.hay = `${g.name.toLowerCase()} ${g.gdCats.join(" ").toLowerCase()}`;
+				fresh.push(g);
+			}
+			if (stop >= 0 || games.length < 100) break;
+		}
+		return { entries: [...fresh, ...entries], made: data.made };
+	})();
+	gdIndex.catch(() => (gdIndex = null)); // let a later search try again
+	return gdIndex;
+}
+
+// Best matches first: the title itself, titles starting with it, titles with every word, then
+// tags and categories. Ties keep the catalogue's order (newest first).
+function searchGd(entries, q, category) {
+	const words = q.split(/\s+/).filter(Boolean);
+	const out = [];
+	for (let i = 0; i < entries.length; i++) {
+		const g = entries[i];
+		if (category && category !== "all" && !g.gdCats.includes(category)) continue;
+		if (!words.every((w) => g.hay.includes(w))) continue;
+		const t = g.name.toLowerCase();
+		let score = 1;
+		if (t === q) score = 6;
+		else if (t.startsWith(q)) score = 5;
+		else if (words.every((w) => t.startsWith(w) || t.includes(" " + w))) score = 4;
+		else if (t.includes(q)) score = 3;
+		else if (words.every((w) => t.includes(w))) score = 2;
+		out.push({ g, score, i });
+	}
+	out.sort((a, b) => b.score - a.score || a.i - b.i);
+	return out.map((x) => x.g);
+}
+
+// The GameDistribution part of a search: loading, results with "Show more", or what went wrong.
+function gdSearchHtml(q, category) {
+	if (!gdReady) {
+		if (!gdIndex && !gdFailed) {
+			loadIndex().then(
+				(v) => {
+					gdReady = v;
+					if ($("q").value.trim()) render();
+				},
+				() => {
+					gdFailed = true;
+					if ($("q").value.trim()) render();
+				},
+			);
+		}
+		if (gdFailed) return `<div class="empty">The GameDistribution search couldn't be loaded. <button class="link" data-gd-search-retry>Try again</button></div>`;
+		return `<div class="empty">Searching all of GameDistribution…</div>`;
+	}
+	const results = searchGd(gdReady.entries, q, category);
+	for (const g of results.slice(0, searchShown)) gdExtra.set(g.url, g);
+	const where = category && category !== "all" ? ` in ${gdLabel(category)}` : "";
+	if (!results.length) return `<div class="empty">No GameDistribution games${where} match “${escapeHtml(q)}”.</div>`;
+	let html = `<h2 class="group">On GameDistribution${where} · ${results.length.toLocaleString()} found</h2>`;
+	html += `<div class="grid">${results.slice(0, searchShown).map(card).join("")}</div>`;
+	if (results.length > searchShown) html += `<div class="more"><button data-search-more>Show more</button></div>`;
+	return html;
+}
+
 // Every game this page can show: the list above, GameDistribution games loaded so far, and
 // those you favourited or played before.
 function allGames() {
@@ -156,6 +267,7 @@ function allGames() {
 		}
 	};
 	for (const l of gdLists.values()) l.games.forEach(add);
+	gdExtra.forEach(add);
 	for (const [url, g] of Object.entries(gdKnown)) add({ ...g, url, cat: "gd", host: "GameDistribution", emoji: "🎮", c: ["#6d28d9", "#1e1b4b"] });
 	return out;
 }
@@ -237,10 +349,20 @@ function render() {
 	const match = (g) => !q || g.name.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q);
 	const gdCat = cat.startsWith("gd:") ? cat.slice(3) : null;
 	$("heading").textContent = gdCat ? `GameDistribution · ${gdLabel(gdCat)}` : q ? "Search results" : CATS.find(([id]) => id === cat)[1];
+	$("q").placeholder = gdCat ? `Search ${gdLabel(gdCat) === "New games" ? "all GameDistribution games" : gdLabel(gdCat) + " games"}` : "Search all games";
 	let html = "";
+	if (q !== searchFor) {
+		searchFor = q;
+		searchShown = SEARCH_PAGE;
+	}
 	if (gdCat) {
-		html = (q ? `<p class="hint">Searching the ${gdLists.get(gdCat)?.games.length || 0} games loaded so far.</p>` : "") + renderGd(gdCat, q);
-	} else if (cat === "all" && !q) {
+		html = q ? gdSearchHtml(q, gdCat) : renderGd(gdCat, "");
+	} else if (q) {
+		// Search: Jetstream's own list first, then all of GameDistribution.
+		const own = GAMES.filter(match);
+		if (own.length) html += `<h2 class="group">In Jetstream's list</h2><div class="grid">${own.map(card).join("")}</div>`;
+		html += gdSearchHtml(q, null);
+	} else if (cat === "all") {
 		for (const [id, label] of CATS.slice(3)) {
 			const list = GAMES.filter((g) => g.cat === id);
 			html += `<h2 class="group">${label}</h2><div class="grid">${list.map(card).join("")}</div>`;
@@ -250,11 +372,11 @@ function render() {
 		if (!l) loadGd("all").then(() => cat === "all" && !$("q").value.trim() && render());
 		else if (l.games.length) html += `<h2 class="group">New on GameDistribution <button class="link see-all" data-cat-go="gd:all">See all</button></h2><div class="grid">${l.games.slice(0, 12).map(card).join("")}</div>`;
 	} else {
-		const pool = q || cat === "favorites" || cat === "recent" ? allGames() : GAMES;
-		let list = pool.filter((g) => inCat(g, q ? "all" : cat) && match(g));
-		if (cat === "recent" && !q) list = recent.map((u) => gameByUrl(u)).filter(Boolean);
+		const pool = cat === "favorites" || cat === "recent" ? allGames() : GAMES;
+		let list = pool.filter((g) => inCat(g, cat));
+		if (cat === "recent") list = recent.map((u) => gameByUrl(u)).filter(Boolean);
 		const empty = { favorites: "No favorites yet. Hover a game and click the star.", recent: "Games you play show up here." };
-		html = list.length ? `<div class="grid">${list.map(card).join("")}</div>` : `<div class="empty">${(!q && empty[cat]) || "No games match."}</div>`;
+		html = list.length ? `<div class="grid">${list.map(card).join("")}</div>` : `<div class="empty">${empty[cat] || "No games here."}</div>`;
 	}
 	$("list").innerHTML = html;
 	loadPictures();
@@ -334,7 +456,11 @@ $("cats").addEventListener("click", (e) => {
 	render();
 	scrollTo(0, 0);
 });
-$("q").addEventListener("input", render);
+let searchTimer;
+$("q").addEventListener("input", () => {
+	clearTimeout(searchTimer);
+	searchTimer = setTimeout(render, 120);
+});
 $("list").addEventListener("click", (e) => {
 	const go = e.target.closest("[data-cat-go]");
 	if (go) {
@@ -342,6 +468,15 @@ $("list").addEventListener("click", (e) => {
 		$("q").value = "";
 		render();
 		return scrollTo(0, 0);
+	}
+	if (e.target.closest("[data-search-more]")) {
+		searchShown += SEARCH_PAGE;
+		return render();
+	}
+	if (e.target.closest("[data-gd-search-retry]")) {
+		gdFailed = false;
+		gdIndex = null;
+		return render();
 	}
 	if (e.target.closest("[data-gd-more], [data-gd-retry]")) {
 		const c = cat.slice(3);
