@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Arcade: Blackjack, Roulette, Slots</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #0d0f15;
+      --panel: #151927;
+      --accent: #4ade80;
+      --accent2: #60a5fa;
+      --danger: #ef4444;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --card: #1f2435;
+      --btn: #23283b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(1200px circle at 10% 10%, #0f1421, var(--bg));
+      color: var(--text);
+    }
+    header {
+      padding: 20px; display: flex; align-items: center; justify-content: space-between;
+      background: linear-gradient(180deg, #0f1421 0%, #0d0f15 100%);
+      border-bottom: 1px solid #1f2435;
+    }
+    h1 { margin: 0; font-size: 20px; letter-spacing: 0.5px; color: var(--accent2); }
+    .wallet {
+      display: flex; gap: 12px; align-items: center;
+      background: var(--panel); padding: 8px 12px; border-radius: 10px; border: 1px solid #22273a;
+    }
+    .wallet .balance { font-weight: 600; color: var(--accent); }
+    .wallet button {
+      background: var(--btn); color: var(--text); border: 1px solid #2a3046; border-radius: 8px;
+      padding: 6px 10px; cursor: pointer;
+    }
+    .wallet button:hover { border-color: var(--accent2); }
+    .tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px 20px;
+      background: #0d1020; border-bottom: 1px solid #1f2435;
+    }
+    .tab {
+      text-align: center; padding: 10px; cursor: pointer; border-radius: 10px;
+      background: var(--panel); border: 1px solid #22273a; color: var(--muted);
+      user-select: none;
+    }
+    .tab.active { color: var(--text); border-color: var(--accent2); box-shadow: 0 0 0 1px #223a64 inset; }
+    main { padding: 20px; max-width: 1100px; margin: 0 auto; }
+    .game {
+      display: none; background: var(--panel); border: 1px solid #22273a; border-radius: 16px;
+      padding: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+    .game.active { display: block; }
+    .section-title { font-size: 18px; margin: 0 0 8px; color: var(--accent2); }
+    .row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; }
+    .card {
+      background: var(--card); border: 1px solid #2a3046; border-radius: 12px; padding: 12px;
+      flex: 1; min-width: 260px;
+    }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+    input[type="number"] {
+      background: #0f1324; color: var(--text); border: 1px solid #2a3046; border-radius: 8px;
+      padding: 8px; width: 120px;
+    }
+    select {
+      background: #0f1324; color: var(--text); border: 1px solid #2a3046; border-radius: 8px;
+      padding: 8px; min-width: 160px;
+    }
+    button.primary {
+      background: #13203a; color: var(--text); border: 1px solid #2a3046; border-radius: 10px;
+      padding: 10px 14px; cursor: pointer; font-weight: 600;
+    }
+    button.primary:hover { border-color: var(--accent); }
+    .log { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-line; color: var(--muted); }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+    .chip {
+      padding: 6px 10px; border-radius: 999px; border: 1px solid #2a3046; background: #0f1324; color: var(--text);
+      cursor: pointer; font-size: 13px;
+    }
+    .chip.active { border-color: var(--accent2); color: var(--accent2); }
+    .cards { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+    .cardface {
+      width: 48px; height: 68px; border-radius: 8px; display: grid; place-items: center; font-weight: 700;
+      background: linear-gradient(180deg, #20283f, #182036); border: 1px solid #2b3350;
+      color: #eaeefb;
+    }
+    .status { margin-top: 6px; color: var(--text); }
+    .meter {
+      margin-top: 10px; height: 10px; border-radius: 999px; background: #0f1324; border: 1px solid #2a3046;
+      overflow: hidden;
+    }
+    .meter > span { display: block; height: 100%; background: linear-gradient(90deg, #4ade80, #60a5fa); width: 0%; }
+    .wheel {
+      display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; margin-top: 10px;
+    }
+    .slot-reels { display: flex; gap: 12px; align-items: center; padding: 10px 0; }
+    .reel {
+      width: 80px; height: 80px; border-radius: 12px; background: #0f1324; border: 1px solid #2a3046;
+      display: grid; place-items: center; font-size: 28px;
+    }
+    .footer-note { margin-top: 14px; font-size: 13px; color: var(--muted); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <audio id="bgm" src="NABGM.mp3" loop></audio>
+  <button id="muteBtn" style="position:fixed; top:20px; right:20px; z-index:9999;">🔊</button>
+  <header>
+    <h1>Neon Arcade</h1>
+    <div class="wallet">
+      <span>Balance:</span>
+      <span class="balance" id="balance">$1,000</span>
+      <button id="addFunds">+ Add $500</button>
+      <button id="resetFunds">Reset</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="blackjack">Blackjack</div>
+    <div class="tab" data-tab="roulette">Roulette</div>
+    <div class="tab" data-tab="slots">Slots</div>
+  </div>
+
+  <main>
+    <!-- Blackjack -->
+    <section id="blackjack" class="game active">
+      <h2 class="section-title">Blackjack</h2>
+      <div class="row">
+        <div class="card">
+          <div class="controls">
+            <label for="bjBet"><strong>Bet</strong></label>
+            <input type="number" id="bjBet" min="10" step="10" value="50" />
+            <button class="primary" id="bjDeal">Deal</button>
+            <button class="primary" id="bjHit" disabled>Hit</button>
+            <button class="primary" id="bjStand" disabled>Stand</button>
+            <button class="primary" id="bjNew" disabled>New Hand</button>
+          </div>
+          <div class="status" id="bjStatus">Place your bet and deal.</div>
+          <div class="row">
+            <div class="card">
+              <strong>Dealer</strong>
+              <div class="cards" id="dealerCards"></div>
+              <div id="dealerTotal"></div>
+            </div>
+            <div class="card">
+              <strong>Player</strong>
+              <div class="cards" id="playerCards"></div>
+              <div id="playerTotal"></div>
+            </div>
+          </div>
+          <div class="meter"><span id="bjMeter"></span></div>
+        </div>
+        <div class="card">
+          <strong>Rules:</strong>
+          <div class="log">
+            - Closest to 21 without busting wins. Dealer hits until 17+.
+            - Aces count as 11, but drop to 1 to avoid bust.
+            - Blackjack pays 2× in this simplified table.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Roulette -->
+    <section id="roulette" class="game">
+      <h2 class="section-title">Roulette</h2>
+      <div class="row">
+        <div class="card">
+          <div class="controls">
+            <label for="rouBet"><strong>Bet</strong></label>
+            <input type="number" id="rouBet" min="10" step="10" value="50" />
+            <select id="rouType">
+              <option value="red">Red (1:1)</option>
+              <option value="black">Black (1:1)</option>
+              <option value="even">Even (1:1)</option>
+              <option value="odd">Odd (1:1)</option>
+              <option value="dozen1">1–12 (2:1)</option>
+              <option value="dozen2">13–24 (2:1)</option>
+              <option value="dozen3">25–36 (2:1)</option>
+              <option value="single">Single number (35:1)</option>
+            </select>
+            <input type="number" id="rouSingle" min="0" max="36" placeholder="Number 0–36" class="hidden" />
+            <button class="primary" id="rouSpin">Spin</button>
+          </div>
+          <div class="status" id="rouStatus">Choose a bet and spin.</div>
+          <div class="wheel" id="rouWheel"></div>
+          <div class="meter"><span id="rouMeter"></span></div>
+        </div>
+        <div class="card">
+          <strong>Payouts:</strong>
+          <div class="log">
+            - Red/Black, Even/Odd: 1× your bet.
+            - Dozens (1–12, 13–24, 25–36): 2× your bet.
+            - Single number: 35× your bet.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slots -->
+    <section id="slots" class="game">
+      <h2 class="section-title">Slots</h2>
+      <div class="row">
+        <div class="card">
+          <div class="controls">
+            <label for="slotBet"><strong>Bet</strong></label>
+            <input type="number" id="slotBet" min="10" step="10" value="50" />
+            <div class="chips" id="slotLines">
+              <div class="chip active" data-lines="1">1 Line</div>
+              <div class="chip" data-lines="3">3 Lines</div>
+              <div class="chip" data-lines="5">5 Lines</div>
+            </div>
+            <button class="primary" id="slotSpin">Spin</button>
+          </div>
+          <div class="slot-reels">
+            <div class="reel" id="reel1">🍒</div>
+            <div class="reel" id="reel2">🍋</div>
+            <div class="reel" id="reel3">⭐</div>
+          </div>
+          <div class="status" id="slotStatus">Select lines and spin.</div>
+          <div class="meter"><span id="slotMeter"></span></div>
+        </div>
+        <div class="card">
+          <strong>Paytable:</strong>
+          <div class="log">
+            - Three matching symbols: 10× per line.
+            - Two matching symbols: 2× per line.
+            - Mixed: 0×.
+            Symbols: 🍒, 🍋, ⭐, 🍀, 🔔, 💎
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer-note">
+    Built for fun with virtual money. Odds are simplified; not for real gambling.
+  </footer>
+
+  <script>
+    // Background music autoplay-safe start
+    document.addEventListener("click", () => {
+      const bgm = document.getElementById("bgm");
+      if (bgm && bgm.paused) {
+        bgm.volume = 0.6;
+        bgm.play().catch(()=>{});
+      }
+    }, { once: true });
+
+    // Mute/Unmute button
+    const muteBtn = document.getElementById("muteBtn");
+    muteBtn.addEventListener("click", () => {
+      const bgm = document.getElementById("bgm");
+      if (!bgm) return;
+      if (bgm.muted) {
+        bgm.muted = false;
+        muteBtn.textContent = "🔊";
+      } else {
+        bgm.muted = true;
+        muteBtn.textContent = "🔈";
+      }
+    });
+
+    // --- CORE: Wallet & UI Tabs ------------------------------------------------
+    const state = {
+      balance: 1000,
+      setBalance(v) { this.balance = Math.max(0, Math.round(v)); updateBalance(); },
+      spend(v) { if (v > this.balance) return false; this.setBalance(this.balance - v); return true; },
+      win(v) { this.setBalance(this.balance + Math.round(v)); }
+    };
+    const balanceEl = document.getElementById('balance');
+    const addFundsBtn = document.getElementById('addFunds');
+    const resetFundsBtn = document.getElementById('resetFunds');
+    function updateBalance() { balanceEl.textContent = `$${state.balance}`; }
+    addFundsBtn.onclick = () => state.win(500);
+    resetFundsBtn.onclick = () => state.setBalance(1000);
+
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        const id = tab.dataset.tab;
+        document.querySelectorAll('.game').forEach(g => g.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+      });
+    });
+
+    // Utility: animations for meters
+    function pulseMeter(el, pct = 100) {
+      el.style.width = '0%';
+      setTimeout(() => el.style.width = pct + '%', 30);
+      setTimeout(() => el.style.width = '0%', 1200);
+    }
+    function randomInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+    // --- BLACKJACK -------------------------------------------------------------
+const bj = {
+  deck: [],
+  player: [],
+  dealer: [],
+  bet: 0,
+  inHand: false,
+  finished: false
+};
+
+const bjBetEl = document.getElementById('bjBet');
+const bjDealEl = document.getElementById('bjDeal');
+const bjHitEl = document.getElementById('bjHit');
+const bjStandEl = document.getElementById('bjStand');
+const bjNewEl = document.getElementById('bjNew');
+const bjStatusEl = document.getElementById('bjStatus');
+const dealerCardsEl = document.getElementById('dealerCards');
+const playerCardsEl = document.getElementById('playerCards');
+const dealerTotalEl = document.getElementById('dealerTotal');
+const playerTotalEl = document.getElementById('playerTotal');
+const bjMeterEl = document.getElementById('bjMeter');
+
+function buildDeck() {
+  const ranks = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+  const suits = ['♠','♥','♦','♣'];
+  const deck = [];
+  for (let r of ranks) {
+    for (let s of suits) deck.push({r, s});
+  }
+  return shuffle(deck);
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function cardValue(r) {
+  if (r === 'A') return 11;
+  if (['K','Q','J'].includes(r)) return 10;
+  return Number(r);
+}
+
+function total(hand) {
+  let t = hand.reduce((sum, c) => sum + cardValue(c.r), 0);
+  let aces = hand.filter(c => c.r === 'A').length;
+  while (t > 21 && aces > 0) {
+    t -= 10;
+    aces--;
+  }
+  return t;
+}
+
+function renderHand(el, hand, hideFirst = false) {
+  el.innerHTML = '';
+  hand.forEach((c, i) => {
+    const d = document.createElement('div');
+    d.classList.add('cardface');
+    d.textContent = hideFirst && i === 0 ? '🂠' : `${c.r}${c.s}`;
+    el.appendChild(d);
+  });
+}
+
+function updateTotals(hideDealer = false) {
+  const pt = total(bj.player);
+  const dt = total(bj.dealer);
+  playerTotalEl.textContent = `Player: ${pt}`;
+  dealerTotalEl.textContent = hideDealer ? 'Dealer: ?' : `Dealer: ${dt}`;
+}
+
+function lockButtons() {
+  bjHitEl.disabled = true;
+  bjStandEl.disabled = true;
+  bjDealEl.disabled = false;
+}
+
+function finishHand(result) {
+  bj.inHand = false;
+  bj.finished = true;
+  lockButtons();
+  bjNewEl.disabled = false;
+
+  let profit = 0;
+  if (result === 'win') profit = bj.bet;
+  if (result === 'blackjack') profit = bj.bet;
+  if (result === 'push') profit = 0;
+
+  if (profit > 0) state.win(bj.bet + profit);
+  if (profit === 0 && result === 'push') state.win(bj.bet);
+
+  bjStatusEl.textContent = {
+    win: `You win $${profit}.`,
+    blackjack: `Blackjack! You win $${profit}.`,
+    push: `Push. Bet returned.`,
+    lose: `You lose $${bj.bet}.`
+  }[result];
+  
+  pulseMeter(bjMeterEl, result === 'lose' ? 30 : 100);
+}
+
+bjDealEl.onclick = () => {
+  const bet = parseInt(bjBetEl.value, 10);
+  if (isNaN(bet) || bet < 10) return bjStatusEl.textContent = "Minimum bet is $10.";
+  if (!state.spend(bet)) return bjStatusEl.textContent = "Insufficient funds.";
+
+  bj.bet = bet;
+  bj.deck = buildDeck();
+  bj.player = [bj.deck.pop(), bj.deck.pop()];
+  bj.dealer = [bj.deck.pop(), bj.deck.pop()];
+  bj.inHand = true;
+  bj.finished = false;
+
+  renderHand(playerCardsEl, bj.player);
+  renderHand(dealerCardsEl, bj.dealer, true);
+  updateTotals(true);
+
+  bjStatusEl.textContent = "Hit or Stand.";
+  bjHitEl.disabled = false;
+  bjStandEl.disabled = false;
+  bjNewEl.disabled = true;
+
+  const pt = total(bj.player);
+  const dt = total(bj.dealer);
+
+  // Natural blackjack check
+  if (pt === 21 || dt === 21) {
+    renderHand(dealerCardsEl, bj.dealer, false);
+    updateTotals(false);
+
+    if (pt === 21 && dt === 21) finishHand("push");
+    else if (pt === 21) finishHand("blackjack");
+    else finishHand("lose");
+  }
+};
+
+bjHitEl.onclick = () => {
+  if (!bj.inHand || bj.finished) return;
+
+  bj.player.push(bj.deck.pop());
+  renderHand(playerCardsEl, bj.player);
+  updateTotals(true);
+
+  const pt = total(bj.player);
+  if (pt > 21) {
+    renderHand(dealerCardsEl, bj.dealer, false);
+    updateTotals(false);
+    finishHand("lose");
+  }
+};
+
+bjStandEl.onclick = () => {
+  if (!bj.inHand || bj.finished) return;
+
+  renderHand(dealerCardsEl, bj.dealer, false);
+  updateTotals(false);
+
+  while (total(bj.dealer) < 17) {
+    bj.dealer.push(bj.deck.pop());
+    renderHand(dealerCardsEl, bj.dealer, false);
+    updateTotals(false);
+  }
+
+  const pt = total(bj.player);
+  const dt = total(bj.dealer);
+
+  if (dt > 21) finishHand("win");
+  else if (pt > dt) finishHand("win");
+  else if (pt === dt) finishHand("push");
+  else finishHand("lose");
+};
+
+bjNewEl.onclick = () => {
+  bj.player = [];
+  bj.dealer = [];
+  bj.bet = 0;
+  bj.inHand = false;
+  bj.finished = false;
+
+  playerCardsEl.innerHTML = "";
+  dealerCardsEl.innerHTML = "";
+  dealerTotalEl.textContent = "";
+  playerTotalEl.textContent = "";
+
+  bjStatusEl.textContent = "Place your bet and deal.";
+
+  bjNewEl.disabled = true;
+  bjHitEl.disabled = true;
+  bjStandEl.disabled = true;
+};
+
+
+    // --- ROULETTE --------------------------------------------------------------
+    const rouBetEl = document.getElementById('rouBet');
+    const rouTypeEl = document.getElementById('rouType');
+    const rouSingleEl = document.getElementById('rouSingle');
+    const rouSpinEl = document.getElementById('rouSpin');
+    const rouStatusEl = document.getElementById('rouStatus');
+    const rouMeterEl = document.getElementById('rouMeter');
+    const rouWheelEl = document.getElementById('rouWheel');
+
+    const REDS = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+    function colorOf(n) {
+      if (n === 0) return 'green';
+      return REDS.has(n) ? 'red' : 'black';
+    }
+    // Render sample wheel tiles (visual cue)
+    function renderWheel() {
+      rouWheelEl.innerHTML = '';
+      for (let i = 0; i <= 36; i++) {
+        const tile = document.createElement('div');
+        tile.textContent = i;
+        const c = colorOf(i);
+        tile.style.background = c === 'red' ? '#3b0f12' : (c === 'black' ? '#0b0b0f' : '#0f3b2d');
+        tile.style.border = '1px solid #2a3046';
+        tile.style.padding = '6px';
+        tile.style.borderRadius = '8px';
+        tile.style.textAlign = 'center';
+        rouWheelEl.appendChild(tile);
+      }
+    }
+    renderWheel();
+
+    rouTypeEl.addEventListener('change', () => {
+      const single = rouTypeEl.value === 'single';
+      rouSingleEl.classList.toggle('hidden', !single);
+    });
+
+    rouSpinEl.onclick = () => {
+      const bet = parseInt(rouBetEl.value, 10);
+      if (isNaN(bet) || bet < 10) { rouStatusEl.textContent = 'Minimum bet is $10.'; return; }
+      if (!state.spend(bet)) { rouStatusEl.textContent = 'Insufficient funds.'; return; }
+
+      const roll = randomInt(0, 36);
+      const c = colorOf(roll);
+      let win = 0;
+
+      const type = rouTypeEl.value;
+      if (type === 'red') win = (c === 'red') ? bet * 2 : 0;
+      else if (type === 'black') win = (c === 'black') ? bet * 2 : 0;
+      else if (type === 'even') win = (roll !== 0 && roll % 2 === 0) ? bet * 2 : 0;
+      else if (type === 'odd') win = (roll !== 0 && roll % 2 === 1) ? bet * 2 : 0;
+      else if (type === 'dozen1') win = (roll >= 1 && roll <= 12) ? bet * 3 : 0;
+      else if (type === 'dozen2') win = (roll >= 13 && roll <= 24) ? bet * 3 : 0;
+      else if (type === 'dozen3') win = (roll >= 25 && roll <= 36) ? bet * 3 : 0;
+      else if (type === 'single') {
+        const pick = parseInt(rouSingleEl.value, 10);
+        if (isNaN(pick) || pick < 0 || pick > 36) {
+          rouStatusEl.textContent = 'Enter a number 0–36 for single bet.';
+          state.win(bet); // refund invalid bet entry
+          return;
+        }
+        win = (pick === roll) ? bet * 36 : 0;
+      }
+
+      if (win > 0) {
+        state.win(win);
+        rouStatusEl.textContent = `Ball: ${roll} (${c}). You won $${win - bet}.`;
+      } else {
+        rouStatusEl.textContent = `Ball: ${roll} (${c}). You lost $${bet}.`;
+      }
+      pulseMeter(rouMeterEl, win > 0 ? 100 : 30);
+    };
+
+    // --- SLOTS -----------------------------------------------------------------
+    const slotBetEl = document.getElementById('slotBet');
+    const slotSpinEl = document.getElementById('slotSpin');
+    const slotStatusEl = document.getElementById('slotStatus');
+    const slotMeterEl = document.getElementById('slotMeter');
+    const reelEls = [document.getElementById('reel1'), document.getElementById('reel2'), document.getElementById('reel3')];
+    const lineChips = document.querySelectorAll('#slotLines .chip');
+
+    const symbols = ['🍒','🍋','⭐','🍀','🔔','💎'];
+
+    let slotLines = 1;
+    lineChips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        lineChips.forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        slotLines = parseInt(chip.dataset.lines, 10);
+        slotStatusEl.textContent = `Playing ${slotLines} line(s).`;
+      });
+    });
+
+    function spinReel(el) {
+      const s = symbols[randomInt(0, symbols.length - 1)];
+      el.textContent = s;
+      return s;
+    }
+
+    slotSpinEl.onclick = async () => {
+      const perLine = parseInt(slotBetEl.value, 10);
+      if (isNaN(perLine) || perLine < 10) { slotStatusEl.textContent = 'Minimum bet per line is $10.'; return; }
+      const totalBet = perLine * slotLines;
+      if (!state.spend(totalBet)) { slotStatusEl.textContent = 'Insufficient funds.'; return; }
+
+      // simple spin animation
+      const spins = 10;
+      for (let i = 0; i < spins; i++) {
+        reelEls.forEach(el => el.textContent = symbols[randomInt(0, symbols.length - 1)]);
+        await new Promise(r => setTimeout(r, 60 + i*10));
+      }
+
+      const r1 = spinReel(reelEls[0]);
+      const r2 = spinReel(reelEls[1]);
+      const r3 = spinReel(reelEls[2]);
+
+      // Evaluate horizontal lines (center) and simple diagonal lines based on selected count
+      const lines = [];
+      // Center line (the only visible one in this simple UI)
+      lines.push([r1, r2, r3]);
+      if (slotLines >= 3) {
+        // add two diagonals (same symbols used since UI shows single row; treated as virtual diagonals)
+        lines.push([r1, r2, r3]); // diag 1
+        lines.push([r1, r2, r3]); // diag 2
+      }
+      if (slotLines >= 5) {
+        // add two extra virtual lines
+        lines.push([r1, r2, r3]);
+        lines.push([r1, r2, r3]);
+      }
+
+      let payout = 0;
+      let lineWins = 0;
+      for (const L of lines) {
+        const [a,b,c] = L;
+        if (a === b && b === c) { payout += perLine * 10; lineWins++; }
+        else if (a === b || b === c || a === c) { payout += perLine * 2; lineWins++; }
+      }
+
+      if (payout > 0) {
+        state.win(payout);
+        slotStatusEl.textContent = `Won $${payout - totalBet} on ${lineWins} line(s).`;
+      } else {
+        slotStatusEl.textContent = `No win. Lost $${totalBet}.`;
+      }
+      pulseMeter(slotMeterEl, payout > 0 ? 100 : 30);
+    };
+  </script>
+</body>
+</html>

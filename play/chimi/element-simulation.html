@@ -1,0 +1,589 @@
+<ElementSimulation>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Elements Simulation — Falling Sand</title>
+<style>
+  :root{
+    --bg:#0b1020; --panel:#0f1724; --muted:#99a0b3; --accent:#7dd3fc;
+    --btn:#111827; --btn-hover:#1f2937;
+  }
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Arial;color:#e6eef8;background:var(--bg)}
+  .app{display:flex;height:100vh;gap:12px;padding:12px;box-sizing:border-box}
+  .left{flex:1;display:flex;flex-direction:column;border-radius:12px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,0.6)}
+  canvas{display:block;width:100%;height:100%;background:linear-gradient(180deg,#031022 0%, #031b29 100%);image-rendering:pixelated}
+  .controls{width:360px;min-width:300px;background:linear-gradient(180deg,var(--panel),#071125);border-radius:12px;padding:12px;color:var(--muted);box-shadow:0 8px 30px rgba(2,6,23,0.6);display:flex;flex-direction:column;gap:12px}
+  h1{margin:0;color:#e6f6ff;font-size:1.1rem}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .palette{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+  .elbtn{padding:8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.04);cursor:pointer;color:var(--muted);display:flex;align-items:center;gap:8px}
+  .elbtn.selected{outline:2px solid var(--accent);border-color:rgba(125,211,252,0.12);color:#dff6ff}
+  .toolbar{display:flex;gap:8px}
+  button, input[type=range], select{font:inherit}
+  button{background:var(--btn);color:#dce8f6;border:0;padding:8px 10px;border-radius:8px;cursor:pointer}
+  button:hover{background:var(--btn-hover)}
+  .small{font-size:0.85rem;padding:6px 8px}
+  .info{font-size:0.85rem;color:var(--muted);line-height:1.2}
+  .footer{margin-top:auto;font-size:0.8rem;color:#8fa6c2}
+  .stats{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{background:rgba(255,255,255,0.02);padding:6px 8px;border-radius:999px;border:1px solid rgba(255,255,255,0.03);color:#bcd9ef}
+  .toggle{display:inline-flex;align-items:center;gap:8px}
+  input[type=range]{width:100%}
+  label{font-size:0.85rem;color:#bbd7ef}
+  .row-between{display:flex;justify-content:space-between;align-items:center;gap:8px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="left">
+    <canvas id="canvas"></canvas>
+  </div>
+
+  <aside class="controls" aria-label="Controls">
+    <h1>Elements Simulation</h1>
+    <div class="row info">Click and drag on the canvas to paint. Use brush size & element selection. Save/load state or export image.</div>
+
+    <div class="row">
+      <div class="palette" id="palette"></div>
+    </div>
+
+    <div class="row">
+      <label>Brush size: <span id="brushVal">6</span></label>
+      <input id="brush" type="range" min="1" max="40" value="6">
+    </div>
+
+    <div class="row">
+      <div class="toolbar">
+        <button id="playPause" class="small">Pause</button>
+        <button id="step" class="small">Step</button>
+        <button id="clear" class="small">Clear</button>
+        <button id="save" class="small">Save JSON</button>
+        <button id="loadBtn" class="small">Load JSON</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <label>Simulation speed: <span id="speedVal">1</span>x</label>
+      <input id="speed" type="range" min="0.25" max="3" step="0.25" value="1">
+    </div>
+
+    <div class="row">
+      <div class="stats">
+        <div class="chip" id="fps">FPS: —</div>
+        <div class="chip" id="particles">Particles: 0</div>
+        <div class="chip" id="gravity">Gravity: On</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <label>Gravity</label>
+      <select id="gravityMode">
+        <option value="down">Down</option>
+        <option value="none">Off</option>
+        <option value="random">Chaotic</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <label>Export snapshot</label>
+      <button id="export" class="small">Export PNG</button>
+    </div>
+
+    <div class="row">
+      <label>Load example</label>
+      <button id="example" class="small">Random world</button>
+    </div>
+
+    <div class="footer">Built with canvas • Optimized updates • Enjoy tweaking the rules</div>
+    <input id="fileIn" type="file" accept="application/json" style="display:none">
+  </aside>
+</div>
+
+<script>
+/* Elements Simulation — Falling-sand style
+   Single-file, reasonably optimized.
+   Grid-based cellular automaton using typed arrays.
+*/
+
+(() => {
+  // Canvas & sizing
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  // logical grid size (smaller = faster). We'll scale canvas to fit.
+  const GRID_W = 240;
+  const GRID_H = 150;
+  canvas.width = GRID_W;
+  canvas.height = GRID_H;
+  // Style scale to fit left panel
+  function fitCanvas() {
+    // Fill left panel
+    const leftEl = document.querySelector('.left');
+    const rect = leftEl.getBoundingClientRect();
+    // scale to maintain aspect ratio
+    const scale = Math.min(rect.width / GRID_W, rect.height / GRID_H);
+    canvas.style.width = Math.floor(GRID_W * scale) + 'px';
+    canvas.style.height = Math.floor(GRID_H * scale) + 'px';
+  }
+  window.addEventListener('resize', fitCanvas);
+  fitCanvas();
+
+  // Elements definition
+  const ELEMENT = {
+    EMPTY: 0,
+    SAND: 1,
+    WATER: 2,
+    OIL: 3,
+    FIRE: 4,
+    STEAM: 5,
+    WOOD: 6,
+    STONE: 7,
+    SMOKE: 8,
+  };
+  const ELEMENT_META = {
+    [ELEMENT.EMPTY]: {name:'Empty', color:[0,0,0,0], passable:true, density:0},
+    [ELEMENT.SAND]: {name:'Sand', color:[194,178,128,255], passable:false, density:3},
+    [ELEMENT.WATER]: {name:'Water', color:[74,144,226,220], passable:true, density:1},
+    [ELEMENT.OIL]: {name:'Oil', color:[60,40,18,220], passable:true, density:0.9},
+    [ELEMENT.FIRE]: {name:'Fire', color:[255,140,40,200], passable:true, density:0, lifetime:60},
+    [ELEMENT.STEAM]: {name:'Steam', color:[180,200,220,160], passable:true, density:0, lifetime:120},
+    [ELEMENT.WOOD]: {name:'Wood', color:[88,57,29,255], passable:false, density:4, flammable:true},
+    [ELEMENT.STONE]: {name:'Stone', color:[120,120,120,255], passable:false, density:100},
+    [ELEMENT.SMOKE]: {name:'Smoke', color:[80,80,86,150], passable:true, density:0},
+  };
+  const paletteOrder = [ELEMENT.SAND, ELEMENT.WATER, ELEMENT.OIL, ELEMENT.FIRE, ELEMENT.STEAM, ELEMENT.WOOD, ELEMENT.STONE, ELEMENT.SMOKE];
+
+  // Grid storage (Uint8Array for element id)
+  const size = GRID_W * GRID_H;
+  const grid = new Uint8Array(size);      // element id
+  const life = new Int16Array(size);      // for particles with lifetime (fire, steam)
+  // A "dirty" flag could be used but we'll draw full scaled image for simplicity
+  // Utility
+  const idx = (x,y) => (y*GRID_W + x);
+  function inBounds(x,y){ return x>=0 && y>=0 && x<GRID_W && y<GRID_H; }
+
+  // Rendering: ImageData buffer
+  const imgData = ctx.createImageData(GRID_W, GRID_H);
+  function render() {
+    const data = imgData.data;
+    for (let i=0;i<size;i++){
+      const id = grid[i];
+      const meta = ELEMENT_META[id] || ELEMENT_META[ELEMENT.EMPTY];
+      const off = i*4;
+      const c = meta.color || [0,0,0,0];
+      data[off] = c[0];
+      data[off+1] = c[1];
+      data[off+2] = c[2];
+      data[off+3] = c[3] ?? 255;
+    }
+    ctx.putImageData(imgData, 0, 0);
+  }
+
+  // Simulation state
+  let running = true;
+  let lastTime = performance.now();
+  let fps = 0;
+  let frameCount = 0, fpsTimer = performance.now();
+  let simSpeed = 1; // multiplier
+  let gravityMode = 'down'; // 'down', 'none', 'random'
+
+  // Update rules (one pass)
+  const rng = (n)=>Math.floor(Math.random()*n);
+  function stepOnce() {
+    // We'll iterate from bottom to top for falling behavior
+    // Use simple swapping rules; to avoid artifacts do random order per row
+    for (let y=GRID_H-1;y>=0;y--){
+      // vary direction to avoid bias
+      const leftFirst = Math.random() < 0.5;
+      for (let x=0;x<GRID_W;x++){
+        const i = idx(x,y);
+        const id = grid[i];
+        if (id === ELEMENT.EMPTY) continue;
+        switch(id){
+          case ELEMENT.SAND:
+            // sand falls down if empty, else try down-left or down-right
+            {
+              const below = y+1;
+              if (below < GRID_H){
+                const iDown = idx(x,below);
+                if (grid[iDown] === ELEMENT.EMPTY || ELEMENT_META[grid[iDown]].density < ELEMENT_META[ELEMENT.SAND].density){
+                  swap(i, iDown);
+                } else {
+                  // try diagonals
+                  const dxs = leftFirst ? [-1,1] : [1,-1];
+                  let moved = false;
+                  for (let d of dxs){
+                    const nx = x + d;
+                    const ny = below;
+                    if (!inBounds(nx,ny)) continue;
+                    const j = idx(nx,ny);
+                    if (grid[j] === ELEMENT.EMPTY || ELEMENT_META[grid[j]].density < ELEMENT_META[ELEMENT.SAND].density){
+                      swap(i, j); moved = true; break;
+                    }
+                  }
+                  if(!moved){
+                    // try to shift sideways occasionally
+                    const side = leftFirst ? x-1 : x+1;
+                    if (inBounds(side,y) && grid[idx(side,y)] === ELEMENT.EMPTY) swap(i, idx(side,y));
+                  }
+                }
+              }
+            }
+            break;
+
+          case ELEMENT.WATER:
+          case ELEMENT.OIL:
+            // fluids: move down if possible, else slide sideways, and oil floats on water
+            {
+              const below = y+1;
+              const density = ELEMENT_META[id].density;
+              if (below < GRID_H){
+                const j = idx(x,below);
+                const other = grid[j];
+                if (other === ELEMENT.EMPTY || ELEMENT_META[other].density < density){
+                  swap(i,j);
+                  break;
+                }
+              }
+              // sideways random slide
+              const dirs = Math.random() < 0.5 ? [1,-1] : [-1,1];
+              for (let d of dirs){
+                const nx = x + d;
+                if (!inBounds(nx,y)) continue;
+                const j = idx(nx,y);
+                if (grid[j] === ELEMENT.EMPTY){
+                  swap(i,j); break;
+                }
+              }
+            }
+            break;
+
+          case ELEMENT.FIRE:
+            // fire consumes adjacent flammable blocks, spreads upward and eventually dies
+            {
+              const lifeLeft = life[i];
+              if (lifeLeft <= 0){
+                // fade into smoke
+                grid[i] = ELEMENT.SMOKE;
+                life[i] = 80;
+                break;
+              }
+              life[i] = lifeLeft - 1;
+              // try to ignite neighbors
+              const attempts = 3;
+              for (let a=0;a<attempts;a++){
+                const nx = x + (rng(3)-1);
+                const ny = y + (rng(3)-1);
+                if (!inBounds(nx,ny)) continue;
+                const j = idx(nx,ny);
+                const other = grid[j];
+                if (other === ELEMENT.WOOD && Math.random() < 0.25){
+                  grid[j] = ELEMENT.FIRE;
+                  life[j] = 60 + rng(60);
+                } else if ((other === ELEMENT.OIL || other === ELEMENT.WATER) && other !== ELEMENT.EMPTY){
+                  // oil catches easily, water extinguishes
+                  if (other === ELEMENT.OIL && Math.random() < 0.6){
+                    grid[j] = ELEMENT.FIRE;
+                    life[j] = 80 + rng(60);
+                  }
+                  if (other === ELEMENT.WATER && Math.random() < 0.3){
+                    // extinguish this fire
+                    grid[i] = ELEMENT.STEAM;
+                    life[idx(x,y)] = 40 + rng(80);
+                  }
+                }
+              }
+              // fire tends to rise: try to move up if spot is free
+              const up = y-1;
+              if (up >= 0 && (grid[idx(x,up)] === ELEMENT.EMPTY || ELEMENT_META[grid[idx(x,up)]].density < 0.1)){
+                swap(i, idx(x,up));
+              } else {
+                // small chance to move sideways/up
+                const dx = rng(3)-1;
+                const j = idx(x+dx, y-1);
+                if (inBounds(x+dx,y-1) && grid[j] === ELEMENT.EMPTY) swap(i,j);
+              }
+            }
+            break;
+
+          case ELEMENT.STEAM:
+          case ELEMENT.SMOKE:
+            // rise upward and dissipate
+            {
+              const lifeLeft = life[i];
+              if (lifeLeft <= 0){
+                grid[i] = ELEMENT.EMPTY;
+                break;
+              }
+              life[i] = lifeLeft - 1;
+              const up = y-1;
+              if (up >= 0){
+                const target = idx(x,up);
+                if (grid[target] === ELEMENT.EMPTY){
+                  swap(i,target);
+                } else {
+                  // drift sideways
+                  const dx = Math.random()<0.5 ? -1 : 1;
+                  if (inBounds(x+dx,y-1) && grid[idx(x+dx,y-1)] === ELEMENT.EMPTY){
+                    swap(i, idx(x+dx,y-1));
+                  }
+                }
+              }
+            }
+            break;
+
+          case ELEMENT.WOOD:
+            // inert unless burned
+            // occasionally try to fall if supporting block removed (like sand for heavy wood)
+            if (y+1 < GRID_H){
+              const down = idx(x,y+1);
+              if (grid[down] === ELEMENT.EMPTY){
+                swap(i, down);
+              }
+            }
+            break;
+
+          case ELEMENT.STONE:
+            // static — no movement
+            break;
+
+          default:
+            break;
+        }
+      }
+    }
+  }
+
+  function swap(i, j){
+    const ti = grid[i];
+    grid[i] = grid[j];
+    grid[j] = ti;
+    const li = life[i];
+    life[i] = life[j];
+    life[j] = li;
+  }
+
+  // Loop
+  function loop(now) {
+    // frame limiter and sim speed
+    let dt = (now - lastTime) / 1000;
+    lastTime = now;
+    // update fps
+    frameCount++;
+    if (now - fpsTimer > 500){
+      fps = Math.round((frameCount) / ((now - fpsTimer)/1000));
+      fpsTimer = now;
+      frameCount = 0;
+      document.getElementById('fps').textContent = 'FPS: ' + fps;
+      document.getElementById('particles').textContent = 'Particles: ' + countParticles();
+    }
+
+    if (running){
+      // attempt multiple sim steps depending on speed
+      const iterations = Math.max(1, Math.round(simSpeed));
+      for (let k=0;k<iterations;k++) stepOnce();
+    }
+
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  function countParticles(){
+    let c = 0;
+    for (let i=0;i<size;i++) if (grid[i] !== ELEMENT.EMPTY) c++;
+    return c;
+  }
+
+  // Input / painting
+  let mouseDown = false;
+  let brush = parseInt(document.getElementById('brush').value,10);
+  let selected = ELEMENT.SAND;
+  const paletteEl = document.getElementById('palette');
+
+  function createPalette(){
+    for (const id of paletteOrder){
+      const bt = document.createElement('button');
+      bt.className = 'elbtn';
+      bt.title = ELEMENT_META[id].name;
+      bt.dataset.id = id;
+      bt.innerHTML = `<div style="width:20px;height:14px;border-radius:3px;background:rgba(${ELEMENT_META[id].color.slice(0,3).join(',')},${(ELEMENT_META[id].color[3]??255)/255});box-shadow:0 1px 2px rgba(0,0,0,0.6);border:1px solid rgba(255,255,255,0.03)"></div><div style="flex:1;text-align:left;font-size:0.9rem;color:var(--muted)">${ELEMENT_META[id].name}</div>`;
+      paletteEl.appendChild(bt);
+      bt.addEventListener('click', ()=> {
+        selected = Number(bt.dataset.id);
+        document.querySelectorAll('.elbtn').forEach(e=>e.classList.remove('selected'));
+        bt.classList.add('selected');
+      });
+      if (id === selected) bt.classList.add('selected');
+    }
+  }
+  createPalette();
+
+  // helper to place element at canvas coordinates (logical grid)
+  function placeAtCanvas(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const sx = (clientX - rect.left) * (canvas.width / rect.width);
+    const sy = (clientY - rect.top) * (canvas.height / rect.height);
+    const cx = Math.floor(sx);
+    const cy = Math.floor(sy);
+    drawBrush(cx, cy, brush, selected);
+  }
+
+  function drawBrush(cx, cy, r, id){
+    const r2 = r * r;
+    for (let dy = -r; dy <= r; dy++){
+      const y = cy + dy;
+      if (y < 0 || y >= GRID_H) continue;
+      const dxmax = Math.floor(Math.sqrt(r2 - dy*dy));
+      for (let dx = -dxmax; dx <= dxmax; dx++){
+        const x = cx + dx;
+        if (x < 0 || x >= GRID_W) continue;
+        const i = idx(x,y);
+        grid[i] = id;
+        // set special properties
+        if (id === ELEMENT.FIRE) life[i] = 60 + rng(80);
+        if (id === ELEMENT.STEAM || id === ELEMENT.SMOKE) life[i] = 40 + rng(120);
+      }
+    }
+  }
+
+  canvas.addEventListener('pointerdown', (e)=> { mouseDown = true; placeAtCanvas(e.clientX, e.clientY); });
+  canvas.addEventListener('pointermove', (e)=> { if (mouseDown) placeAtCanvas(e.clientX, e.clientY); });
+  window.addEventListener('pointerup', ()=> mouseDown = false);
+
+  // Controls
+  document.getElementById('brush').addEventListener('input', (e)=> {
+    brush = Number(e.target.value); document.getElementById('brushVal').textContent = brush;
+  });
+
+  document.getElementById('playPause').addEventListener('click', (e) => {
+    running = !running;
+    e.target.textContent = running ? 'Pause' : 'Play';
+  });
+
+  document.getElementById('step').addEventListener('click', ()=> { stepOnce(); render(); });
+
+  document.getElementById('clear').addEventListener('click', ()=> {
+    grid.fill(ELEMENT.EMPTY); life.fill(0); render();
+  });
+
+  document.getElementById('speed').addEventListener('input', (e)=> {
+    simSpeed = Number(e.target.value);
+    document.getElementById('speedVal').textContent = simSpeed;
+  });
+
+  document.getElementById('gravityMode').addEventListener('change', (e)=> {
+    gravityMode = e.target.value;
+    document.getElementById('gravity').textContent = 'Gravity: ' + (gravityMode === 'down' ? 'On' : gravityMode === 'none' ? 'Off' : 'Chaotic');
+  });
+
+  // Save/Load JSON: exports grid array + life
+  function saveJSON(){
+    const payload = {
+      w: GRID_W, h: GRID_H,
+      grid: Array.from(grid),
+      life: Array.from(life),
+    };
+    const blob = new Blob([JSON.stringify(payload)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'elements-sim.json'; a.click();
+    URL.revokeObjectURL(url);
+  }
+  document.getElementById('save').addEventListener('click', saveJSON);
+
+  // load via file input
+  const fileIn = document.getElementById('fileIn');
+  document.getElementById('loadBtn').addEventListener('click', ()=> fileIn.click());
+  fileIn.addEventListener('change', (ev)=>{
+    const f = ev.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const obj = JSON.parse(e.target.result);
+        if (obj.w === GRID_W && obj.h === GRID_H){
+          for (let i=0;i<size;i++){ grid[i] = obj.grid[i] || 0; life[i] = obj.life[i] || 0; }
+          render();
+        } else {
+          alert('Saved file has different resolution. Use a matching GRID_W/GRID_H.');
+        }
+      } catch(err){ alert('Failed to load: ' + err); }
+    };
+    reader.readAsText(f);
+  });
+
+  // Export PNG
+  document.getElementById('export').addEventListener('click', ()=> {
+    // create a temporary canvas scaled up for nicer image
+    const scale = 3;
+    const tmp = document.createElement('canvas');
+    tmp.width = GRID_W*scale; tmp.height = GRID_H*scale;
+    const tctx = tmp.getContext('2d');
+    // draw imageData scaled nearest-neighbor
+    const tempImg = ctx.getImageData(0,0,GRID_W,GRID_H);
+    // create an offscreen canvas to draw pixelated image
+    const off = document.createElement('canvas');
+    off.width = GRID_W; off.height = GRID_H;
+    off.getContext('2d').putImageData(tempImg,0,0);
+    tctx.imageSmoothingEnabled = false;
+    tctx.drawImage(off,0,0,tmp.width,tmp.height);
+    const dataURL = tmp.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = dataURL; a.download = 'elements-sim.png'; a.click();
+  });
+
+  // Load example: random stacks & shapes
+  document.getElementById('example').addEventListener('click', ()=>{
+    grid.fill(ELEMENT.EMPTY); life.fill(0);
+    // floor
+    for (let x=0;x<GRID_W;x++){
+      for (let y=GRID_H-10; y<GRID_H; y++){
+        grid[idx(x,y)] = ELEMENT.STONE;
+      }
+    }
+    // random blobs: water, sand, oil
+    function blob(cx,cy,r,id){
+      for (let y=cy-r; y<=cy+r; y++){
+        for (let x=cx-r; x<=cx+r; x++){
+          if (!inBounds(x,y)) continue;
+          if ((x-cx)*(x-cx) + (y-cy)*(y-cy) <= r*r) grid[idx(x,y)] = id;
+        }
+      }
+    }
+    blob(40,30,14,ELEMENT.WATER);
+    blob(70,20,10,ELEMENT.SAND);
+    blob(120,30,12,ELEMENT.OIL);
+    // a tree
+    for (let y=GRID_H-11; y>GRID_H-19; y--) grid[idx(200,y)] = ELEMENT.WOOD;
+    for (let dx=-6; dx<=6; dx++){
+      for (let dy=-3; dy<=3; dy++){
+        if (Math.abs(dx)+Math.abs(dy) < 8) grid[idx(200+dx, GRID_H-19+dy)] = ELEMENT.WOOD;
+      }
+    }
+    render();
+  });
+
+  // keyboard shortcuts
+  window.addEventListener('keydown', (e) => {
+    if (e.key === ' ') { running = !running; document.getElementById('playPause').textContent = running ? 'Pause' : 'Play'; }
+    if (e.key === 'c') { grid.fill(ELEMENT.EMPTY); life.fill(0); }
+  });
+
+  // count particles display updater
+  setInterval(()=> {
+    document.getElementById('particles').textContent = 'Particles: ' + countParticles();
+  }, 1000);
+
+  // start loop
+  requestAnimationFrame(loop);
+
+  // initial render
+  render();
+
+  // expose a couple helpers to window for tinkering in console
+  window.SIM = {grid, life, ELEMENT, ELEMENT_META, render, stepOnce, countParticles, GRID_W, GRID_H};
+
+})();
+</script>
+</body>
+</html>

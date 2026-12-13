@@ -7,8 +7,21 @@ const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt
 
 document.documentElement.style.setProperty("--accent", J.settings.accent);
 
+// Games that come with Jetstream, in play/chimi/ (they open straight from this site), and
+// chimi's other games on GitHub Pages.
+const OWN = new URL("../play/chimi/", location.href).href;
+const CHIMI = "https://chimithechango.github.io/";
+
 // Each was checked to load through the proxy. Made and hosted by their own developers.
 const GAMES = [
+	// My games
+	{ name: "Wasteland RPG", url: CHIMI + "Wasteland-RPG/", cat: "mine", img: CHIMI + "Wasteland-RPG/caps_icon.png", emoji: "☢️", c: ["#65a30d", "#1a2e05"], desc: "A post-apocalyptic RPG in a retro terminal: 100+ locations, V.A.T.S. combat, companions and your own C.A.M.P." },
+	{ name: "chimiNES", url: CHIMI + "chimiNES/", cat: "mine", img: CHIMI + "chimiNES/cartridge.png", emoji: "👾", c: ["#38bdf8", "#1e1b4b"], desc: "A NES emulator with a console-style home screen, CRT effects, save states and 28 themes. Load your own ROMs." },
+	{ name: "Neon Arcade", url: OWN + "neon-arcade.html", cat: "mine", noPic: true, emoji: "🎰", c: ["#a855f7", "#1e1b4b"], desc: "Blackjack, roulette and slots with pretend money." },
+	{ name: "Business Clicker", url: OWN + "business-clicker.html", cat: "mine", noPic: true, emoji: "💼", c: ["#22c55e", "#052e16"], desc: "Click to earn, buy lemonade stands and factories, and grow your business empire." },
+	{ name: "Stock Market Simulator", url: OWN + "stock-market-simulator.html", cat: "mine", noPic: true, emoji: "📈", c: ["#10b981", "#0f172a"], desc: "Buy low, sell high as prices move." },
+	{ name: "Scam Clicker", url: OWN + "scam-clicker.html", cat: "mine", noPic: true, emoji: "🕵️", c: ["#f43f5e", "#3f0d1a"], desc: "A silly clicker about running scams. Don't try this at home." },
+	{ name: "Element Simulation", url: OWN + "element-simulation.html", cat: "mine", noPic: true, emoji: "🧪", c: ["#f59e0b", "#7c2d12"], desc: "A falling-sand toy: pour sand, water, fire and more and watch them react." },
 	// Action & arcade
 	{ name: "Subway Surfers", url: "https://poki.com/en/g/subway-surfers", cat: "action", emoji: "🏄", c: ["#ff9a3c", "#e2463f"], desc: "Dodge trains and grab coins in the endless runner." },
 	{ name: "Temple Run 2", url: "https://poki.com/en/g/temple-run-2", cat: "action", emoji: "🏃", c: ["#e0a43a", "#7a4a1d"], desc: "Run, jump and slide away from the temple guardian." },
@@ -55,11 +68,14 @@ const GAMES = [
 	{ name: "CrazyGames", url: "https://www.crazygames.com/", cat: "sites", emoji: "🕹️", c: ["#a855f7", "#4c1d95"], desc: "Thousands of browser games." },
 ];
 
+for (const g of GAMES) if (g.cat === "mine") g.host = "Made by chimi";
+
 const svg = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;
 const CATS = [
 	["all", "All games", svg('<rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />')],
 	["favorites", "Favorites", svg('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />')],
 	["recent", "Recently played", svg('<circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />')],
+	["mine", "My games", svg('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="currentColor" stroke="none" opacity=".25" /><path d="M7 21v-2a5 5 0 0 1 10 0v2M12 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" />')],
 	["action", "Action", svg('<path d="M13 2L4 14h7l-1 8 9-12h-7z" />')],
 	["sports", "Racing & sports", svg('<circle cx="12" cy="12" r="9" /><path d="M12 3v18M3 12h18" />')],
 	["multiplayer", "Multiplayer", svg('<circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6" />')],
@@ -303,7 +319,7 @@ function inCat(g, id) {
 
 function card(g) {
 	const fav = favorites.has(g.url);
-	return `<div class="game" role="link" tabindex="0" data-url="${escapeHtml(g.url)}"${g.img ? ` data-img="${escapeHtml(g.img)}"` : ""}>
+	return `<div class="game" role="link" tabindex="0" data-url="${escapeHtml(g.url)}"${g.img ? ` data-img="${escapeHtml(g.img)}"` : ""}${g.noPic ? " data-nopic" : ""}>
 		<div class="art" style="--c1:${g.c[0]};--c2:${g.c[1]}"><span class="emoji">${g.emoji}</span><img alt="" /></div>
 		<div class="info">
 			<div class="name">${escapeHtml(g.name)}</div>
@@ -406,11 +422,16 @@ function loadPictures() {
 	for (const el of document.querySelectorAll(".game")) {
 		const img = el.querySelector(".art img");
 		const url = el.dataset.url;
+		if (el.hasAttribute("data-nopic")) continue; // its emoji is its picture
 		if (el.dataset.img) {
 			// GameDistribution gives each game's picture: load it straight from its image server, or
 			// through the proxy if a network blocks that.
 			img.loading = "lazy";
-			img.onload = () => img.classList.add("shown");
+			img.onload = () => {
+				const w = img.naturalWidth, h = img.naturalHeight;
+				if (w <= 300 && Math.abs(w - h) < w * 0.15) img.classList.add("icon");
+				img.classList.add("shown");
+			};
 			img.onerror = () => {
 				img.onerror = null;
 				J.proxied(el.dataset.img).then((src) => img.isConnected && (img.src = src), () => {});
@@ -502,6 +523,7 @@ $("list").addEventListener("keydown", (e) => {
 		play(g.dataset.url, e.ctrlKey || e.metaKey);
 	}
 });
+$("emulators").addEventListener("click", () => J.open("jetstream://emulators"));
 $("random").addEventListener("click", () => {
 	const pool = GAMES.filter((g) => g.cat !== "sites");
 	play(pool[Math.floor(Math.random() * pool.length)].url, false);

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Scam Clicker</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #111; color: #eee; padding: 20px; }
+    h1 { margin-top: 0; }
+    button { padding: 8px 14px; margin: 4px 0; cursor: pointer; border-radius: 6px; border: none; }
+    #gameContainer { display: flex; gap: 20px; }
+    .panel { background: #222; padding: 16px; border-radius: 10px; width: 300px; }
+    .item { background: #333; padding: 10px; border-radius: 8px; margin-bottom: 10px; }
+    .rebirthBox { background: #550; padding: 12px; border-radius: 10px; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <h1>Scam Clicker</h1>
+  <div id="stats">
+    Money: $<span id="money">0</span><br>
+    Income per click: $<span id="ipc">1</span><br>
+    Income per second: $<span id="ips">0</span><br>
+    Rebirth Multiplier: x<span id="rebMult">1</span>
+  </div>
+
+  <button onclick="clickScam()">SCAM!</button>
+
+  <div id="gameContainer">
+    <div class="panel">
+      <h2>Employees</h2>
+      <div id="employeeList"></div>
+    </div>
+    <div class="panel">
+      <h2>Scammers</h2>
+      <div id="scammerList"></div>
+    </div>
+    <div class="panel">
+      <h2>Upgrades</h2>
+      <div id="upgradeList"></div>
+    </div>
+  </div>
+
+  <div class="rebirthBox">
+    <h3>Rebirth</h3>
+    <p>Rebirth resets your progress but gives a permanent multiplier (based on total earnings). Costs: $10,000,000</p>
+    <button onclick="attemptRebirth()">Rebirth</button>
+  </div>
+
+  <br><button onclick="saveGame()">Save</button>
+  <button onclick="loadGame()">Load</button>
+  <button onclick="resetGame()">Reset</button>
+
+<script>
+// Core game vars
+let money = 0;
+let totalEarned = 0;
+let incomePerClick = 1;
+let incomePerSecond = 0;
+let rebirthMultiplier = 1;
+
+// Employees (passive income every second)
+let employees = [
+  { name: "Intern", cost: 15, income: 1, owned: 0 },
+  { name: "Junior Scammer", cost: 100, income: 5, owned: 0 },
+  { name: "Senior Scammer", cost: 1100, income: 50, owned: 0 }
+];
+
+// Scammers (generate payout every 5 seconds, but also cause losses randomly)
+let scammers = [
+  { name: "Phone Fraudster", cost: 500, payout: 100, owned: 0 },
+  { name: "Email Phisher", cost: 2500, payout: 600, owned: 0 },
+  { name: "Deepfake Scammer", cost: 20000, payout: 5000, owned: 0 }
+];
+
+// Upgrades (affect click or passive income)
+let upgrades = [
+  {
+    name: "Double Click Power",
+    desc: "Income per click x2",
+    cost: 200,
+    purchased: 0,
+    effect() { incomePerClick *= 2; }
+  },
+  {
+    name: "Passive Boost",
+    desc: "Income per second x2",
+    cost: 1500,
+    purchased: 0,
+    effect() { incomePerSecond *= 2; }
+  }
+];
+
+function clickScam() {
+  let gain = incomePerClick * rebirthMultiplier;
+  money += gain;
+  totalEarned += gain;
+  updateUI();
+}
+
+function buyEmployee(i) {
+  let e = employees[i];
+  if (money >= e.cost) {
+    money -= e.cost;
+    e.owned++;
+    e.cost = Math.floor(e.cost * 1.15);
+    recalcIPS();
+    updateUI();
+  }
+}
+
+function buyScammer(i) {
+  let s = scammers[i];
+  if (money >= s.cost) {
+    money -= s.cost;
+    s.owned++;
+    s.cost = Math.floor(s.cost * 1.20);
+    updateUI();
+  }
+}
+
+function buyUpgrade(i) {
+  let u = upgrades[i];
+  if (money >= u.cost) {
+    money -= u.cost;
+    u.purchased++;
+    u.cost = Math.floor(u.cost * 2.5);
+    u.effect();
+    updateUI();
+  }
+}
+
+function recalcIPS() {
+  incomePerSecond = employees.reduce((sum, e) => sum + e.owned * e.income, 0) * rebirthMultiplier;
+}
+
+// Pay employees every second
+setInterval(() => {
+  money += incomePerSecond;
+  totalEarned += incomePerSecond;
+  updateUI();
+}, 1000);
+
+// Process scammers every 5 seconds
+setInterval(() => {
+  scammers.forEach(s => {
+    if (s.owned > 0) {
+      // payout
+      let payout = s.payout * s.owned * rebirthMultiplier;
+      money += payout;
+      totalEarned += payout;
+      // loss
+      let lossChance = s.owned * 0.1;
+      if (Math.random() < lossChance) {
+        let loss = Math.floor(s.payout * 0.5);
+        money = Math.max(0, money - loss);
+      }
+    }
+  });
+  updateUI();
+}, 5000);
+
+function attemptRebirth() {
+  if (money >= 10000000) {
+    rebirthMultiplier += 1 + Math.floor(totalEarned / 10000000);
+    softReset();
+  }
+}
+
+function softReset() {
+  money = 0;
+  incomePerClick = 1;
+  totalEarned = 0;
+  employees.forEach(e => { e.owned = 0; e.cost = Math.floor(e.cost / 1.15); });
+  scammers.forEach(s => { s.owned = 0; s.cost = Math.floor(s.cost / 1.20); });
+  upgrades.forEach(u => { u.purchased = 0; u.cost = Math.floor(u.cost / 2.5); });
+  recalcIPS();
+  updateUI();
+}
+
+function saveGame() {
+  const data = {
+    money,
+    totalEarned,
+    incomePerClick,
+    rebirthMultiplier,
+    employees,
+    scammers,
+    upgrades: upgrades.map(u => ({ name: u.name, cost: u.cost, purchased: u.purchased })),
+  };
+  localStorage.setItem("scamClickerSave", JSON.stringify(data));
+}
+
+function loadGame() {
+  let raw = localStorage.getItem("scamClickerSave");
+  if (!raw) return;
+  let data = JSON.parse(raw);
+  money = data.money;
+  totalEarned = data.totalEarned;
+  incomePerClick = data.incomePerClick;
+  rebirthMultiplier = data.rebirthMultiplier;
+  employees = data.employees;
+  scammers = data.scammers;
+  // restore upgrade costs/purchases
+  data.upgrades.forEach((u, i) => {
+    upgrades[i].cost = u.cost;
+    upgrades[i].purchased = u.purchased;
+  });
+  recalcIPS();
+  updateUI();
+}
+
+function resetGame() {
+  localStorage.removeItem("scamClickerSave");
+  location.reload();
+}
+
+function updateUI() {
+  document.getElementById("money").textContent = Math.floor(money);
+  document.getElementById("ipc").textContent = incomePerClick;
+  document.getElementById("ips").textContent = incomePerSecond;
+  document.getElementById("rebMult").textContent = rebirthMultiplier;
+
+  document.getElementById("employeeList").innerHTML = employees.map((e,i)=>`
+    <div class="item">
+      <strong>${e.name}</strong><br>
+      Cost: $${e.cost}<br>
+      Income: $${e.income}/s<br>
+      Owned: ${e.owned}<br>
+      <button onclick="buyEmployee(${i})">Buy</button>
+    </div>`).join("");
+
+  document.getElementById("scammerList").innerHTML = scammers.map((s,i)=>`
+    <div class="item">
+      <strong>${s.name}</strong><br>
+      Cost: $${s.cost}<br>
+      Payout: $${s.payout} (every 5s)<br>
+      Owned: ${s.owned}<br>
+      <button onclick="buyScammer(${i})">Buy</button>
+    </div>`).join("");
+
+  document.getElementById("upgradeList").innerHTML = upgrades.map((u,i)=>`
+    <div class="item">
+      <strong>${u.name}</strong><br>
+      ${u.desc}<br>
+      Cost: $${u.cost}<br>
+      Purchased: ${u.purchased}<br>
+      <button onclick="buyUpgrade(${i})">Buy</button>
+    </div>`).join("");
+}
+
+updateUI();
+</script>
+</body>
+</html>

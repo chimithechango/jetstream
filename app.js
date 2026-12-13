@@ -111,6 +111,7 @@ const INTERNAL_PAGES = {
 	settings: { title: "Settings", file: "pages/settings.html", icon: "gear" },
 	history: { title: "History", file: "pages/history.html", icon: "clock" },
 	games: { title: "Games", file: "pages/games.html", icon: "gamepad" },
+	emulators: { title: "Emulators", file: "pages/emulators.html", icon: "joystick" },
 	ai: { title: "AI", file: "pages/ai.html", icon: "sparkle" },
 	chat: { title: "Chat", file: "pages/chat.html", icon: "chat" },
 	source: { title: "Page source", file: "pages/source.html", icon: "code" },
@@ -277,6 +278,7 @@ const ICONS = {
 	code: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5" /></svg>',
 	sparkle: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>',
 	chat: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /><path d="M8.5 11h.01M12 11h.01M15.5 11h.01" /></svg>',
+	joystick: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><path d="M12 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM12 9v6" /><rect x="4" y="15" width="16" height="5" rx="2" /><path d="M7.5 17.5h.01" /></svg>',
 	gamepad: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><path d="M6 8h12a4 4 0 0 1 4 4v1a4 4 0 0 1-7 2.6L14 14h-4l-1 1.6A4 4 0 0 1 2 13v-1a4 4 0 0 1 4-4z" /><path d="M7 10.5v3M5.5 12h3" /><circle cx="16" cy="11" r=".6" /><circle cx="18" cy="13" r=".6" /></svg>',
 };
 
@@ -1090,6 +1092,8 @@ function ownSitePage(url) {
 		return null;
 	}
 	if (u.origin !== location.origin) return null;
+	// Games that come with Jetstream (play/) open like any other page.
+	if (u.pathname.startsWith(BASE + "play/")) return "other";
 	if (u.pathname.startsWith(BASE) || u.pathname + "/" === BASE) return "jetstream";
 	return "other";
 }
@@ -1440,6 +1444,8 @@ $("btn-history").addEventListener("click", () => openInternal("history"));
 $("btn-games").addEventListener("click", () => openInternal("games"));
 $("btn-ai").addEventListener("click", () => openInternal("ai"));
 $("btn-chat").addEventListener("click", () => openInternal("chat"));
+$("btn-emulators").addEventListener("click", () => openInternal("emulators"));
+$("foot-emulators").addEventListener("click", () => openInternal("emulators"));
 $("foot-chat").addEventListener("click", () => openInternal("chat"));
 $("foot-games").addEventListener("click", () => openInternal("games"));
 $("btn-vpn").addEventListener("click", openVpn);
@@ -1731,6 +1737,7 @@ function onKey(e) {
 		p: () => openInternal("games"),
 		i: () => (e.shiftKey ? toggleDevtools() : openInternal("ai")),
 		c: () => openInternal("chat"),
+		e: () => openInternal("emulators"),
 		arrowleft: () => $("btn-back").click(),
 		arrowright: () => $("btn-fwd").click(),
 	};

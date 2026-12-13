@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Stock Market Simulator</title>
+  <style>
+    body {
+      background-color: black;
+      color: white;
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: row;
+      padding: 20px;
+    }
+
+    #main {
+      flex: 3;
+      margin-right: 20px;
+    }
+
+    #sidebar {
+      flex: 1;
+      background-color: #111;
+      padding: 15px;
+      border-left: 2px solid green;
+    }
+
+    input, button {
+      background-color: black;
+      color: white;
+      border: 2px solid green;
+      border-radius: 10px;
+      padding: 5px 10px;
+      margin: 5px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #222;
+    }
+
+    .company {
+      margin-bottom: 10px;
+    }
+
+    .log {
+      margin-top: 20px;
+      white-space: pre-wrap;
+      background: #222;
+      padding: 10px;
+      border: 1px solid green;
+      border-radius: 10px;
+    }
+
+    h1, h2 {
+      color: lime;
+    }
+
+    canvas {
+      background-color: #222;
+      border: 1px solid green;
+      border-radius: 10px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div id="main">
+    <h1>📈 Stock Market Simulator</h1>
+    <div><strong>💵 Money:</strong> $<span id="money">1000</span></div>
+
+    <h2>Create Your Company</h2>
+    <input type="text" id="newCompanyName" placeholder="Company Name">
+    <button onclick="createCompany()">Create</button>
+
+    <h2>Market</h2>
+    <div id="market"></div>
+
+    <h2>Portfolio</h2>
+    <div id="portfolio"></div>
+
+    <div class="log" id="log"></div>
+
+    <h2>📊 Live Stock Trends</h2>
+    <canvas id="liveChart" width="600" height="300"></canvas>
+  </div>
+
+  <div id="sidebar">
+    <h2>📊 Portfolio Chart</h2>
+    <canvas id="chart" width="250" height="200"></canvas>
+
+    <h2>🔔 Notifications</h2>
+    <div id="notifications"></div>
+  </div>
+
+  <script>
+    const realCompanies = {
+      "Apple": { price: 150 },
+      "Tesla": { price: 220 },
+      "Amazon": { price: 130 },
+      "Google": { price: 180 },
+      "Microsoft": { price: 200 },
+      "Meta": { price: 170 },
+      "Netflix": { price: 160 },
+      "Nvidia": { price: 240 }
+    };
+
+    const userCompanies = {};
+    const portfolio = {};
+    const log = [];
+    let money = 1000;
+
+    function createCompany() {
+      const name = document.getElementById("newCompanyName").value;
+      if (!name || realCompanies[name] || userCompanies[name]) {
+        alert("Invalid or duplicate name.");
+        return;
+      }
+      userCompanies[name] = { price: Math.floor(Math.random() * 100) + 50 };
+      log.push(`Created company ${name}`);
+      updateMarket();
+      updateSidebar();
+    }
+
+    function buyStock(name) {
+      const price = getPrice(name);
+      if (money >= price) {
+        portfolio[name] = (portfolio[name] || 0) + 1;
+        money -= price;
+        log.push(`Bought 1 share of ${name} for $${price}`);
+      } else {
+        log.push(`Not enough money to buy ${name}`);
+      }
+      updatePortfolio();
+      updateSidebar();
+    }
+
+    function sellStock(name) {
+      if (portfolio[name] > 0) {
+        const price = getPrice(name);
+        portfolio[name]--;
+        money += price;
+        log.push(`Sold 1 share of ${name} for $${price}`);
+      } else {
+        log.push(`No shares of ${name} to sell`);
+      }
+      updatePortfolio();
+      updateSidebar();
+    }
+
+    function getPrice(name) {
+      return realCompanies[name]?.price || userCompanies[name]?.price || 0;
+    }
+
+    function updateMarket() {
+      const marketDiv = document.getElementById("market");
+      marketDiv.innerHTML = "";
+      const allCompanies = { ...realCompanies, ...userCompanies };
+      for (const name in allCompanies) {
+        const company = allCompanies[name];
+        const div = document.createElement("div");
+        div.className = "company";
+        div.innerHTML = `${name} - $${company.price} 
+          <button onclick="buyStock('${name}')">Buy</button>
+          <button onclick="sellStock('${name}')">Sell</button>`;
+        marketDiv.appendChild(div);
+      }
+    }
+
+    function updatePortfolio() {
+      const portfolioDiv = document.getElementById("portfolio");
+      portfolioDiv.innerHTML = "";
+      for (const name in portfolio) {
+        portfolioDiv.innerHTML += `${name}: ${portfolio[name]} shares<br>`;
+      }
+      document.getElementById("log").textContent = log.slice(-10).join("\n");
+      document.getElementById("money").textContent = money.toFixed(2);
+    }
+
+    function updateSidebar() {
+      const notificationsDiv = document.getElementById("notifications");
+      const lastLog = log.slice(-3).reverse().map(entry => `<div>${entry}</div>`).join("");
+      notificationsDiv.innerHTML = lastLog;
+      drawChart();
+    }
+
+    function drawChart() {
+      const canvas = document.getElementById("chart");
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const keys = Object.keys(portfolio);
+      const maxShares = Math.max(...keys.map(k => portfolio[k]), 1);
+      const barWidth = canvas.width / keys.length;
+
+      keys.forEach((name, i) => {
+        const shares = portfolio[name];
+        const barHeight = (shares / maxShares) * canvas.height;
+        ctx.fillStyle = "lime";
+        ctx.fillRect(i * barWidth, canvas.height - barHeight, barWidth - 5, barHeight);
+        ctx.fillStyle = "white";
+        ctx.font = "10px Arial";
+        ctx.fillText(name, i * barWidth + 2, canvas.height - 5);
+      });
+    }
+
+    // Live chart setup
+    const liveCanvas = document.getElementById("liveChart");
+    const liveCtx = liveCanvas.getContext("2d");
+
+    const liveCompanies = {
+      Apple: { color: "lime", prices: [150] },
+      Tesla: { color: "red", prices: [220] },
+      Amazon: { color: "orange", prices: [130] },
+      Google: { color: "white", prices: [180] },
+      Microsoft: { color: "blue", prices: [200] },
+      Meta: { color: "purple", prices: [170] },
+      Netflix: { color: "pink", prices: [160] },
+      Nvidia: { color: "cyan", prices: [240] }
+    };
+
+    function simulateTrend(price) {
+      const change = (Math.random() - 0.5) * 10;
+      return Math.max(10, price + change);
+    }
+
+    function updateLivePrices() {
+      for (const name in liveCompanies) {
+        const data = liveCompanies[name];
+        const last = data.prices[data.prices.length - 1];
+        const next = simulateTrend(last);
+        data.prices.push(next);
+        if (data.prices.length > 60) data.prices.shift();
+      }
+    }
+
+    function drawLiveChart() {
+      liveCtx.clearRect(0, 0, liveCanvas.width, liveCanvas.height);
+      for (const name in liveCompanies) {
+        const data = liveCompanies[name];
+        liveCtx.strokeStyle = data.color;
+        liveCtx.beginPath();
+        data.prices.forEach((price, i) => {
+          const x = (i / 60) * liveCanvas.width;
+          const y = liveCanvas.height - (price / 300) * liveCanvas.height;
+          if (i === 0) liveCtx.moveTo(x, y);
+          else liveCtx.lineTo(x, y);
+        });
+        liveCtx.stroke();
+      }
+    }
+
+    setInterval(() => {
+      updateLivePrices();
+      drawLiveChart();
+    }, 1000);
+
+    updateMarket();
+    updatePortfolio();
+    updateSidebar();
+  </script>
+</body>
+</html>

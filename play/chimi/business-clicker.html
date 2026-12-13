@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Business Clicker — Fixed Version</title>
+
+<style>
+body{
+  margin:0;
+  font-family:'Segoe UI',sans-serif;
+  background:#000;
+  color:#eee;
+}
+#container{
+  display:flex;
+  height:100vh;
+}
+#clickArea{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  border-right:2px solid #444;
+  padding:20px;
+  position:relative;
+}
+#upgradeArea{
+  flex:1;
+  padding:20px;
+  overflow-y:auto;
+  background:#111;
+}
+h1, h2, h3{
+  margin:10px;
+  color:#00e676;
+  cursor:pointer;
+  user-select:none;
+}
+#money,#stats{
+  font-size:1.5em;
+  margin:10px;
+}
+button{
+  padding:10px 20px;
+  font-size:1em;
+  margin:10px;
+  cursor:pointer;
+  border-radius:12px;
+  border:2px solid #00e676;
+  background:#222;
+  color:#eee;
+  transition:background 0.2s;
+}
+button:hover{background:#333;}
+.upgrade{
+  background:#222;
+  border:1px solid #555;
+  padding:10px;
+  margin-bottom:10px;
+  border-radius:8px;
+}
+input[type=text]{
+  padding:5px;
+  font-size:1em;
+  margin-bottom:10px;
+  border-radius:8px;
+  border:1px solid #00e676;
+  background:#111;
+  color:#eee;
+}
+#alert{
+  position:absolute;
+  top:20px;
+  background:#b71c1c;
+  color:#fff;
+  padding:10px 20px;
+  border-radius:12px;
+  font-weight:bold;
+  border:2px solid #f44336;
+  display:none;
+  animation:fadeOut 1s ease-in-out forwards;
+}
+@keyframes fadeOut{
+  0%{opacity:1;}
+  80%{opacity:1;}
+  100%{opacity:0;}
+}
+#nameBox{
+  background:#000;
+  border:3px solid #00e676;
+  border-radius:20px;
+  padding:20px 40px;
+  margin-bottom:20px;
+  text-align:center;
+}
+#bizName{
+  font-size:2.5em;
+  color:#00e676;
+}
+.collapsed{display:none;}
+.particle{
+  position:absolute;
+  pointer-events:none;
+  color:#00e676;
+  font-weight:bold;
+  font-size:20px;
+  transform:translate(-50%,-50%);
+  opacity:1;
+  animation:floatUp 1s ease-out forwards;
+}
+@keyframes floatUp{
+  0%{ transform:translate(-50%, -50%) translateY(0); opacity:1; }
+  100%{ transform:translate(-50%, -50%) translateY(-60px); opacity:0; }
+}
+#clickBtn{
+  padding:30px 60px;
+  font-size:2em;
+  background:#00e676;
+  color:#000;
+  border-radius:20px;
+  border:4px solid #0f0;
+  font-weight:bold;
+  transition:transform 0.1s,background 0.2s, box-shadow 0.3s;
+  box-shadow:0 0 10px #00e676;
+}
+#clickBtn:hover{
+  background:#33ff99;
+  transform:scale(1.05);
+  box-shadow:0 0 20px #00ff99;
+}
+#clickBtn:active{
+  transform:scale(0.97);
+}
+</style>
+</head>
+
+<body>
+
+<audio id="clickSound" src="https://freesound.org/data/previews/256/256113_3263906-lq.mp3"></audio>
+<audio id="errorSound" src="https://freesound.org/data/previews/331/331912_3248244-lq.mp3"></audio>
+
+<div id="container">
+  <div id="clickArea">
+
+    <div id="nameBox">
+      <h1>💼 <span id="bizName">Your Business</span></h1>
+    </div>
+
+    <input type="text" id="nameInput" placeholder="Name your business">
+    <button onclick="setBusinessName()">Set Name</button>
+
+    <div id="money">$0</div>
+    <div id="stats">💵 1 DPC | ⚙️ 0 DPS</div>
+
+    <button id="clickBtn" onclick="earnMoney(event)">💰 Click to Earn</button>
+
+    <button onclick="saveGame()">💾 Save Game</button>
+    <button onclick="loadGame()">📥 Load Game</button>
+
+    <div id="alert">❌ Not enough money!</div>
+  </div>
+
+  <div id="upgradeArea">
+    <h2 onclick="toggleCategory('upgradeMenu')">▶ Buying Menu</h2>
+
+    <div id="upgradeMenu">
+
+      <h3 onclick="toggleCategory('assetList')">▶ Assets</h3>
+      <div id="assetList"></div>
+
+      <h3 onclick="toggleCategory('employeeList')">▶ Employees</h3>
+      <div id="employeeList"></div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===========================
+    CORE GAME DATA
+=========================== */
+
+let money = 0;
+let incomePerClick = 1;
+let incomePerSecond = 0;
+
+const clickSound = document.getElementById("clickSound");
+const errorSound = document.getElementById("errorSound");
+errorSound.volume = 0.04;
+
+const alertBox = document.getElementById("alert");
+
+const assets = [
+  { name:"Lemonade Stand", base:10, cost:10, income:1, owned:0 },
+  { name:"Factory", base:100, cost:100, income:10, owned:0 },
+  { name:"Office Building", base:500, cost:500, income:50, owned:0 },
+  { name:"Tech Startup", base:2000, cost:2000, income:200, owned:0 },
+  { name:"Global Corporation", base:10000, cost:10000, income:1000, owned:0 }
+];
+
+const employees = [
+  { name:"Intern", base:50, cost:50, income:1, owned:0 },
+  { name:"Sales Rep", base:300, cost:300, income:5, owned:0 },
+  { name:"Manager", base:1500, cost:1500, income:20, owned:0 },
+  { name:"Executive", base:8000, cost:8000, income:100, owned:0 },
+  { name:"AI Assistant", base:40000, cost:40000, income:500, owned:0 }
+];
+
+/* ===========================
+    PARTICLE EFFECT
+=========================== */
+
+function spawnParticle(x,y,amount,critical=false){
+  const p=document.createElement("div");
+  p.className="particle";
+  p.textContent = critical ? `💥 $${amount}` : `+ $${amount}`;
+  p.style.left=x+"px";
+  p.style.top=y+"px";
+  p.style.color = critical ? "#ff0" : "#00e676";
+  document.body.appendChild(p);
+  setTimeout(()=>p.remove(),1000);
+}
+
+/* ===========================
+    CLICK FUNCTION
+=========================== */
+
+function earnMoney(e){
+  let critical = Math.random() < 0.10;
+  let gained = critical ? incomePerClick * 2 : incomePerClick;
+
+  money += gained;
+  clickSound.currentTime=0;
+  clickSound.play();
+
+  updateDisplay();
+  spawnParticle(e.clientX,e.clientY,gained,critical);
+}
+
+/* ===========================
+    BUY FUNCTIONS
+=========================== */
+
+function buyAsset(i){
+  const a = assets[i];
+  if(money >= a.cost){
+    money -= a.cost;
+    a.owned++;
+    incomePerClick += a.income;
+    a.cost = Math.floor(a.cost * 1.5);
+    updateDisplay();
+  } else showAlert();
+}
+
+function buyEmployee(i){
+  const e = employees[i];
+  if(money >= e.cost){
+    money -= e.cost;
+    e.owned++;
+    recomputeDPS();
+    e.cost = Math.floor(e.cost * 1.5);
+    updateDisplay();
+  } else showAlert();
+}
+
+/* ===========================
+    DPS HANDLER
+=========================== */
+
+function recomputeDPS(){
+  incomePerSecond = employees.reduce((t,e)=>t + e.owned * e.income,0);
+}
+
+/* ===========================
+    NAME SYSTEM
+=========================== */
+
+let bonusClaimed = false;
+
+function setBusinessName(){
+  const name = document.getElementById("nameInput").value.trim();
+  if(!name) return;
+
+  document.getElementById("bizName").textContent = name;
+
+  if(name === "PLEASESPEEDINEEDTHIS" && !bonusClaimed){
+    money += 5000;
+    bonusClaimed = true;
+    updateDisplay();
+  }
+}
+
+/* ===========================
+    SAVE SYSTEM (SAFE)
+=========================== */
+
+function saveGame(){
+  const save = {
+    money,
+    incomePerClick,
+    bonusClaimed,
+    assets: assets.map(a=>({cost:a.cost,owned:a.owned})),
+    employees: employees.map(e=>({cost:e.cost,owned:e.owned})),
+    bizName: document.getElementById("bizName").textContent
+  };
+  localStorage.setItem("BCSave",JSON.stringify(save));
+  alert("Game Saved!");
+}
+
+function loadGame(){
+  const data = localStorage.getItem("BCSave");
+  if(!data) return alert("No save found!");
+
+  const s = JSON.parse(data);
+
+  money = s.money;
+  incomePerClick = s.incomePerClick;
+  bonusClaimed = s.bonusClaimed;
+
+  s.assets.forEach((x,i)=>{
+    assets[i].owned = x.owned;
+    assets[i].cost = x.cost;
+  });
+
+  s.employees.forEach((x,i)=>{
+    employees[i].owned = x.owned;
+    employees[i].cost = x.cost;
+  });
+
+  document.getElementById("bizName").textContent = s.bizName;
+
+  recomputeDPS();
+  updateDisplay();
+
+  alert("Game Loaded!");
+}
+
+/* ===========================
+    ALERT POPUP
+=========================== */
+
+function showAlert(){
+  errorSound.currentTime=0;
+  errorSound.play();
+
+  alertBox.style.display="block";
+  alertBox.style.opacity="1";
+  setTimeout(()=>alertBox.style.display="none",1000);
+}
+
+/* ===========================
+    UI
+=========================== */
+
+function toggleCategory(id){
+  document.getElementById(id).classList.toggle("collapsed");
+}
+
+function updateDisplay(){
+  if(money < 0) money = 0;
+
+  document.getElementById("money").textContent =
+    `$${money.toLocaleString()}`;
+
+  document.getElementById("stats").textContent =
+    `💵 ${incomePerClick} DPC | ⚙️ ${incomePerSecond} DPS`;
+
+  document.getElementById("assetList").innerHTML =
+    assets.map((a,i)=>`
+      <div class="upgrade">
+        <strong>${a.name}</strong><br>
+        Cost: $${a.cost.toLocaleString()}<br>
+        Adds $${a.income} per click<br>
+        Owned: ${a.owned}<br>
+        <button onclick="buyAsset(${i})">Buy</button>
+      </div>
+    `).join("");
+
+  document.getElementById("employeeList").innerHTML =
+    employees.map((e,i)=>`
+      <div class="upgrade">
+        <strong>${e.name}</strong><br>
+        Cost: $${e.cost.toLocaleString()}<br>
+        Adds $${e.income} per sec<br>
+        Owned: ${e.owned}<br>
+        <button onclick="buyEmployee(${i})">Hire</button>
+      </div>
+    `).join("");
+}
+
+/* ===========================
+    PASSIVE INCOME LOOP
+=========================== */
+
+setInterval(()=>{
+  money += incomePerSecond;
+  updateDisplay();
+},1000);
+
+/* Auto-load if save exists */
+if(localStorage.getItem("BCSave")) loadGame();
+else updateDisplay();
+
+</script>
+
+</body>
+</html>
