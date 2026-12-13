@@ -155,6 +155,7 @@
 		mq.subscribe(`${P}/rooms/+`, onRoomListing);
 		mq.subscribe(`${P}/inbox/${me.id}/+`, onInbox);
 		for (const id of watchedProfiles) mq.subscribe(`${P}/u/${id}`, onProfile);
+		for (const id of watchedKeys) mq.subscribe(`${P}/k/${id}`, onKey);
 		if (current) enterRoom(current, { reconnect: true });
 	}
 
@@ -180,11 +181,13 @@
 		const avatar = okAvatar(p.avatar) ? p.avatar : "";
 		if ((await idFromPub(p.pub)) !== id) return;
 		if (!(await verify(p.pub, p.sig, ["profile", p.name, p.bio || "", p.avatar || "", p.t]))) return;
+		// The direct-message key counts only if signed by the same person. It's kept even when the
+		// rest of the profile is no newer (republishing it doesn't change the profile's time).
+		const dh = await checkedDh(p.pub, p.dh, p.dhSig);
 		const old = profiles.get(id);
-		if (old && old.t >= p.t) return;
-		// The direct-message key counts only if signed by the same person.
-		const dh = typeof p.dh === "string" && p.dh.length < 200 && (await verify(p.pub, p.dhSig, ["dh", p.dh])) ? p.dh : "";
-		profiles.set(id, { name: cleanName(p.name) || "Someone", bio, avatar, t: p.t, dh });
+		if (dh && old && !old.dh) old.dh = dh;
+		if (old && old.t >= p.t) return dh && refreshPeople();
+		profiles.set(id, { name: cleanName(p.name) || "Someone", bio, avatar, t: p.t, dh: dh || old?.dh || "" });
 		if (id === me.id && !state.profile) {
 			// This browser's profile came back from the relay (e.g. saved data was partly cleared).
 			state.profile = { name: p.name, bio, avatar, t: p.t };
@@ -192,12 +195,29 @@
 		}
 		refreshPeople();
 	}
+	const checkedDh = async (pub, dh, sig) => (typeof dh === "string" && dh.length < 200 && (await verify(pub, sig, ["dh", dh])) ? dh : "");
+	// The direct-message key also has a topic of its own, <P>/k/<id>, so a Chat tab still
+	// running an older version (which republishes the profile without it) can't wipe it out.
+	const keyCache = new Map();
+	async function onKey(topic, bytes) {
+		const id = topic.split("/").pop();
+		let k;
+		try {
+			k = JSON.parse(dec.decode(bytes));
+		} catch {
+			return;
+		}
+		if (!k || typeof k.pub !== "string" || (await idFromPub(k.pub)) !== id) return;
+		const dh = await checkedDh(k.pub, k.dh, k.sig);
+		if (dh) keyCache.set(id, dh);
+	}
 	const cleanName = (s) => String(s).replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, "").trim().slice(0, 24);
 	async function publishProfile() {
 		const p = state.profile;
 		if (!p || !mq) return;
 		const sig = await sign(["profile", p.name, p.bio, p.avatar, p.t]);
 		const dhSig = await sign(["dh", me.dh]);
+		mq.publish(`${P}/k/${me.id}`, JSON.stringify({ pub: me.pub, dh: me.dh, sig: dhSig }), { retain: true });
 		mq.publish(`${P}/u/${me.id}`, JSON.stringify({ pub: me.pub, name: p.name, bio: p.bio, avatar: p.avatar, t: p.t, sig, dh: me.dh, dhSig }), { retain: true });
 	}
 	const profileOf = (id) => (id === me.id && state.profile ? state.profile : profiles.get(id)) || null;
@@ -358,10 +378,16 @@
 	}
 
 	// ---------- Direct messages ----------
+	const knownDh = (id) => keyCache.get(id) || profiles.get(id)?.dh || "";
+	const watchedKeys = new Set();
 	async function theirDhKey(id) {
 		watchProfile(id);
-		for (let i = 0; i < 25 && !profiles.get(id)?.dh; i++) await new Promise((r) => setTimeout(r, 200));
-		return profiles.get(id)?.dh || "";
+		if (!watchedKeys.has(id)) {
+			watchedKeys.add(id);
+			mq.subscribe(`${P}/k/${id}`, onKey);
+		}
+		for (let i = 0; i < 25 && !knownDh(id); i++) await new Promise((r) => setTimeout(r, 200));
+		return knownDh(id);
 	}
 	async function dmRoom(other) {
 		if (other === me.id) return null;
@@ -421,8 +447,23 @@
 		if (id === me.id) return;
 		$("user-dlg").close();
 		if (current?.kind === "dm" && current.other === id) return;
-		const room = await dmRoom(id);
-		if (!room) return toast(`${nameOf(id)} hasn't opened Chat since direct messages were added, so you can't message them yet.`);
+		let room = null;
+		try {
+			room = await dmRoom(id);
+		} catch (err) {
+			console.error(err);
+		}
+		if (!room) {
+			// They're on an older version of Chat (no direct-message key yet). Leave them a request:
+			// it shows up in their list once they reload Chat, and opening it from there works.
+			const t = Date.now();
+			mq.publish(`${P}/inbox/${id}/${me.id}`, JSON.stringify({ pub: me.pub, t, sig: await sign(["dm", id, t]) }), { retain: true });
+			noteDm(id, t);
+			state.dmRead[id] = t;
+			save();
+			renderRooms();
+			return toast(`${nameOf(id)} needs to reload Chat first. They'll see your request in their direct messages when they do.`);
+		}
 		if (!dmEntry(id)) noteDm(id, 0);
 		delete state.dmClosed[id];
 		save();
