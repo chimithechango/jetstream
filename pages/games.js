@@ -68,6 +68,107 @@ const CATS = [
 	["sites", "Game sites", svg('<circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />')],
 ];
 
+// ---------- GameDistribution ----------
+// GameDistribution publishes its catalogue for other sites to embed: each game has its own page at
+// html5.gamedistribution.com/<id>/ holding just that game, so that is all a tab loads. The catalogue
+// feed has no search and lists the newest games first; it is read live, 60 games at a time.
+const GD_FEED = "https://catalog.api.gamedistribution.com/api/v2.0/rss/All/";
+const GD_PAGE = 60;
+const GD_CATS = [
+	["all", "New games"], ["Casual", "Casual"], ["Puzzle", "Puzzle"], ["Agility", "Agility"], ["Adventure", "Adventure"],
+	["Racing & Driving", "Racing & driving"], ["Shooter", "Shooter"], ["Battle", "Battle"], ["Sports", "Sports"],
+	["Football", "Football"], ["Strategy", "Strategy"], ["Simulation", "Simulation"], ["Cards", "Cards"],
+	["Match-3", "Match-3"], ["Merge", "Merge"], ["Cooking", "Cooking"], ["Dress-up", "Dress-up"], ["Care", "Care"],
+	["Art", "Art"], ["Educational", "Educational"], [".IO", ".io"],
+];
+const GD_ICON = svg('<rect x="3" y="6" width="18" height="12" rx="4" /><path d="M8 10v4M6 12h4" /><circle cx="15.5" cy="11" r=".6" /><circle cx="17.5" cy="13" r=".6" />');
+const GD_KNOWN_KEY = "jetstream:games:gd"; // GameDistribution games you favourited or played: url -> card
+const gdLists = new Map(); // category -> { games, page, done, loading, error }
+let gdKnown = (() => {
+	try {
+		return JSON.parse(localStorage.getItem(GD_KNOWN_KEY)) || {};
+	} catch {
+		return {};
+	}
+})();
+
+function gdGame(item) {
+	if (!item || typeof item.Url !== "string" || !/^https:\/\/html5\.gamedistribution\.com\//.test(item.Url)) return null;
+	const assets = Array.isArray(item.Asset) ? item.Asset : [];
+	const desc = String(item.Description || "").replace(/\s+/g, " ").trim();
+	return {
+		name: String(item.Title || "Game"),
+		url: item.Url,
+		desc: desc.length > 120 ? desc.slice(0, 117).replace(/\s+\S*$/, "") + "…" : desc,
+		img: assets.find((a) => a.includes("512x384")) || assets[0] || "",
+		cat: "gd",
+		gdCats: Array.isArray(item.Category) ? item.Category : [],
+		host: "GameDistribution",
+		emoji: "🎮",
+		c: ["#6d28d9", "#1e1b4b"],
+	};
+}
+
+async function readFeed(url) {
+	// Straight from GameDistribution (it allows this); through the proxy if a network blocks it.
+	try {
+		const r = await fetch(url);
+		if (r.ok) return await r.json();
+	} catch {}
+	const r = await fetch(await J.proxied(url));
+	if (!r.ok) throw new Error("feed " + r.status);
+	return r.json();
+}
+
+async function loadGd(category) {
+	let l = gdLists.get(category);
+	if (!l) gdLists.set(category, (l = { games: [], page: 0, done: false, loading: null, error: false }));
+	if (l.done) return l;
+	if (l.loading) return l.loading;
+	l.error = false;
+	l.loading = (async () => {
+		const q = new URLSearchParams({ format: "json", collection: "all", amount: GD_PAGE, page: l.page + 1 });
+		if (category !== "all") q.set("categories", category);
+		try {
+			const items = await readFeed(`${GD_FEED}?${q}`);
+			const have = new Set(l.games.map((g) => g.url));
+			for (const g of (Array.isArray(items) ? items : []).map(gdGame)) if (g && !have.has(g.url)) l.games.push(g);
+			l.page++;
+			if (!Array.isArray(items) || items.length < GD_PAGE) l.done = true;
+		} catch {
+			l.error = true;
+		}
+		l.loading = null;
+		return l;
+	})();
+	return l.loading;
+}
+
+// Every game this page can show: the list above, GameDistribution games loaded so far, and
+// those you favourited or played before.
+function allGames() {
+	const seen = new Set(GAMES.map((g) => g.url));
+	const out = GAMES.slice();
+	const add = (g) => {
+		if (g && !seen.has(g.url)) {
+			seen.add(g.url);
+			out.push(g);
+		}
+	};
+	for (const l of gdLists.values()) l.games.forEach(add);
+	for (const [url, g] of Object.entries(gdKnown)) add({ ...g, url, cat: "gd", host: "GameDistribution", emoji: "🎮", c: ["#6d28d9", "#1e1b4b"] });
+	return out;
+}
+const gameByUrl = (url) => allGames().find((g) => g.url === url);
+function rememberGd(url) {
+	const g = gameByUrl(url);
+	if (!g || g.cat !== "gd") return;
+	gdKnown[url] = { name: g.name, desc: g.desc, img: g.img };
+	const keep = new Set([...favorites, ...recent]);
+	for (const u of Object.keys(gdKnown)) if (!keep.has(u)) delete gdKnown[u];
+	localStorage.setItem(GD_KNOWN_KEY, JSON.stringify(gdKnown));
+}
+
 const FAV_KEY = "jetstream:games:favorites";
 const RECENT_KEY = "jetstream:games:recent";
 const load = (k) => {
@@ -90,38 +191,68 @@ function inCat(g, id) {
 
 function card(g) {
 	const fav = favorites.has(g.url);
-	return `<div class="game" role="link" tabindex="0" data-url="${escapeHtml(g.url)}">
+	return `<div class="game" role="link" tabindex="0" data-url="${escapeHtml(g.url)}"${g.img ? ` data-img="${escapeHtml(g.img)}"` : ""}>
 		<div class="art" style="--c1:${g.c[0]};--c2:${g.c[1]}"><span class="emoji">${g.emoji}</span><img alt="" /></div>
 		<div class="info">
 			<div class="name">${escapeHtml(g.name)}</div>
 			<div class="desc">${escapeHtml(g.desc)}</div>
-			<div class="tag">${escapeHtml(new URL(g.url).hostname.replace(/^www\./, ""))}</div>
+			<div class="tag">${escapeHtml(g.host || new URL(g.url).hostname.replace(/^www\./, ""))}</div>
 		</div>
 		<button class="fav${fav ? " on" : ""}" title="${fav ? "Remove from favorites" : "Add to favorites"}" aria-label="Favorite">${fav ? "★" : "☆"}</button>
 	</div>`;
 }
 
 function renderNav() {
-	$("cats").innerHTML = CATS.map(([id, label, icon]) => {
-		const n = id === "recent" ? recent.filter((u) => GAMES.some((g) => g.url === u)).length : GAMES.filter((g) => inCat(g, id)).length;
-		return `<a data-cat="${id}" class="${id === cat ? "active" : ""}">${icon}${label}<span class="count">${n}</span></a>`;
-	}).join("");
+	const games = allGames();
+	$("cats").innerHTML =
+		CATS.map(([id, label, icon]) => {
+			const n = id === "recent" ? recent.filter((u) => games.some((g) => g.url === u)).length : (id === "all" ? GAMES : games).filter((g) => inCat(g, id)).length;
+			return `<a data-cat="${id}" class="${id === cat ? "active" : ""}">${icon}${label}<span class="count">${n}</span></a>`;
+		}).join("") +
+		`<div class="sep"></div><div class="group-title">GameDistribution</div>` +
+		GD_CATS.map(([id, label]) => `<a data-cat="gd:${escapeHtml(id)}" class="${cat === "gd:" + id ? "active" : ""}">${GD_ICON}${escapeHtml(label)}</a>`).join("");
+}
+
+const gdLabel = (id) => GD_CATS.find(([k]) => k === id)?.[1] || id;
+
+// One GameDistribution category: its games so far, then "Show more" (or what went wrong).
+function renderGd(category, q) {
+	const l = gdLists.get(category);
+	const match = (g) => !q || g.name.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q);
+	if (!l || (!l.games.length && l.loading)) {
+		loadGd(category).then(() => cat === "gd:" + category && render());
+		return `<div class="empty">Loading games from GameDistribution…</div>`;
+	}
+	if (!l.games.length && l.error) return `<div class="empty">GameDistribution's game list couldn't be loaded. <button class="link" data-gd-retry>Try again</button></div>`;
+	const list = l.games.filter(match);
+	let html = list.length ? `<div class="grid">${list.map(card).join("")}</div>` : `<div class="empty">${q ? "None of the games loaded so far match. Load more to search further." : "No games here yet."}</div>`;
+	if (l.error) html += `<div class="more"><button data-gd-more>Couldn't load more. Try again</button></div>`;
+	else if (!l.done) html += `<div class="more"><button data-gd-more ${l.loading ? "disabled" : ""}>${l.loading ? "Loading…" : "Show more"}</button></div>`;
+	return html;
 }
 
 function render() {
 	renderNav();
 	const q = $("q").value.trim().toLowerCase();
 	const match = (g) => !q || g.name.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q);
-	$("heading").textContent = q ? "Search results" : CATS.find(([id]) => id === cat)[1];
+	const gdCat = cat.startsWith("gd:") ? cat.slice(3) : null;
+	$("heading").textContent = gdCat ? `GameDistribution · ${gdLabel(gdCat)}` : q ? "Search results" : CATS.find(([id]) => id === cat)[1];
 	let html = "";
-	if (cat === "all" && !q) {
+	if (gdCat) {
+		html = (q ? `<p class="hint">Searching the ${gdLists.get(gdCat)?.games.length || 0} games loaded so far.</p>` : "") + renderGd(gdCat, q);
+	} else if (cat === "all" && !q) {
 		for (const [id, label] of CATS.slice(3)) {
 			const list = GAMES.filter((g) => g.cat === id);
 			html += `<h2 class="group">${label}</h2><div class="grid">${list.map(card).join("")}</div>`;
 		}
+		// The newest GameDistribution games, with a link to the full list.
+		const l = gdLists.get("all");
+		if (!l) loadGd("all").then(() => cat === "all" && !$("q").value.trim() && render());
+		else if (l.games.length) html += `<h2 class="group">New on GameDistribution <button class="link see-all" data-cat-go="gd:all">See all</button></h2><div class="grid">${l.games.slice(0, 12).map(card).join("")}</div>`;
 	} else {
-		let list = GAMES.filter((g) => inCat(g, q ? "all" : cat) && match(g));
-		if (cat === "recent" && !q) list = recent.map((u) => GAMES.find((g) => g.url === u)).filter(Boolean);
+		const pool = q || cat === "favorites" || cat === "recent" ? allGames() : GAMES;
+		let list = pool.filter((g) => inCat(g, q ? "all" : cat) && match(g));
+		if (cat === "recent" && !q) list = recent.map((u) => gameByUrl(u)).filter(Boolean);
 		const empty = { favorites: "No favorites yet. Hover a game and click the star.", recent: "Games you play show up here." };
 		html = list.length ? `<div class="grid">${list.map(card).join("")}</div>` : `<div class="empty">${(!q && empty[cat]) || "No games match."}</div>`;
 	}
@@ -153,6 +284,18 @@ function loadPictures() {
 	for (const el of document.querySelectorAll(".game")) {
 		const img = el.querySelector(".art img");
 		const url = el.dataset.url;
+		if (el.dataset.img) {
+			// GameDistribution gives each game's picture: load it straight from its image server, or
+			// through the proxy if a network blocks that.
+			img.loading = "lazy";
+			img.onload = () => img.classList.add("shown");
+			img.onerror = () => {
+				img.onerror = null;
+				J.proxied(el.dataset.img).then((src) => img.isConnected && (img.src = src), () => {});
+			};
+			img.src = el.dataset.img;
+			continue;
+		}
 		pictureFor(url).then((pic) => {
 			if (!img.isConnected) return;
 			if (!pic) return showIcon(img, url);
@@ -171,6 +314,7 @@ function loadPictures() {
 function play(url, inNewTab) {
 	recent = [url, ...recent.filter((u) => u !== url)].slice(0, 12);
 	localStorage.setItem(RECENT_KEY, JSON.stringify(recent));
+	rememberGd(url);
 	J.open(url, { newTab: inNewTab });
 }
 
@@ -178,6 +322,7 @@ function toggleFav(url) {
 	if (favorites.has(url)) favorites.delete(url);
 	else favorites.add(url);
 	localStorage.setItem(FAV_KEY, JSON.stringify([...favorites]));
+	rememberGd(url);
 	render();
 }
 
@@ -191,6 +336,18 @@ $("cats").addEventListener("click", (e) => {
 });
 $("q").addEventListener("input", render);
 $("list").addEventListener("click", (e) => {
+	const go = e.target.closest("[data-cat-go]");
+	if (go) {
+		cat = go.dataset.catGo;
+		$("q").value = "";
+		render();
+		return scrollTo(0, 0);
+	}
+	if (e.target.closest("[data-gd-more], [data-gd-retry]")) {
+		const c = cat.slice(3);
+		loadGd(c).then(() => cat === "gd:" + c && render());
+		return render();
+	}
 	const g = e.target.closest(".game");
 	if (!g) return;
 	if (e.target.closest(".fav")) return toggleFav(g.dataset.url);
