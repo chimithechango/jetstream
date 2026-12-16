@@ -118,28 +118,28 @@ const INTERNAL_PAGES = {
 };
 
 // ---------- Themes ----------
-// Each theme sets colours (themes.css) and picks a layout, accent and background. Everything it
-// sets can still be changed afterwards. "preview" colours draw its card in Settings.
+// Each theme sets colours (themes.css), accent and background; the layout is a separate setting and
+// stays as it is. Everything a theme sets can still be changed afterwards. "preview" colours draw its card in Settings.
 const THEMES = [
-	{ id: "jetstream", name: "Jetstream", desc: "Floating glass over the rain", tone: "dark", layout: "floating", accent: "#8cc4ff", background: "rain", glass: true, liquidGlass: true, preview: ["#1d2a3a", "rgba(16,19,26,.8)", "#8cc4ff", "#e8edf4"] },
-	{ id: "classic", name: "Classic", desc: "A plain desktop browser", tone: "dark", layout: "classic", accent: "#8ab4f8", background: "color", bgColor1: "#2b2c30", bgColor2: "#1b1c1f", glass: false, liquidGlass: false, preview: ["#2b2c30", "#35363a", "#8ab4f8", "#e8eaed"] },
-	{ id: "daylight", name: "Daylight", desc: "Bright, light and airy", tone: "light", layout: "floating", accent: "#2563eb", background: "color", bgColor1: "#dbe7fb", bgColor2: "#f4f7fc", glass: true, liquidGlass: false, preview: ["#e6eefb", "#ffffff", "#2563eb", "#0f172a"] },
-	{ id: "midnight", name: "Midnight", desc: "True black, one compact row", tone: "dark", layout: "compact", accent: "#ffffff", background: "none", glass: false, liquidGlass: false, preview: ["#000000", "#0d0d0d", "#ffffff", "#f5f5f5"] },
-	{ id: "terminal", name: "Terminal", desc: "Green text, square corners", tone: "dark", layout: "compact", accent: "#39ff14", background: "color", bgColor1: "#04140a", bgColor2: "#000000", glass: false, liquidGlass: false, preview: ["#020a04", "#000000", "#39ff14", "#39ff14"] },
-	{ id: "neon", name: "Neon", desc: "Synthwave pink and cyan", tone: "dark", layout: "floating", accent: "#ff3ea5", background: "color", bgColor1: "#2b0a4a", bgColor2: "#0b0221", glass: true, liquidGlass: false, preview: ["#2b0a4a", "#1a0633", "#ff3ea5", "#00e5ff"] },
-	{ id: "sunset", name: "Sunset", desc: "Warm glass, toolbar at the bottom", tone: "dark", layout: "bottom", accent: "#ffb36b", background: "color", bgColor1: "#f0765d", bgColor2: "#3b1d4f", glass: true, liquidGlass: false, preview: ["#c4566a", "#3c1628", "#ffb36b", "#fff3ea"] },
-	{ id: "ocean", name: "Ocean", desc: "Deep teal liquid glass", tone: "dark", layout: "floating", accent: "#5eead4", background: "color", bgColor1: "#0b3d4f", bgColor2: "#05161d", glass: true, liquidGlass: true, preview: ["#0b3d4f", "#06283a", "#5eead4", "#e6fffb"] },
-	{ id: "forest", name: "Forest", desc: "Mossy greens, tabs down the side", tone: "dark", layout: "sidebar", accent: "#9ae6b4", background: "color", bgColor1: "#1d4d36", bgColor2: "#0a1a12", glass: true, liquidGlass: false, preview: ["#1d4d36", "#102418", "#9ae6b4", "#eefbf1"] },
-	{ id: "paper", name: "Paper", desc: "Cream pages and a serif font", tone: "light", layout: "classic", accent: "#b5651d", background: "color", bgColor1: "#efe7d6", bgColor2: "#e3d6bc", glass: false, liquidGlass: false, preview: ["#efe7d6", "#f7f1e3", "#b5651d", "#2d2a26"] },
-	{ id: "retro", name: "Retro", desc: "A 90s desktop with grey bevels", tone: "light", layout: "classic", accent: "#000080", background: "color", bgColor1: "#008080", bgColor2: "#008080", glass: false, liquidGlass: false, preview: ["#008080", "#c0c0c0", "#000080", "#000000"] },
-	{ id: "bubblegum", name: "Bubblegum", desc: "Soft pink, round everything", tone: "light", layout: "bottom", accent: "#e83e8c", background: "color", bgColor1: "#ffd1e6", bgColor2: "#fff0f7", glass: true, liquidGlass: false, preview: ["#ffd9ea", "#ffffff", "#e83e8c", "#4a1030"] },
+	{ id: "jetstream", name: "Jetstream", desc: "Floating glass over the rain", tone: "dark", accent: "#8cc4ff", background: "rain", glass: true, liquidGlass: true, preview: ["#1d2a3a", "rgba(16,19,26,.8)", "#8cc4ff", "#e8edf4"] },
+	{ id: "classic", name: "Classic", desc: "A plain desktop browser", tone: "dark", accent: "#8ab4f8", background: "color", bgColor1: "#2b2c30", bgColor2: "#1b1c1f", glass: false, liquidGlass: false, preview: ["#2b2c30", "#35363a", "#8ab4f8", "#e8eaed"] },
+	{ id: "daylight", name: "Daylight", desc: "Bright, light and airy", tone: "light", accent: "#2563eb", background: "color", bgColor1: "#dbe7fb", bgColor2: "#f4f7fc", glass: true, liquidGlass: false, preview: ["#e6eefb", "#ffffff", "#2563eb", "#0f172a"] },
+	{ id: "midnight", name: "Midnight", desc: "True black, nothing extra", tone: "dark", accent: "#ffffff", background: "none", glass: false, liquidGlass: false, preview: ["#000000", "#0d0d0d", "#ffffff", "#f5f5f5"] },
+	{ id: "terminal", name: "Terminal", desc: "Green text, square corners", tone: "dark", accent: "#39ff14", background: "color", bgColor1: "#04140a", bgColor2: "#000000", glass: false, liquidGlass: false, preview: ["#020a04", "#000000", "#39ff14", "#39ff14"] },
+	{ id: "neon", name: "Neon", desc: "Synthwave pink and cyan", tone: "dark", accent: "#ff3ea5", background: "color", bgColor1: "#2b0a4a", bgColor2: "#0b0221", glass: true, liquidGlass: false, preview: ["#2b0a4a", "#1a0633", "#ff3ea5", "#00e5ff"] },
+	{ id: "sunset", name: "Sunset", desc: "Warm coral-to-plum glass", tone: "dark", accent: "#ffb36b", background: "color", bgColor1: "#f0765d", bgColor2: "#3b1d4f", glass: true, liquidGlass: false, preview: ["#c4566a", "#3c1628", "#ffb36b", "#fff3ea"] },
+	{ id: "ocean", name: "Ocean", desc: "Deep teal liquid glass", tone: "dark", accent: "#5eead4", background: "color", bgColor1: "#0b3d4f", bgColor2: "#05161d", glass: true, liquidGlass: true, preview: ["#0b3d4f", "#06283a", "#5eead4", "#e6fffb"] },
+	{ id: "forest", name: "Forest", desc: "Mossy greens and soft glass", tone: "dark", accent: "#9ae6b4", background: "color", bgColor1: "#1d4d36", bgColor2: "#0a1a12", glass: true, liquidGlass: false, preview: ["#1d4d36", "#102418", "#9ae6b4", "#eefbf1"] },
+	{ id: "paper", name: "Paper", desc: "Cream pages and a serif font", tone: "light", accent: "#b5651d", background: "color", bgColor1: "#efe7d6", bgColor2: "#e3d6bc", glass: false, liquidGlass: false, preview: ["#efe7d6", "#f7f1e3", "#b5651d", "#2d2a26"] },
+	{ id: "retro", name: "Retro", desc: "A 90s desktop with grey bevels", tone: "light", accent: "#000080", background: "color", bgColor1: "#008080", bgColor2: "#008080", glass: false, liquidGlass: false, preview: ["#008080", "#c0c0c0", "#000080", "#000000"] },
+	{ id: "bubblegum", name: "Bubblegum", desc: "Soft pink, round everything", tone: "light", accent: "#e83e8c", background: "color", bgColor1: "#ffd1e6", bgColor2: "#fff0f7", glass: true, liquidGlass: false, preview: ["#ffd9ea", "#ffffff", "#e83e8c", "#4a1030"] },
 ];
 const LAYOUTS = ["floating", "classic", "compact", "bottom", "sidebar"];
 
 function applyTheme(id) {
 	const t = THEMES.find((x) => x.id === id);
 	if (!t) return;
-	const patch = { theme: t.id, layout: t.layout, accent: t.accent, background: t.background, glass: t.glass, liquidGlass: t.liquidGlass, bgGradient: true };
+	const patch = { theme: t.id, accent: t.accent, background: t.background, glass: t.glass, liquidGlass: t.liquidGlass, bgGradient: true };
 	if (t.bgColor1) Object.assign(patch, { bgColor1: t.bgColor1, bgColor2: t.bgColor2 });
 	return updateSettings(patch);
 }
@@ -1254,11 +1254,38 @@ function updateBar() {
 	els.star.hidden = !tab.url || !!tab.internal;
 }
 
+// A hidden tab's page is display:none (so it stops drawing), and Chrome forgets a page's scroll
+// positions then. Remember them (the page and any scrolled box inside it) and put them back.
+function saveScroll(tab) {
+	tab.scroll = null;
+	try {
+		const doc = tab.iframe.contentDocument;
+		if (!doc) return;
+		const list = [];
+		for (const el of doc.querySelectorAll("*")) if (el.scrollTop || el.scrollLeft) list.push([el, el.scrollTop, el.scrollLeft]);
+		tab.scroll = { doc, list };
+	} catch {}
+}
+function restoreScroll(tab) {
+	const saved = tab.scroll;
+	tab.scroll = null;
+	try {
+		if (!saved || tab.iframe.contentDocument !== saved.doc) return; // the page changed meanwhile
+		for (const [el, top, left] of saved.list) if (el.isConnected) el.scrollTo({ top, left, behavior: "instant" });
+	} catch {}
+}
+
 // Show the active tab's page, or the start page if it has none.
 function update() {
 	const pair = shownPair();
 	const shown = pair || [activeTab];
-	for (const t of tabs) t.iframe.hidden = !shown.includes(t) || !t.url;
+	for (const t of tabs) {
+		const hide = !shown.includes(t) || !t.url;
+		if (hide === t.iframe.hidden) continue;
+		if (hide) saveScroll(t);
+		t.iframe.hidden = hide;
+		if (!hide) restoreScroll(t);
+	}
 	els.home.hidden = !shown.some((t) => !t.url);
 	layoutSplit(pair);
 	updateBar();

@@ -56,6 +56,7 @@ function fill() {
 	$("panic-record").textContent = s.panicKey || "Click to set";
 	$("cloak-preset").value = cloakPresetFor(s);
 	showCloakIcon(s);
+	renderThemeCards(s.layout);
 	for (const c of document.querySelectorAll(".theme-card")) c.classList.toggle("active", c.dataset.theme === s.theme);
 	for (const b of document.querySelectorAll(".gallery button")) b.classList.toggle("active", b.dataset.url === s.bgImage);
 	if (J.BG_GALLERY.some((p) => J.galleryUrl(p.id) === s.bgImage)) $("bg-source").textContent = "Gallery: " + J.BG_GALLERY.find((p) => J.galleryUrl(p.id) === s.bgImage).name;
@@ -91,14 +92,22 @@ $("lang").innerHTML =
 	J.LANGUAGES.map((l) => `<option value="${l.tag}">${escapeHtml(l.name)}</option>`).join("");
 
 // ---------- Themes ----------
-$("theme-grid").innerHTML = J.THEMES.map((t) => {
+// The cards preview each theme with your own layout, which a theme doesn't change.
+let themeCardsLayout = null;
+function renderThemeCards(layout) {
+	if (layout === themeCardsLayout) return;
+	themeCardsLayout = layout;
+	$("theme-grid").innerHTML = J.THEMES.map((t) => themeCard(t, layout)).join("");
+}
+const themeCard = (t, layout) => {
 	const [bg, bar, accent, text] = t.preview;
 	return `<button type="button" class="theme-card" data-theme="${t.id}">` +
-		`<span class="pv l-${t.layout}" style="background:${bg}">` +
+		`<span class="pv l-${layout}" style="background:${bg}">` +
 		`<span class="bar" style="background:${bar}"><i class="on" style="background:${accent}"></i><i style="background:${text}"></i></span>` +
 		`<span class="txt" style="color:${text}">Aa</span><span class="dot" style="background:${accent}"></span></span>` +
 		`<b>${escapeHtml(t.name)}</b><small>${escapeHtml(t.desc)}</small></button>`;
-}).join("");
+};
+renderThemeCards(J.settings.layout);
 $("theme-grid").addEventListener("click", async (e) => {
 	const card = e.target.closest(".theme-card");
 	if (!card) return;
