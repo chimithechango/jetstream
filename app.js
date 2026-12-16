@@ -41,6 +41,7 @@ const DEFAULTS = {
 	showDate: true,
 	showShortcuts: true,
 	liquidGlass: true, // iOS-style glass (skipped in Lite mode)
+	dock: "right", // side dock with Jetstream's pages: right | left | off
 	glassEngine: "svg", // "svg": Jetstream's own (Chromium only); "webgl": Liquid Glass UI (WebGL2)
 	glass: true, // frosted blur behind panels when liquid glass is off
 	// Performance
@@ -1288,6 +1289,7 @@ function update() {
 	}
 	els.home.hidden = !shown.some((t) => !t.url);
 	layoutSplit(pair);
+	markDock();
 	updateBar();
 	updateLoader();
 	renderTabs();
@@ -1354,6 +1356,55 @@ els.tabs.addEventListener("dblclick", (e) => {
 function duplicateTab(tab) {
 	if (tab?.url) newTab(tab.url);
 }
+
+// ---------- Side dock ----------
+// A column of round buttons on the window's edge, in liquid glass. Each one presses the matching
+// toolbar button, so it does exactly what that button does; the page you're on is highlighted.
+// The arrow slides the dock away to a small handle (remembered).
+const DOCK_ITEMS = [
+	{ btn: "btn-home", label: "Start page", page: "home" },
+	{ btn: "btn-games", label: "Games", page: "games" },
+	{ btn: "btn-emulators", label: "Emulators", page: "emulators" },
+	{ btn: "btn-ai", label: "AI", page: "ai" },
+	{ btn: "btn-chat", label: "Chat", page: "chat" },
+	{ btn: "btn-history", label: "History", page: "history" },
+	{ btn: "btn-vpn", label: "VPN" },
+	{ btn: "btn-settings", label: "Settings", page: "settings" },
+];
+const dockWrap = $("dock-wrap");
+const dockEl = $("dock");
+dockEl.innerHTML = DOCK_ITEMS.filter((d) => $(d.btn)).map((d) => {
+	const src = $(d.btn);
+	const kbd = (src.title.match(/\(([^)]+)\)/) || [])[1];
+	return `<button type="button" class="dock-btn" data-btn="${d.btn}" data-page="${d.page || ""}" aria-label="${d.label}" title="${d.label}${kbd ? ` (${kbd})` : ""}">${src.querySelector("svg").outerHTML}</button>`;
+}).join("");
+dockEl.addEventListener("click", (e) => {
+	const b = e.target.closest(".dock-btn");
+	if (b) $(b.dataset.btn).click();
+});
+let dockCollapsed = localStorage.getItem("jetstream:dockcollapsed") === "1";
+$("dock-toggle").addEventListener("click", () => {
+	dockCollapsed = !dockCollapsed;
+	localStorage.setItem("jetstream:dockcollapsed", dockCollapsed ? "1" : "");
+	applyDock();
+});
+function applyDock() {
+	const side = settings.dock === "left" ? "left" : settings.dock === "off" ? null : "right";
+	dockWrap.hidden = !side;
+	if (!side) return;
+	dockWrap.dataset.side = side;
+	dockWrap.classList.toggle("collapsed", dockCollapsed);
+	const t = $("dock-toggle");
+	t.title = t.ariaLabel = dockCollapsed ? "Show the side dock" : "Hide the side dock";
+	markDock();
+}
+function markDock() {
+	if (dockWrap.hidden || !activeTab) return;
+	const here = activeTab.internal || (activeTab.url ? "" : "home");
+	for (const b of dockEl.children) b.classList.toggle("on", !!here && b.dataset.page === here);
+}
+LiquidGlass.attach(dockEl, { bezel: 16, thickness: 40, specular: 0.5, tint: "rgba(8, 12, 20, 0.3)" });
+LiquidGlass.attach($("dock-toggle"), { bezel: 10, refract: false, specular: 0.5, tint: "rgba(8, 12, 20, 0.3)" });
 
 // ---------- Split view ----------
 // Two tabs side by side. splitPair is [left, right]; it shows whenever one of them is the active
@@ -2438,6 +2489,7 @@ function toggleLiquidGlass() {
 // recomputed on every rain frame, which is expensive on Chromebook GPUs).
 function applyLook() {
 	const root = document.documentElement;
+	applyDock();
 	// Theme colours and layout (themes.css). The default theme needs no attribute.
 	const theme = THEMES.find((t) => t.id === settings.theme);
 	if (theme && theme.id !== "jetstream") root.dataset.theme = theme.id;
