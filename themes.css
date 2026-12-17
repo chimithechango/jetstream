@@ -82,7 +82,7 @@ html[data-tone="light"] .home-inner, html[data-tone="light"] .home-footer,
 html[data-tone="light"] .shortcuts h2, html[data-tone="light"] .shortcuts header .link,
 html[data-tone="light"] .sc .name, html[data-tone="light"] .cloak-note { text-shadow: none; }
 html[data-tone="light"] #home::before { display: none; }
-html[data-tone="light"] .chip { background: color-mix(in srgb, var(--accent) 10%, rgba(255, 255, 255, 0.7)); }
+html[data-tone="light"] .chip { text-shadow: none; }
 html[data-tone="light"] #home-input::placeholder, html[data-tone="light"] #bar-input::placeholder { color: var(--muted); }
 html[data-tone="light"] .tab:hover, html[data-tone="light"] .icon-btn:hover { background: rgba(0, 0, 0, 0.06); }
 html[data-tone="light"] .tab.active { background: rgba(0, 0, 0, 0.07); }

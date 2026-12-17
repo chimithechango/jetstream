@@ -2396,12 +2396,21 @@ function tickClock() {
 	$("clock-time").hidden = !settings.showClock;
 	$("clock-date").hidden = !settings.showDate;
 	$("greeting").textContent = h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-	$("clock-time").textContent = now.toLocaleTimeString(locale, {
+	// The time in large type; AM/PM (or the locale's word for it) set smaller beside it.
+	const parts = new Intl.DateTimeFormat(locale, {
 		hour: "numeric",
 		minute: "2-digit",
 		second: settings.showSeconds ? "2-digit" : undefined,
 		hour12: !settings.clock24,
-	});
+	}).formatToParts(now);
+	const period = parts.filter((p) => p.type === "dayPeriod").map((p) => p.value).join("");
+	const time = parts.filter((p) => p.type !== "dayPeriod").map((p) => p.value).join("").trim();
+	const clock = $("clock-time");
+	if (clock.dataset.shown !== time + period) {
+		clock.dataset.shown = time + period;
+		clock.textContent = time;
+		if (period) clock.insertAdjacentHTML("beforeend", `<small class="period"></small>`), (clock.lastChild.textContent = period);
+	}
 	$("clock-date").textContent = now.toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" });
 }
 tickClock();
@@ -2743,9 +2752,8 @@ window.Jetstream = {
 
 // ---------- Start ----------
 
-// iOS-style liquid glass on the start page's search box and shortcuts (tiles are added in renderShortcuts).
+// iOS-style liquid glass on the start page's search box and shortcut tiles (tiles are added in renderShortcuts).
 LiquidGlass.attach(els.homeForm, { bezel: 24, thickness: 64, tint: "rgba(8, 12, 20, 0.22)" });
-LiquidGlass.attach(els.scSection, { bezel: 20, thickness: 50, tint: "rgba(8, 12, 20, 0.16)" });
 // The toolbar and its address bar.
 LiquidGlass.attach($("chrome"), { bezel: 10, thickness: 34, blur: 3, saturation: 1.4, specular: 0.18, tint: "rgba(12, 16, 24, 0.55)" });
 LiquidGlass.attach(els.barForm, { bezel: 12, thickness: 30, blur: 1, specular: 0.3, tint: "rgba(0, 0, 0, 0.32)" });

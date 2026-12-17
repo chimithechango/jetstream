@@ -17,6 +17,9 @@
 	<meta name="color-scheme" content="dark" />
 	<!-- Dark from the very first frame, before style.css arrives -->
 	<style>html, body { background: #0f1218; color-scheme: dark; }</style>
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap" />
 	<link rel="stylesheet" href="./style.css" />
 	<link rel="stylesheet" href="./themes.css" />
 </head>
@@ -72,8 +75,20 @@
 		<main id="home">
 			<div class="home-inner">
 				<div class="hero">
-					<div id="greeting">Hello</div>
-					<div class="clock"><span id="clock-time">--:--</span><span id="clock-date"></span></div>
+					<div class="hero-line"><span id="greeting">Hello</span><span id="clock-date"></span></div>
+					<div id="clock-time">--:--</div>
+					<!-- A contrail that draws itself once under the clock -->
+					<svg class="contrail" viewBox="0 0 800 90" preserveAspectRatio="none" aria-hidden="true">
+						<defs>
+							<linearGradient id="contrail-fade" x1="0" x2="1" y1="0" y2="0">
+								<stop offset="0" stop-color="var(--accent)" stop-opacity="0" />
+								<stop offset=".55" stop-color="var(--accent)" stop-opacity=".55" />
+								<stop offset="1" stop-color="#fff" stop-opacity=".95" />
+							</linearGradient>
+						</defs>
+						<path class="contrail-glow" pathLength="1" d="M0 78 C 180 80, 330 64, 480 44 S 720 10, 796 8" />
+						<path class="contrail-line" pathLength="1" d="M0 78 C 180 80, 330 64, 480 44 S 720 10, 796 8" />
+					</svg>
 				</div>
 
 				<form id="home-form" class="glass search">
@@ -90,7 +105,7 @@
 				</nav>
 				<div id="status" class="status"></div>
 
-				<section class="glass shortcuts">
+				<section class="shortcuts">
 					<header>
 						<h2>Shortcuts</h2>
 						<button id="sc-edit" class="link">Edit</button>
