@@ -49,8 +49,12 @@ function fill() {
 	for (const r of document.querySelectorAll('input[type="range"]')) paintRange(r);
 	document.documentElement.style.setProperty("--accent", s.accent);
 	document.documentElement.classList.toggle("no-glow", s.pageGlow === false);
-	paintColorPreview();
+	if (fill.pic !== s.bgImage) {
+		fill.pic = s.bgImage;
+		refreshPicture();
+	}
 	for (const b of document.querySelectorAll(".bg-mode")) b.classList.toggle("active", b.dataset.mode === s.background);
+	paintColorPreview();
 	$("bg-source").textContent = s.bgImage === "upload" ? "Your uploaded picture" : s.bgImage ? s.bgImage : "Built-in photo";
 	if (document.activeElement !== $("bg-url")) $("bg-url").value = s.bgImage && s.bgImage !== "upload" ? s.bgImage : "";
 	$("panic-record").textContent = s.panicKey || "Click to set";
@@ -73,6 +77,10 @@ function refreshConditions(s) {
 			return vals.split("|").includes(String(state[key]));
 		});
 	}
+	// The background's own settings sit in one box, titled with its name.
+	const opts = $("bg-options");
+	opts.hidden = ![...opts.querySelectorAll(".setting")].some((r) => !r.hidden && !r.classList.contains("hidden-by-search"));
+	$("bg-options-title").textContent = (BG_NAMES[s.background] || "Background") + " settings";
 }
 
 for (const el of controls) {
@@ -147,12 +155,45 @@ $("gallery").addEventListener("click", async (e) => {
 // ---------- Background ----------
 
 const base = new URL("../", location.href).href;
-$("mode-rain").style.backgroundImage = `url("${base}rain/background.webp")`;
-$("mode-image").style.backgroundImage = `url("${base}rain/background.webp")`;
+let pictureUrl = `${base}rain/background.webp`;
+const BG_NAMES = Object.fromEntries([...document.querySelectorAll(".bg-mode")].map((b) => [b.dataset.mode, b.textContent.trim()]));
+// The tiles, and the preview at the top of the page, show the picture and colours in use.
 function paintColorPreview() {
 	const s = J.settings;
 	$("mode-color").style.background = s.bgGradient === false ? s.bgColor1 : `linear-gradient(160deg, ${s.bgColor1}, ${s.bgColor2})`;
+	for (const id of ["mode-rain", "mode-image"]) $(id).style.backgroundImage = `url("${pictureUrl}")`;
+	paintHero(s);
 }
+async function refreshPicture() {
+	try {
+		pictureUrl = (await J.backgroundImageUrl?.()) || pictureUrl;
+	} catch {}
+	paintColorPreview();
+}
+
+// ---------- Header: what's set right now ----------
+function paintHero(s) {
+	const hero = $("hero-preview"), tile = document.querySelector(`.bg-mode[data-mode="${s.background}"]`);
+	hero.className = "hero-preview " + [...(tile?.classList || [])].filter((c) => c.startsWith("pv-")).join(" ");
+	hero.style.background = "";
+	if (J.usesPicture(s)) hero.style.background = `#1b2430 url("${pictureUrl}") center / cover`;
+	else if (s.background === "color") hero.style.background = $("mode-color").style.background;
+	else if (s.background === "none") hero.style.background = "var(--bg)";
+	const theme = J.THEMES.find((t) => t.id === s.theme);
+	const engine = document.querySelector(`[data-key="search"] option[value="${s.search}"]`)?.textContent.replace(/\s*\(.*\)$/, "") || s.search;
+	const pill = (href, k, v) => `<a href="${href}" class="pill"><small>${k}</small>${escapeHtml(v)}</a>`;
+	$("hero-now").innerHTML =
+		pill("#appearance", "Theme", theme ? theme.name : "Custom") +
+		pill("#background", "Background", BG_NAMES[s.background] || s.background) +
+		pill("#general", "Search", engine) +
+		`<span class="pill swatch" title="Accent colour"><i style="background:${escapeHtml(s.accent)}"></i></span>`;
+}
+$("hero-now").addEventListener("click", (e) => {
+	const a = e.target.closest("a");
+	if (!a) return;
+	e.preventDefault();
+	document.querySelector(a.getAttribute("href")).scrollIntoView({ behavior: "smooth" });
+});
 for (const b of document.querySelectorAll(".bg-mode")) {
 	b.addEventListener("click", async () => {
 		await J.update({ background: b.dataset.mode });
@@ -165,12 +206,14 @@ $("bg-file").addEventListener("change", async () => {
 	if (!file) return;
 	if (file.size > 25 * 1024 * 1024) return toast("That picture is too big (25 MB at most).");
 	await J.setBackgroundFile(file);
+	fill.pic = null;
 	if (!J.usesPicture(J.settings)) await J.update(J.settings.background === "snow" ? { snowBackdrop: "picture" } : { background: "image" });
 	fill();
 	toast("Background updated.");
 });
 $("bg-default").addEventListener("click", async () => {
 	await J.clearBackgroundFile();
+	fill.pic = null;
 	fill();
 });
 $("bg-url-set").addEventListener("click", async () => {
@@ -586,9 +629,15 @@ $("search").addEventListener("input", () => {
 		}
 		sec.hidden = !!q && !any && !sec.querySelector("h2").textContent.toLowerCase().includes(q);
 	}
+	// Sub-headings only make sense with the whole section showing.
+	for (const h of document.querySelectorAll("h3.sub")) h.hidden = !!q;
+	$("no-results").hidden = !q || sections.some((sec) => !sec.hidden);
+	refreshConditions(J.settings);
 });
 
 // ---------- Start ----------
+
+$("side-foot").textContent = "Jetstream " + J.VERSION;
 
 renderGallery(); // also fills in every setting
 paintColorPreview();

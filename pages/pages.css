@@ -261,11 +261,16 @@ section.card > h2 + .setting { border-top: 0; }
 /* Background picker */
 .bg-modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; padding: 12px 0 16px; }
 /* Still previews of the animated backgrounds */
-.bg-mode.pv-matrix { background: repeating-linear-gradient(90deg, transparent 0 9px, rgba(57, 255, 20, 0.55) 9px 11px, transparent 11px 22px), linear-gradient(#000, #021); background-size: 22px 100%, auto; }
-.bg-mode.pv-stars { background: radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent), radial-gradient(1px 1px at 70% 20%, #fff, transparent), radial-gradient(2px 2px at 55% 70%, #fff, transparent), radial-gradient(1px 1px at 85% 60%, #fff, transparent), radial-gradient(1.5px 1.5px at 35% 80%, #fff, transparent), radial-gradient(circle at 50% 50%, #0b1022, #010205); }
-.bg-mode.pv-aurora { background: radial-gradient(ellipse 80% 30% at 40% 45%, rgba(140, 196, 255, 0.55), transparent), radial-gradient(ellipse 70% 25% at 65% 60%, rgba(124, 58, 237, 0.5), transparent), linear-gradient(#03050b, #0a1020); }
-.bg-mode.pv-constellation { background: radial-gradient(2px 2px at 25% 35%, #8cc4ff, transparent), radial-gradient(2px 2px at 60% 25%, #8cc4ff, transparent), radial-gradient(2px 2px at 45% 70%, #8cc4ff, transparent), radial-gradient(2px 2px at 80% 60%, #8cc4ff, transparent), linear-gradient(135deg, #101a2c, #05080f); }
-.bg-mode.pv-snow { background: radial-gradient(2px 2px at 20% 25%, #fff, transparent), radial-gradient(3px 3px at 65% 40%, #fff, transparent), radial-gradient(2px 2px at 40% 75%, #fff, transparent), radial-gradient(2.5px 2.5px at 85% 70%, #fff, transparent), linear-gradient(#1b2640, #0a0f1a); }
+:is(.bg-mode, .hero-preview).pv-matrix { background: repeating-linear-gradient(90deg, transparent 0 9px, rgba(57, 255, 20, 0.55) 9px 11px, transparent 11px 22px), linear-gradient(#000, #021); background-size: 22px 100%, auto; }
+:is(.bg-mode, .hero-preview).pv-stars { background: radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent), radial-gradient(1px 1px at 70% 20%, #fff, transparent), radial-gradient(2px 2px at 55% 70%, #fff, transparent), radial-gradient(1px 1px at 85% 60%, #fff, transparent), radial-gradient(1.5px 1.5px at 35% 80%, #fff, transparent), radial-gradient(circle at 50% 50%, #0b1022, #010205); }
+:is(.bg-mode, .hero-preview).pv-aurora { background: radial-gradient(ellipse 80% 30% at 40% 45%, rgba(140, 196, 255, 0.55), transparent), radial-gradient(ellipse 70% 25% at 65% 60%, rgba(124, 58, 237, 0.5), transparent), linear-gradient(#03050b, #0a1020); }
+:is(.bg-mode, .hero-preview).pv-constellation { background: radial-gradient(2px 2px at 25% 35%, #8cc4ff, transparent), radial-gradient(2px 2px at 60% 25%, #8cc4ff, transparent), radial-gradient(2px 2px at 45% 70%, #8cc4ff, transparent), radial-gradient(2px 2px at 80% 60%, #8cc4ff, transparent), linear-gradient(135deg, #101a2c, #05080f); }
+:is(.bg-mode, .hero-preview).pv-snow { background: radial-gradient(2px 2px at 20% 25%, #fff, transparent), radial-gradient(3px 3px at 65% 40%, #fff, transparent), radial-gradient(2px 2px at 40% 75%, #fff, transparent), radial-gradient(2.5px 2.5px at 85% 70%, #fff, transparent), linear-gradient(#1b2640, #0a0f1a); }
+:is(.bg-mode, .hero-preview).pv-waves { background: linear-gradient(transparent 55%, rgba(30, 90, 150, 0.9) 55% 68%, rgba(16, 58, 104, 0.95) 68% 82%, #0a2846 82%), radial-gradient(ellipse 60% 20% at 30% 58%, rgba(140, 196, 255, 0.5), transparent), linear-gradient(#030a14, #0b2238); }
+:is(.bg-mode, .hero-preview).pv-fireflies { background: radial-gradient(circle 4px at 22% 35%, #ffe38a, rgba(255, 210, 90, 0.25) 60%, transparent), radial-gradient(circle 3px at 68% 28%, #ffe38a, transparent), radial-gradient(circle 14px at 55% 65%, rgba(255, 220, 120, 0.22), transparent), radial-gradient(circle 3px at 82% 70%, #ffe38a, transparent), radial-gradient(circle 4px at 38% 78%, #ffe38a, rgba(255, 210, 90, 0.2) 60%, transparent), radial-gradient(ellipse at 50% 110%, #1a2010, #020304); }
+:is(.bg-mode, .hero-preview).pv-blobs { background: radial-gradient(circle at 25% 35%, rgba(255, 62, 165, 0.75), transparent 45%), radial-gradient(circle at 75% 40%, rgba(124, 58, 237, 0.8), transparent 45%), radial-gradient(circle at 50% 85%, rgba(140, 196, 255, 0.7), transparent 50%), #0b0a18; }
+:is(.bg-mode, .hero-preview).pv-synthwave { background: repeating-linear-gradient(90deg, transparent 0 13px, rgba(0, 229, 255, 0.7) 13px 14px) 0 60% / 100% 40% no-repeat, repeating-linear-gradient(transparent 0 7px, rgba(0, 229, 255, 0.7) 7px 8px) 0 100% / 100% 40% no-repeat, radial-gradient(circle at 50% 55%, #ffd36b, #ff3ea5 22%, transparent 23%), linear-gradient(#07021a, #5a1040 60%, #12042a 60%); }
+:is(.bg-mode, .hero-preview).pv-fireworks { background: radial-gradient(circle at 30% 35%, transparent 12%, rgba(255, 90, 140, 0.9) 13%, transparent 16%), radial-gradient(circle at 70% 30%, transparent 9%, rgba(255, 220, 110, 0.9) 10%, transparent 13%), radial-gradient(circle at 55% 62%, transparent 7%, rgba(120, 200, 255, 0.9) 8%, transparent 11%), #04050a; }
 .bg-mode {
 	position: relative; aspect-ratio: 16 / 10; border-radius: 14px; overflow: hidden; transition: transform .15s, border-color .15s;
 	border: 2px solid var(--line-strong); padding: 0; background: #1b2430 center / cover;
@@ -459,7 +464,7 @@ html[data-tone="light"] input[type="text"], html[data-tone="light"] input[type="
 html[data-tone="light"] textarea, html[data-tone="light"] select { background: rgba(255, 255, 255, 0.75); }
 html[data-tone="light"] input[type="text"]:hover, html[data-tone="light"] input[type="url"]:hover,
 html[data-tone="light"] input[type="search"]:hover, html[data-tone="light"] select:hover { border-color: rgba(0, 0, 0, 0.3); }
-html[data-tone="light"] .switch { background: rgba(0, 0, 0, 0.18); }
+html[data-tone="light"] .switch:not(:checked) { background: rgba(0, 0, 0, 0.18); }
 html[data-tone="light"] input[type="range"]::-webkit-slider-runnable-track { background: linear-gradient(90deg, var(--accent) 0 var(--p), rgba(0, 0, 0, 0.12) var(--p) 100%); }
 html[data-tone="light"] input[type="range"]::-moz-range-track { background: rgba(0, 0, 0, 0.12); }
 html[data-tone="light"] .game, html[data-tone="light"] .theme-card { background: rgba(255, 255, 255, 0.6); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06); }
@@ -468,3 +473,93 @@ html[data-tone="light"] .item:hover { background: rgba(0, 0, 0, 0.04); }
 html[data-tone="light"] .icon-preview { background: rgba(0, 0, 0, 0.05); }
 html[data-tone="light"] button.primary, html[data-tone="light"] a.btn-like { color: #fff; }
 html[data-tone="light"] section.card, html[data-tone="light"] nav.side { box-shadow: var(--shadow); }
+
+/* =====================================================================
+   Settings page
+   ===================================================================== */
+.settings-page main.content { max-width: 900px; }
+/* Header: a preview of the background in use, and what's set now */
+.settings-page .hero {
+	display: flex; align-items: center; gap: 22px; margin: 4px 0 26px; padding: 18px;
+	background: var(--glass); border: 1px solid var(--line-strong); border-radius: var(--radius);
+	backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%);
+	box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+.settings-page .hero-preview {
+	flex: none; width: 168px; aspect-ratio: 16 / 10; border-radius: 14px; background-color: #1b2430;
+	border: 1px solid var(--line-strong); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+.settings-page .hero h1 { font-size: 28px; margin: 0; }
+.settings-page .hero .lead { margin: 2px 0 12px; font-size: 14px; }
+.settings-page .hero-now { display: flex; flex-wrap: wrap; gap: 6px; }
+.settings-page .pill {
+	display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 550;
+	color: var(--text); text-decoration: none; background: var(--glass-2); border: 1px solid var(--line-strong); transition: border-color .15s;
+}
+.settings-page a.pill:hover { border-color: var(--accent); }
+.settings-page .pill small { color: var(--muted); font-weight: 500; font-size: 11.5px; }
+.settings-page .pill.swatch { padding: 5px 7px; align-items: center; }
+.settings-page .pill.swatch i { width: 16px; height: 16px; border-radius: 50%; display: block; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); }
+.settings-page .no-results { color: var(--muted); text-align: center; padding: 40px 0; }
+
+/* Section headers with an icon and a line about what's inside */
+.settings-page section.card { padding: 6px 22px 8px; scroll-margin-top: 16px; }
+.settings-page .card-head { display: flex; align-items: center; gap: 14px; padding: 18px 0 14px; }
+.settings-page .card-head h2 { margin: 0; font-size: 18px; letter-spacing: -.01em; }
+.settings-page .card-head p { margin: 1px 0 0; color: var(--muted); font-size: 13px; }
+.settings-page .card-icon {
+	flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; color: var(--accent);
+	background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.settings-page .card-icon svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.settings-page h3.sub {
+	margin: 18px 0 2px; padding-top: 16px; border-top: 1px solid var(--line); scroll-margin-top: 16px;
+	font-size: 11.5px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+}
+.settings-page h3.sub + .setting, .settings-page .card-head + .setting { border-top: 0; }
+
+/* Rows: a soft highlight under the pointer instead of hard lines */
+.settings-page .setting { padding: 13px 12px; margin: 0 -12px; border-radius: 12px; border-top-color: transparent; transition: background-color .15s; position: relative; }
+/* A line between rows that are showing (rows hidden by a condition don't count). */
+.settings-page .setting:not([hidden]) ~ .setting::before { content: ""; position: absolute; left: 12px; right: 12px; top: -1px; border-top: 1px solid var(--line); }
+.settings-page :is(h3.sub, .card-head, .bg-options-title) + .setting::before { display: none; }
+.settings-page .setting:hover { background: rgba(255, 255, 255, 0.035); }
+.settings-page .setting:hover::before, .settings-page .setting:hover + .setting::before { border-color: transparent; }
+.settings-page .setting.wide:hover { background: none; }
+.settings-page .setting .label small { line-height: 1.45; max-width: 60ch; }
+
+/* Selected background and theme: a check in the corner */
+.settings-page .bg-modes { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); padding: 10px 0 14px; }
+.settings-page .bg-mode span { padding: 18px 9px 6px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.75)); font-weight: 600; color: #fff; }
+.settings-page :is(.bg-mode, .theme-card).active::after {
+	content: ""; position: absolute; top: 7px; right: 7px; width: 20px; height: 20px; border-radius: 50%;
+	background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230d1117' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center / 12px no-repeat;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+.settings-page .theme-card { position: relative; transition: transform .15s, border-color .15s; }
+.settings-page .theme-card.active::after { top: 13px; right: 13px; }
+
+/* The chosen background's own settings, in one box under the tiles */
+.settings-page .bg-options {
+	margin: 0 0 8px; padding: 4px 16px 6px; border-radius: 16px;
+	background: color-mix(in srgb, var(--accent) 5%, rgba(255, 255, 255, 0.025)); border: 1px solid var(--line);
+}
+.settings-page .bg-options-title { font-weight: 650; font-size: 13.5px; padding: 12px 0 2px; color: var(--accent); }
+.settings-page .bg-options .setting { margin: 0 -10px; padding: 12px 10px; }
+
+/* Sidebar footer */
+.settings-page nav.side { display: flex; flex-direction: column; }
+.settings-page .side-foot { margin-top: auto; padding: 14px 12px 2px; color: var(--muted); font-size: 12px; }
+
+@media (max-width: 760px) {
+	.settings-page .hero { flex-direction: column; align-items: stretch; gap: 14px; padding: 14px; }
+	.settings-page .hero-preview { width: 100%; aspect-ratio: 16 / 5; }
+	.settings-page nav.side { flex-direction: row; }
+	.settings-page nav.side > div.side-foot { display: none; }
+	.settings-page .bg-modes { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+	.settings-page .bg-mode span { font-size: 11.5px; padding: 14px 6px 5px; }
+	.settings-page .card-head { padding-top: 14px; }
+	.settings-page section.card { padding: 4px 16px 6px; }
+}
+html[data-tone="light"] .settings-page .setting:hover { background: rgba(0, 0, 0, 0.035); }
+html[data-tone="light"] .settings-page .bg-options { background: color-mix(in srgb, var(--accent) 6%, rgba(0, 0, 0, 0.015)); }

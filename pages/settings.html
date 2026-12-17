@@ -6,7 +6,7 @@
 	<title>Settings</title>
 	<link rel="stylesheet" href="./pages.css" />
 </head>
-<body>
+<body class="settings-page">
 <div class="layout">
 	<nav class="side" id="nav">
 		<div class="title">Settings</div>
@@ -20,15 +20,23 @@
 		<a href="#keyboard"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2" /><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" /></svg>Keyboard</a>
 		<a href="#data"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg>Backup &amp; reset</a>
 		<a href="#about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" /></svg>About</a>
+		<div class="side-foot" id="side-foot"></div>
 	</nav>
 
 	<main class="content">
-		<h1>Settings</h1>
-		<p class="lead">Changes apply right away and are saved in this browser.</p>
+		<header class="hero">
+			<div class="hero-preview" id="hero-preview" aria-hidden="true"></div>
+			<div class="hero-text">
+				<h1>Settings</h1>
+				<p class="lead">Changes apply right away and are saved in this browser.</p>
+				<div class="hero-now" id="hero-now"></div>
+			</div>
+		</header>
+		<p class="no-results" id="no-results" hidden>No settings match your search.</p>
 
 		<!-- ================= General ================= -->
 		<section class="card" id="general">
-			<h2>Search &amp; general</h2>
+			<div class="card-head"><span class="card-icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg></span><div><h2>Search &amp; general</h2><p>Search engine, language and how Jetstream opens.</p></div></div>
 			<div class="setting">
 				<div class="label"><b>Search engine</b><small>Bing and Brave load fastest through the proxy. Google makes many more requests and is the slowest.</small></div>
 				<div class="control">
@@ -62,18 +70,19 @@
 				<div class="control"><input type="checkbox" class="switch" data-key="confirmLeave" /></div>
 			</div>
 			<div class="setting">
-				<div class="label"><b>YouTube front-end</b><small>YouTube asks the shared relay servers to "confirm you're not a bot" and won't send them videos, so YouTube addresses (the shortcut, the address bar, youtu.be links, links and players on other pages) open on this site instead, which fetches the video for you. The default is Invidious at inv.nadeko.net: if a video won't start there, pick another server from its "Switch Proxy" list. Public front-ends come and go: if videos stop playing, try another Invidious or Piped address. Leave empty to open YouTube itself.</small></div>
+				<div class="label"><b>YouTube front-end</b><small>YouTube blocks the shared relay servers, so YouTube links open on this site instead, which fetches the video for you. The default is Invidious at inv.nadeko.net; if a video won't start, pick another server from its "Switch Proxy" list, or try another Invidious or Piped address. Leave empty to open YouTube itself.</small></div>
 				<div class="control"><input type="url" data-key="ytFrontend" data-lazy spellcheck="false" placeholder="Off (open YouTube itself)" /></div>
 			</div>
 		</section>
 
 		<!-- ================= Appearance ================= -->
 		<section class="card" id="appearance">
-			<h2>Background &amp; look</h2>
+			<div class="card-head"><span class="card-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 16l5-5 4 4 3-3 6 6" /></svg></span><div><h2>Background &amp; look</h2><p>Themes, layout, backgrounds, colours and glass.</p></div></div>
 			<div class="setting wide">
 				<div class="label"><b>Theme</b><small>Colours, accent and background in one click. Your layout stays as it is. You can change any of them afterwards below.</small></div>
 				<div class="theme-grid" id="theme-grid"></div>
 			</div>
+			<h3 class="sub">Layout</h3>
 			<div class="setting">
 				<div class="label"><b>Layout</b><small>Where the tabs and toolbar go.</small></div>
 				<div class="control">
@@ -96,6 +105,7 @@
 					</select>
 				</div>
 			</div>
+			<h3 class="sub" id="background">Background</h3>
 			<div class="bg-modes" id="bg-modes">
 				<button class="bg-mode" data-mode="rain" id="mode-rain"><span>Rain</span></button>
 				<button class="bg-mode" data-mode="image" id="mode-image"><span>Picture</span></button>
@@ -105,8 +115,15 @@
 				<button class="bg-mode pv-aurora" data-mode="aurora"><span>Aurora</span></button>
 				<button class="bg-mode pv-constellation" data-mode="constellation"><span>Constellation</span></button>
 				<button class="bg-mode pv-snow" data-mode="snow"><span>Snow</span></button>
+				<button class="bg-mode pv-waves" data-mode="waves"><span>Waves</span></button>
+				<button class="bg-mode pv-fireflies" data-mode="fireflies"><span>Fireflies</span></button>
+				<button class="bg-mode pv-blobs" data-mode="blobs"><span>Lava lamp</span></button>
+				<button class="bg-mode pv-synthwave" data-mode="synthwave"><span>Synthwave</span></button>
+				<button class="bg-mode pv-fireworks" data-mode="fireworks"><span>Fireworks</span></button>
 				<button class="bg-mode" data-mode="none" style="background: #0f1218"><span>Off</span></button>
 			</div>
+			<div class="bg-options" id="bg-options">
+			<div class="bg-options-title" id="bg-options-title"></div>
 			<div class="setting" data-show-if="background=snow">
 				<div class="label"><b>Behind the snow</b><small>A picture (from the gallery, your own or a link) or a colour gradient.</small></div>
 				<div class="control">
@@ -218,20 +235,20 @@
 				<div class="label"><b>Glow</b><small>A soft glow around each leading character. Turn it off on slow computers.</small></div>
 				<div class="control"><input type="checkbox" class="switch" data-key="matrixGlow" /></div>
 			</div>
-			<div class="setting" data-show-if="background=stars|aurora|constellation">
+			<div class="setting" data-show-if="background=stars|aurora|constellation|waves|fireflies|blobs|synthwave|fireworks">
 				<div class="label"><b>Use accent colour</b><small>Colour the effect with your accent colour. Off: pick a colour of its own.</small></div>
 				<div class="control"><input type="checkbox" class="switch" data-key="fxUseAccent" /></div>
 			</div>
-			<div class="setting" data-show-if="background=stars|aurora|constellation&amp;fxUseAccent=false">
+			<div class="setting" data-show-if="background=stars|aurora|constellation|waves|fireflies|blobs|synthwave|fireworks&amp;fxUseAccent=false">
 				<div class="label"><b>Effect colour</b></div>
 				<div class="control"><input type="color" data-key="fxColor" /></div>
 			</div>
-			<div class="setting" data-show-if="background=stars|aurora|constellation">
+			<div class="setting" data-show-if="background=stars|aurora|constellation|waves|fireflies|blobs|synthwave|fireworks">
 				<div class="label"><b>Speed</b></div>
 				<div class="control"><input type="range" min="0" max="100" data-key="fxSpeed" /><span class="value" data-value-for="fxSpeed"></span></div>
 			</div>
-			<div class="setting" data-show-if="background=stars|aurora|constellation">
-				<div class="label"><b>Amount</b><small>More stars, ribbons or dots.</small></div>
+			<div class="setting" data-show-if="background=stars|aurora|constellation|waves|fireflies|blobs|synthwave|fireworks">
+				<div class="label"><b>Amount</b><small>More stars, ribbons, dots, waves, lights, blobs, grid lines or fireworks.</small></div>
 				<div class="control"><input type="range" min="0" max="100" data-key="fxAmount" /><span class="value" data-value-for="fxAmount"></span></div>
 			</div>
 			<div class="setting" data-show-if="background=constellation">
@@ -262,10 +279,12 @@
 				<div class="label"><b>Spin</b><small>Flakes turn slowly as they fall.</small></div>
 				<div class="control"><input type="checkbox" class="switch" data-key="snowRotation" /></div>
 			</div>
-			<div class="setting" data-show-if="background=rain|image|color|matrix|stars|aurora|constellation|snow">
+			<div class="setting" data-show-if="background=rain|image|color|matrix|stars|aurora|constellation|snow|waves|fireflies|blobs|synthwave|fireworks">
 				<div class="label"><b>Dim background</b><small>Darken the background so text stands out.</small></div>
 				<div class="control"><input type="range" min="0" max="80" data-key="bgDim" /><span class="value" data-value-for="bgDim"></span></div>
 			</div>
+			</div>
+			<h3 class="sub">Colour &amp; glass</h3>
 			<div class="setting">
 				<div class="label"><b>Accent colour</b><small>Used for buttons, the loading bar and highlights.</small></div>
 				<div class="control"><div class="presets" id="accent-presets"></div><input type="color" data-key="accent" /></div>
@@ -295,7 +314,7 @@
 
 		<!-- ================= Start page ================= -->
 		<section class="card" id="startpage">
-			<h2>Start page</h2>
+			<div class="card-head"><span class="card-icon"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z" /></svg></span><div><h2>Start page</h2><p>What the start page shows.</p></div></div>
 			<div class="setting">
 				<div class="label"><b>Show clock</b></div>
 				<div class="control"><input type="checkbox" class="switch" data-key="showClock" /></div>
@@ -336,7 +355,7 @@
 
 		<!-- ================= Performance ================= -->
 		<section class="card" id="performance">
-			<h2>Speed</h2>
+			<div class="card-head"><span class="card-icon"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg></span><div><h2>Speed</h2><p>Make sites load faster or use less power.</p></div></div>
 			<div class="setting">
 				<div class="label"><b>Performance mode</b><small>Lite lowers the rain's resolution and turns off live blur. Auto uses Lite on Chromebooks and low-end devices<span id="lowend-note"></span>.</small></div>
 				<div class="control">
@@ -381,7 +400,7 @@
 
 		<!-- ================= Privacy ================= -->
 		<section class="card" id="privacy">
-			<h2>Privacy &amp; stealth</h2>
+			<div class="card-head"><span class="card-icon"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /></svg></span><div><h2>Privacy &amp; stealth</h2><p>Hide Jetstream from history, tabs and onlookers.</p></div></div>
 			<div class="setting">
 				<div class="label"><b>Save history</b><small>Kept only on this device. <a href="#" id="open-history">Open history</a></small></div>
 				<div class="control"><input type="checkbox" class="switch" data-key="saveHistory" /><button id="history-clear" class="danger">Clear history</button></div>
@@ -483,7 +502,7 @@
 
 		<!-- ================= Connection ================= -->
 		<section class="card" id="connection">
-			<h2>Connection</h2>
+			<div class="card-head"><span class="card-icon"><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a14 14 0 0 1 20 0" /><circle cx="12" cy="19.5" r="1" /></svg></span><div><h2>Connection</h2><p>The servers your browsing goes through.</p></div></div>
 			<div class="setting">
 				<div class="label"><b>Wisp server</b><small>The relay that reaches the web for you. Leave empty to use the first working public server (Mercury Workshop's, falling back to the others if it is down). A server close to you is the biggest speed-up. Host your own with <code>npx -p @mercuryworkshop/wisp-js wisp-js-server</code>.</small></div>
 				<div class="control"><input type="text" data-key="wisp" data-lazy spellcheck="false" placeholder="Automatic (fastest public server)" /></div>
@@ -506,7 +525,7 @@
 
 		<!-- ================= Keyboard ================= -->
 		<section class="card" id="keyboard">
-			<h2>Keyboard shortcuts</h2>
+			<div class="card-head"><span class="card-icon"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2" /><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" /></svg></span><div><h2>Keyboard shortcuts</h2><p>Shortcuts that work everywhere in Jetstream.</p></div></div>
 			<div class="keys">
 				<kbd>Alt + T</kbd><span>New tab</span>
 				<kbd>Alt + W</kbd><span>Close tab</span>
@@ -530,7 +549,7 @@
 
 		<!-- ================= Data ================= -->
 		<section class="card" id="data">
-			<h2>Backup &amp; reset</h2>
+			<div class="card-head"><span class="card-icon"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg></span><div><h2>Backup &amp; reset</h2><p>Save your settings to a file or start over.</p></div></div>
 			<div class="setting">
 				<div class="label"><b>Export</b><small>Download your settings and shortcuts as a file.</small></div>
 				<div class="control"><button id="export">Export…</button></div>
@@ -547,7 +566,7 @@
 
 		<!-- ================= About ================= -->
 		<section class="card" id="about">
-			<h2>About</h2>
+			<div class="card-head"><span class="card-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" /></svg></span><div><h2>About</h2><p>Versions, credits and licences.</p></div></div>
 			<div class="stats" id="about-stats"></div>
 			<p style="color:var(--muted)">
 				Jetstream runs on <a href="https://github.com/MercuryWorkshop/scramjet" target="_blank" rel="noopener">Scramjet</a> by Mercury Workshop (AGPL-3.0).

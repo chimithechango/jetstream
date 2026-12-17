@@ -19,7 +19,7 @@ const DEFAULTS = {
 	theme: "jetstream", // see THEMES; colours in themes.css
 	layout: "floating", // floating | classic | compact | bottom | sidebar
 	accent: "#8cc4ff",
-	background: "rain", // rain | image | color | matrix | stars | aurora | constellation | snow | none
+	background: "rain", // rain | image | color | snow | none, or an effect in FX_MODES (lib/fx.js)
 	bgImage: "", // "" = built-in photo, "upload" = file saved in IndexedDB, or an image URL
 	bgColor1: "#24344d",
 	bgColor2: "#0f1218",
@@ -2383,7 +2383,7 @@ async function backgroundImageUrl() {
 	return DEFAULT_BG;
 }
 
-const FX_MODES = ["matrix", "stars", "aurora", "constellation"];
+const FX_MODES = ["matrix", "stars", "aurora", "constellation", "waves", "fireflies", "blobs", "synthwave", "fireworks"];
 const usesPicture = (s) => s.background === "rain" || s.background === "image" || (s.background === "snow" && s.snowBackdrop !== "color");
 
 // ---------- Snow background: hcodes/snowflakes (MIT), loaded the first time it's needed ----------
@@ -2479,7 +2479,7 @@ async function applyBackground(s = settings) {
 		if (mode === "rain" && RainBackground.ready) RainBackground.setImage(imgUrl).catch(() => {});
 	}
 
-	// Matrix, Starfield, Aurora, Constellation and Snow (lib/fx.js).
+	// Animated effects (lib/fx.js). Snow is separate, below.
 	const wantFx = FX_MODES.includes(mode) && onHome;
 	els.fx.classList.toggle("off", !wantFx);
 	if (FX_MODES.includes(mode)) {
@@ -2642,7 +2642,8 @@ function renderRecent() {
 // ---------- Start page: Customize panel ----------
 const CZ_BACKGROUNDS = [
 	["rain", "Rain"], ["image", "Picture"], ["color", "Colour"], ["matrix", "Matrix"], ["stars", "Starfield"],
-	["aurora", "Aurora"], ["constellation", "Constellation"], ["snow", "Snow"], ["none", "Off"],
+	["aurora", "Aurora"], ["constellation", "Constellation"], ["snow", "Snow"], ["waves", "Waves"], ["fireflies", "Fireflies"],
+	["blobs", "Lava lamp"], ["synthwave", "Synthwave"], ["fireworks", "Fireworks"], ["none", "Off"],
 ];
 const CZ_MATRIX_COLORS = ["#39ff14", "#00e5ff", "#ff3ea5", "#ffb000", "#a78bfa", "#ff4040", "#ffffff"];
 $("cz-bgs").innerHTML = CZ_BACKGROUNDS.map(([id, name]) =>
@@ -2902,7 +2903,7 @@ function pageImage(url) {
 
 window.Jetstream = {
 	VERSION, DEFAULTS, LANGUAGES, WISP_SERVERS, VPN_SERVERS, LOW_END_DEVICE, THEMES, LAYOUTS,
-	applyTheme, BG_GALLERY, galleryUrl, usesPicture,
+	applyTheme, BG_GALLERY, galleryUrl, usesPicture, backgroundImageUrl,
 	get settings() { return { ...settings }; },
 	update: updateSettings,
 	reset() {

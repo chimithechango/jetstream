@@ -313,12 +313,12 @@ html[data-theme="bubblegum"] .brand-mark { background: linear-gradient(135deg, #
 html[data-theme="retro"] .chip, html[data-theme="retro"] #home .link { background: none; border: 0; box-shadow: none; color: #fff; text-shadow: 1px 1px 0 #000; }
 
 /* Light themes over the dark animated backgrounds: keep the start page's text light. */
-html[data-tone="light"]:is([data-bg="matrix"], [data-bg="stars"], [data-bg="aurora"], [data-bg="constellation"], [data-bg="snow"]) #home {
+html[data-tone="light"]:is([data-bg="matrix"], [data-bg="stars"], [data-bg="aurora"], [data-bg="constellation"], [data-bg="snow"], [data-bg="waves"], [data-bg="fireflies"], [data-bg="blobs"], [data-bg="synthwave"], [data-bg="fireworks"]) #home {
 	--text: #eef3f8; --panel: #141a24; --muted: #a7b2c2; --line: rgba(255, 255, 255, 0.14); --line-strong: rgba(255, 255, 255, 0.28); color: var(--text);
 }
-html[data-tone="light"]:is([data-bg="matrix"], [data-bg="stars"], [data-bg="aurora"], [data-bg="constellation"], [data-bg="snow"]) #home .search { background: rgba(10, 14, 22, 0.6); }
-html[data-tone="light"]:is([data-bg="matrix"], [data-bg="stars"], [data-bg="aurora"], [data-bg="constellation"], [data-bg="snow"]) #home-input::placeholder { color: rgba(255, 255, 255, 0.75); }
+html[data-tone="light"]:is([data-bg="matrix"], [data-bg="stars"], [data-bg="aurora"], [data-bg="constellation"], [data-bg="snow"], [data-bg="waves"], [data-bg="fireflies"], [data-bg="blobs"], [data-bg="synthwave"], [data-bg="fireworks"]) #home .search { background: rgba(10, 14, 22, 0.6); }
+html[data-tone="light"]:is([data-bg="matrix"], [data-bg="stars"], [data-bg="aurora"], [data-bg="constellation"], [data-bg="snow"], [data-bg="waves"], [data-bg="fireflies"], [data-bg="blobs"], [data-bg="synthwave"], [data-bg="fireworks"]) #home-input::placeholder { color: rgba(255, 255, 255, 0.75); }
 html[data-tone="light"] .cz-switch:not(:checked) { background: rgba(0, 0, 0, 0.18); }
 html[data-tone="light"] .recent-item, html[data-tone="light"] .cz-open { background: rgba(255, 255, 255, 0.6); }
-html[data-tone="light"]:is([data-bg="matrix"], [data-bg="stars"], [data-bg="aurora"], [data-bg="constellation"], [data-bg="snow"]) :is(.recent-item, .cz-open) { background: rgba(10, 14, 22, 0.5); }
-html[data-tone="light"]:is([data-bg="matrix"], [data-bg="stars"], [data-bg="aurora"], [data-bg="constellation"], [data-bg="snow"]) .cz-switch:not(:checked) { background: rgba(255, 255, 255, 0.2); }
+html[data-tone="light"]:is([data-bg="matrix"], [data-bg="stars"], [data-bg="aurora"], [data-bg="constellation"], [data-bg="snow"], [data-bg="waves"], [data-bg="fireflies"], [data-bg="blobs"], [data-bg="synthwave"], [data-bg="fireworks"]) :is(.recent-item, .cz-open) { background: rgba(10, 14, 22, 0.5); }
+html[data-tone="light"]:is([data-bg="matrix"], [data-bg="stars"], [data-bg="aurora"], [data-bg="constellation"], [data-bg="snow"], [data-bg="waves"], [data-bg="fireflies"], [data-bg="blobs"], [data-bg="synthwave"], [data-bg="fireworks"]) .cz-switch:not(:checked) { background: rgba(255, 255, 255, 0.2); }
