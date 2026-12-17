@@ -130,7 +130,7 @@ const THEMES = [
 	{ id: "neon", name: "Neon", desc: "Synthwave pink and cyan", tone: "dark", accent: "#ff3ea5", background: "color", bgColor1: "#2b0a4a", bgColor2: "#0b0221", glass: true, liquidGlass: false, preview: ["#2b0a4a", "#1a0633", "#ff3ea5", "#00e5ff"] },
 	{ id: "sunset", name: "Sunset", desc: "Warm coral-to-plum glass", tone: "dark", accent: "#ffb36b", background: "color", bgColor1: "#f0765d", bgColor2: "#3b1d4f", glass: true, liquidGlass: false, preview: ["#c4566a", "#3c1628", "#ffb36b", "#fff3ea"] },
 	{ id: "ocean", name: "Ocean", desc: "Deep teal liquid glass", tone: "dark", accent: "#5eead4", background: "color", bgColor1: "#0b3d4f", bgColor2: "#05161d", glass: true, liquidGlass: true, preview: ["#0b3d4f", "#06283a", "#5eead4", "#e6fffb"] },
-	{ id: "forest", name: "Forest", desc: "Mossy greens and soft glass", tone: "dark", accent: "#9ae6b4", background: "color", bgColor1: "#1d4d36", bgColor2: "#0a1a12", glass: true, liquidGlass: false, preview: ["#1d4d36", "#102418", "#9ae6b4", "#eefbf1"] },
+	{ id: "forest", name: "Forest", desc: "Dark woods, sage green glass", tone: "dark", accent: "#7ac39b", background: "color", bgColor1: "#16301f", bgColor2: "#080d0b", glass: true, liquidGlass: false, preview: ["#16301f", "#0e1612", "#7ac39b", "#e4efe9"] },
 	{ id: "paper", name: "Paper", desc: "Cream pages and a serif font", tone: "light", accent: "#b5651d", background: "color", bgColor1: "#efe7d6", bgColor2: "#e3d6bc", glass: false, liquidGlass: false, preview: ["#efe7d6", "#f7f1e3", "#b5651d", "#2d2a26"] },
 	{ id: "retro", name: "Retro", desc: "A 90s desktop with grey bevels", tone: "light", accent: "#000080", background: "color", bgColor1: "#008080", bgColor2: "#008080", glass: false, liquidGlass: false, preview: ["#008080", "#c0c0c0", "#000080", "#000000"] },
 	{ id: "bubblegum", name: "Bubblegum", desc: "Soft pink, round everything", tone: "light", accent: "#e83e8c", background: "color", bgColor1: "#ffd1e6", bgColor2: "#fff0f7", glass: true, liquidGlass: false, preview: ["#ffd9ea", "#ffffff", "#e83e8c", "#4a1030"] },
@@ -1526,6 +1526,19 @@ $("btn-emulators").addEventListener("click", () => openInternal("emulators"));
 $("foot-emulators").addEventListener("click", () => openInternal("emulators"));
 $("foot-chat").addEventListener("click", () => openInternal("chat"));
 $("foot-games").addEventListener("click", () => openInternal("games"));
+// Start page: pill buttons under the search box, and a small badge that says whether the browser is online
+$("quick").addEventListener("click", (e) => {
+	const chip = e.target.closest(".chip[data-page]");
+	if (chip) openInternal(chip.dataset.page);
+});
+function showNetState() {
+	const on = navigator.onLine !== false;
+	$("net-badge").classList.toggle("off", !on);
+	$("net-text").textContent = on ? "Online" : "Offline";
+}
+addEventListener("online", showNetState);
+addEventListener("offline", showNetState);
+showNetState();
 $("btn-vpn").addEventListener("click", openVpn);
 els.star.addEventListener("click", toggleShortcutForActive);
 

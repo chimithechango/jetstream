@@ -151,7 +151,31 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .search .go { border: 0; border-radius: 999px; width: 42px; height: 42px; padding: 0; display: grid; place-items: center; background: var(--accent); color: #0d1117; box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 45%, transparent); }
 .search .go:hover { filter: brightness(1.1); transform: scale(1.05); }
 
-.status { min-height: 1.4em; font-size: 14px; text-align: center; margin-top: -8px; }
+/* Two-tone wordmark above the greeting: "jet" in the text colour, "stream" in the accent */
+.wordmark { font-size: clamp(30px, 5vw, 44px); font-weight: 700; letter-spacing: -.02em; line-height: 1.1; margin-bottom: 4px; }
+.wordmark span { color: var(--accent); }
+
+/* Pill buttons for Jetstream's own pages, under the search box */
+.quick { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: -6px; }
+.chip {
+	display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 999px;
+	font-size: 13px; text-shadow: none; color: var(--text);
+	background: color-mix(in srgb, var(--accent) 12%, rgba(0, 0, 0, 0.25));
+	border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+	backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+}
+.chip svg { width: 14px; height: 14px; }
+.chip:hover { background: color-mix(in srgb, var(--accent) 24%, rgba(0, 0, 0, 0.25)); transform: translateY(-1px); }
+
+/* "Online" badge in the start page's top-left corner */
+.net-badge {
+	position: absolute; top: 14px; left: 16px; z-index: 1; display: inline-flex; align-items: center; gap: 8px;
+	height: 30px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 500; text-shadow: none; box-shadow: none;
+}
+.net-badge i { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+.net-badge.off i { background: var(--err); box-shadow: 0 0 8px var(--err); }
+
+.status { min-height: 1.4em; font-size: 14px; text-align: center; margin-top: -14px; }
 .status.err { color: var(--err); }
 .cloak-note {
 	position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 50;
