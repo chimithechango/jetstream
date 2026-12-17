@@ -176,15 +176,13 @@ html[data-theme="ocean"] {
 }
 html[data-theme="ocean"] .brand-mark { background: linear-gradient(135deg, #5eead4, #3b82f6); }
 
-/* ---------- Forest: dark woods with sage green glass ---------- */
+/* ---------- Forest: mossy greens, vertical tabs ---------- */
 html[data-theme="forest"] {
-	--bg: #080d0b; --chrome: rgba(14, 22, 18, 0.82); --panel: #0e1612; --dialog: rgba(14, 22, 18, 0.97);
-	--line: rgba(123, 183, 154, 0.14); --line-strong: rgba(143, 212, 176, 0.3);
-	--text: #e4efe9; --muted: #7e968c; --glass: rgba(10, 24, 17, 0.42); --radius: 14px;
-	--font: "Segoe UI", system-ui, -apple-system, sans-serif;
+	--bg: #0c1a12; --chrome: rgba(16, 36, 24, 0.8); --panel: #163222; --dialog: rgba(22, 50, 34, 0.96);
+	--line: rgba(154, 230, 180, 0.14); --line-strong: rgba(154, 230, 180, 0.3);
+	--text: #eefbf1; --muted: #9fc4aa; --glass: rgba(16, 36, 24, 0.5); --radius: 14px;
 }
-html[data-theme="forest"] .brand-mark { background: linear-gradient(135deg, #8fd4b0, #3f7f63); }
-html[data-theme="forest"] .chip { background: rgba(63, 127, 99, 0.18); border-color: rgba(143, 212, 176, 0.35); }
+html[data-theme="forest"] .brand-mark { background: linear-gradient(135deg, #9ae6b4, #2f855a); }
 
 /* ---------- Paper: cream pages and a serif font ---------- */
 html[data-theme="paper"] {
