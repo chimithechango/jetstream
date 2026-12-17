@@ -66,9 +66,12 @@ function fill() {
 // Rows marked data-show-if="key=a|b" only show when that setting has one of those values.
 function refreshConditions(s) {
 	const state = { ...s, cloakCustom: $("cloak-preset").value === "custom" };
+	// Several conditions can be joined with "&": all of them must hold.
 	for (const row of document.querySelectorAll("[data-show-if]")) {
-		const [key, vals] = row.dataset.showIf.split("=");
-		row.hidden = !vals.split("|").includes(String(state[key]));
+		row.hidden = !row.dataset.showIf.split("&").every((cond) => {
+			const [key, vals] = cond.split("=");
+			return vals.split("|").includes(String(state[key]));
+		});
 	}
 }
 
@@ -200,6 +203,15 @@ $("accent-presets").addEventListener("click", async (e) => {
 	const b = e.target.closest("button");
 	if (!b) return;
 	await J.update({ accent: b.dataset.c });
+	fill();
+});
+
+const MATRIX_COLORS = ["#39ff14", "#00e5ff", "#ff3ea5", "#ffb000", "#a78bfa", "#ff4040", "#ffffff"];
+$("matrix-presets").innerHTML = MATRIX_COLORS.map((c) => `<button style="background:${c}" data-c="${c}" title="${c}"></button>`).join("");
+$("matrix-presets").addEventListener("click", async (e) => {
+	const b = e.target.closest("button");
+	if (!b) return;
+	await J.update({ matrixColor: b.dataset.c, matrixRainbow: false });
 	fill();
 });
 

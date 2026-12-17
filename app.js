@@ -19,7 +19,7 @@ const DEFAULTS = {
 	theme: "jetstream", // see THEMES; colours in themes.css
 	layout: "floating", // floating | classic | compact | bottom | sidebar
 	accent: "#8cc4ff",
-	background: "rain", // rain | image | color | none
+	background: "rain", // rain | image | color | matrix | stars | aurora | constellation | snow | none
 	bgImage: "", // "" = built-in photo, "upload" = file saved in IndexedDB, or an image URL
 	bgColor1: "#24344d",
 	bgColor2: "#0f1218",
@@ -34,6 +34,22 @@ const DEFAULTS = {
 	rainBlur: 50,
 	lightning: false,
 	rainUncapped: false, // true: the rain draws on every screen refresh instead of at most 30 fps
+	// Matrix background (lib/fx.js)
+	matrixColor: "#39ff14",
+	matrixRainbow: false,
+	matrixSpeed: 50,
+	matrixSize: 18, // glyph size in pixels
+	matrixDensity: 70, // share of columns that fall
+	matrixTrail: 60, // how long each column's tail stays visible
+	matrixChars: "katakana", // katakana | binary | hex | latin | symbols | custom
+	matrixCustom: "JETSTREAM",
+	matrixGlow: true,
+	// Starfield, Aurora, Constellation and Snow (lib/fx.js)
+	fxUseAccent: true, // colour the effect with the accent colour
+	fxColor: "#8cc4ff",
+	fxSpeed: 50,
+	fxAmount: 50,
+	showRecent: true, // "Jump back in": recently visited sites on the start page
 	showClock: true,
 	clock24: false,
 	showSeconds: false,
@@ -133,6 +149,7 @@ const THEMES = [
 	{ id: "forest", name: "Forest", desc: "Mossy greens and soft glass", tone: "dark", accent: "#9ae6b4", background: "color", bgColor1: "#1d4d36", bgColor2: "#0a1a12", glass: true, liquidGlass: false, preview: ["#1d4d36", "#102418", "#9ae6b4", "#eefbf1"] },
 	{ id: "paper", name: "Paper", desc: "Cream pages and a serif font", tone: "light", accent: "#b5651d", background: "color", bgColor1: "#efe7d6", bgColor2: "#e3d6bc", glass: false, liquidGlass: false, preview: ["#efe7d6", "#f7f1e3", "#b5651d", "#2d2a26"] },
 	{ id: "retro", name: "Retro", desc: "A 90s desktop with grey bevels", tone: "light", accent: "#000080", background: "color", bgColor1: "#008080", bgColor2: "#008080", glass: false, liquidGlass: false, preview: ["#008080", "#c0c0c0", "#000080", "#000000"] },
+	{ id: "matrix", name: "Matrix", desc: "Falling green code", tone: "dark", accent: "#39ff14", background: "matrix", glass: true, liquidGlass: false, preview: ["#000000", "rgba(0,20,6,.85)", "#39ff14", "#d7ffd0"] },
 	{ id: "bubblegum", name: "Bubblegum", desc: "Soft pink, round everything", tone: "light", accent: "#e83e8c", background: "color", bgColor1: "#ffd1e6", bgColor2: "#fff0f7", glass: true, liquidGlass: false, preview: ["#ffd9ea", "#ffffff", "#e83e8c", "#4a1030"] },
 ];
 const LAYOUTS = ["floating", "classic", "compact", "bottom", "sidebar"];
@@ -264,7 +281,7 @@ const TRANSPORTS = {
 const $ = (id) => document.getElementById(id);
 const els = {
 	progress: $("progress"), home: $("home"), viewport: $("viewport"), loader: $("loader"), loaderText: $("loader-text"), status: $("status"),
-	rain: $("rain"), bg: $("bg"), bgDim: $("bg-dim"), tabs: $("tabs"), star: $("btn-star"),
+	rain: $("rain"), fx: $("fx"), bg: $("bg"), bgDim: $("bg-dim"), tabs: $("tabs"), star: $("btn-star"),
 	homeForm: $("home-form"), homeInput: $("home-input"),
 	barForm: $("bar-form"), barInput: $("bar-input"),
 	scGrid: $("sc-grid"), scSection: document.querySelector(".shortcuts"),
@@ -425,7 +442,7 @@ async function applyGlassEngine() {
 		}
 		// It ignores CSS opacity, so the (usually see-through) dimming layer would come out solid black,
 		// and it can't read the WebGL rain, so the glass shows the still picture under it.
-		window.LiquidGlassGL.except = "#bg-dim, #rain";
+		window.LiquidGlassGL.except = "#bg-dim, #rain, #fx";
 		if (settings.glassEngine !== "webgl") return; // changed again while loading
 	}
 	if (wantGL !== glOn) {
@@ -1288,6 +1305,8 @@ function update() {
 		if (!hide) restoreScroll(t);
 	}
 	els.home.hidden = !shown.some((t) => !t.url);
+	if (!els.home.hidden) renderRecent();
+	else closeCustomize(false);
 	layoutSplit(pair);
 	markDock();
 	updateBar();
@@ -1800,6 +1819,12 @@ function onKey(e) {
 	if (settings.panicKey && comboOf(e) === settings.panicKey) {
 		e.preventDefault();
 		return panic();
+	}
+	// "/" on the start page jumps to the search box (unless you're already typing somewhere).
+	if (e.key === "/" && !e.ctrlKey && !e.altKey && !e.metaKey && !els.home.hidden && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) && !document.activeElement?.isContentEditable) {
+		e.preventDefault();
+		closeCustomize(false);
+		return els.homeInput.focus();
 	}
 	if (!e.altKey || e.ctrlKey || e.metaKey) return;
 	const key = e.key.toLowerCase();
@@ -2342,6 +2367,20 @@ async function backgroundImageUrl() {
 	return DEFAULT_BG;
 }
 
+const FX_MODES = ["matrix", "stars", "aurora", "constellation", "snow"];
+function fxOptions(s) {
+	if (s.background === "matrix") {
+		return {
+			color: s.matrixColor, rainbow: !!s.matrixRainbow, speed: s.matrixSpeed, size: s.matrixSize, density: s.matrixDensity,
+			trail: s.matrixTrail, chars: s.matrixChars, custom: s.matrixCustom, glow: !!s.matrixGlow,
+		};
+	}
+	return {
+		color: s.fxUseAccent ? s.accent || DEFAULTS.accent : s.fxColor, speed: s.fxSpeed, amount: s.fxAmount,
+		bg1: s.bgColor1, bg2: s.bgColor2,
+	};
+}
+
 let rainReady = null;
 let appliedBgKey = null;
 let bgGeneration = 0;
@@ -2369,9 +2408,20 @@ async function applyBackground(s = settings) {
 		appliedBgKey = key;
 		if (imgUrl) els.bg.style.background = `#1b2430 url("${imgUrl}") center / cover no-repeat`;
 		else if (mode === "color") els.bg.style.background = s.bgGradient === false ? s.bgColor1 : `linear-gradient(160deg, ${s.bgColor1}, ${s.bgColor2})`;
+		else if (FX_MODES.includes(mode)) els.bg.style.background = "#000";
 		else els.bg.style.background = "var(--bg)";
 		if (mode === "rain" && RainBackground.ready) RainBackground.setImage(imgUrl).catch(() => {});
 	}
+
+	// Matrix, Starfield, Aurora, Constellation and Snow (lib/fx.js).
+	const wantFx = FX_MODES.includes(mode) && onHome;
+	els.fx.classList.toggle("off", !wantFx);
+	if (FX_MODES.includes(mode)) {
+		FxBackground.init(els.fx);
+		FxBackground.set(mode, fxOptions(s));
+	}
+	if (wantFx) FxBackground.play();
+	else FxBackground.pause();
 
 	const wantRain = mode === "rain" && onHome;
 	els.rain.classList.toggle("off", !wantRain);
@@ -2416,6 +2466,7 @@ setInterval(() => document.hidden || els.home.hidden || tickClock(), 1000);
 const AVATAR_COLORS = ["#4f7cff", "#e5484d", "#30a46c", "#f76b15", "#8e4ec6", "#12a594", "#d6409f", "#ffb224"];
 function renderShortcuts() {
 	els.scSection.hidden = !settings.showShortcuts;
+	if (!els.home.hidden) renderRecent();
 	els.scGrid.querySelectorAll(".sc").forEach((b) => LiquidGlass.detach(b));
 	els.scGrid.innerHTML = "";
 	shortcuts.forEach((sc, i) => {
@@ -2470,6 +2521,133 @@ function renderShortcuts() {
 	}
 }
 
+// ---------- Start page: "Jump back in" ----------
+// The last few sites visited, one per site, newest first.
+function renderRecent() {
+	const box = $("recent");
+	const seen = new Set();
+	const items = [];
+	for (const v of visits) {
+		let host;
+		try {
+			host = new URL(v.url).hostname.replace(/^www\./, "");
+		} catch {
+			continue;
+		}
+		if (!host || seen.has(host) || shortcuts.some((s) => String(s.url).includes(host))) continue;
+		seen.add(host);
+		items.push({ ...v, host });
+		if (items.length === 5) break;
+	}
+	box.hidden = !settings.showRecent || !items.length;
+	const list = $("recent-list");
+	const key = items.map((i) => i.url).join("|");
+	if (list.dataset.key === key) return;
+	list.dataset.key = key;
+	list.innerHTML = "";
+	for (const it of items) {
+		const b = document.createElement("button");
+		b.type = "button";
+		b.className = "recent-item";
+		b.title = it.url;
+		const ico = document.createElement("span");
+		ico.className = "ico";
+		ico.textContent = it.host.charAt(0).toUpperCase();
+		if (iconFrame) {
+			const img = new Image();
+			img.alt = "";
+			loadIcon(img, it.url, () => ((ico.textContent = ""), ico.appendChild(img)));
+		}
+		const text = document.createElement("span");
+		text.className = "text";
+		const title = document.createElement("b");
+		title.textContent = it.title && it.title !== it.url ? it.title : it.host;
+		const host = document.createElement("small");
+		host.textContent = it.host;
+		text.append(title, host);
+		b.append(ico, text);
+		b.addEventListener("click", () => navigate(activeTab, it.url));
+		b.addEventListener("auxclick", (e) => e.button === 1 && newTab(it.url, { background: true }));
+		list.appendChild(b);
+	}
+}
+
+// ---------- Start page: Customize panel ----------
+const CZ_BACKGROUNDS = [
+	["rain", "Rain"], ["image", "Picture"], ["color", "Colour"], ["matrix", "Matrix"], ["stars", "Starfield"],
+	["aurora", "Aurora"], ["constellation", "Constellation"], ["snow", "Snow"], ["none", "Off"],
+];
+const CZ_MATRIX_COLORS = ["#39ff14", "#00e5ff", "#ff3ea5", "#ffb000", "#a78bfa", "#ff4040", "#ffffff"];
+$("cz-bgs").innerHTML = CZ_BACKGROUNDS.map(([id, name]) =>
+	`<button type="button" class="cz-bg pv-${id}" data-bg="${id}" aria-pressed="false"><span>${name}</span></button>`).join("");
+$("cz-swatches").innerHTML = CZ_MATRIX_COLORS.map((c) => `<button type="button" style="background:${c}" data-c="${c}" aria-label="Code colour ${c}"></button>`).join("") +
+	`<button type="button" class="rainbow" data-c="rainbow" aria-label="Rainbow"></button>`;
+
+function fillCustomize() {
+	for (const b of $("cz-bgs").children) {
+		const on = b.dataset.bg === settings.background;
+		b.classList.toggle("on", on);
+		b.setAttribute("aria-pressed", on);
+	}
+	$("cz-matrix").hidden = settings.background !== "matrix";
+	for (const b of $("cz-swatches").children) {
+		b.classList.toggle("on", b.dataset.c === "rainbow" ? !!settings.matrixRainbow : !settings.matrixRainbow && b.dataset.c === settings.matrixColor);
+	}
+	for (const el of document.querySelectorAll("[data-cz]")) el.checked = !!settings[el.dataset.cz];
+	// The picture tiles show the picture in use.
+	const pic = $("cz-bgs").querySelector('[data-bg="image"]');
+	backgroundImageUrl().then((u) => (pic.style.backgroundImage = `url("${u}")`)).catch(() => {});
+	$("cz-bgs").querySelector('[data-bg="color"]').style.background = settings.bgGradient === false ? settings.bgColor1 : `linear-gradient(160deg, ${settings.bgColor1}, ${settings.bgColor2})`;
+}
+// The panel opens just above the Customize button, which keeps it clear of the side dock.
+function placeCustomize() {
+	const panel = $("customize"), btn = $("cz-open").getBoundingClientRect();
+	// On narrow screens it spans the width instead.
+	panel.style.right = (innerWidth < 640 ? 12 : Math.max(12, innerWidth - btn.right)) + "px";
+	panel.style.bottom = Math.max(12, innerHeight - btn.top + 10) + "px";
+	panel.style.maxHeight = Math.max(200, btn.top - 22) + "px";
+}
+addEventListener("resize", () => $("customize").hidden || placeCustomize());
+function openCustomize() {
+	fillCustomize();
+	$("customize").hidden = false;
+	placeCustomize();
+	$("cz-open").setAttribute("aria-expanded", "true");
+	$("cz-bgs").querySelector(".on, button")?.focus();
+}
+function closeCustomize(refocus = true) {
+	if ($("customize").hidden) return;
+	$("customize").hidden = true;
+	$("cz-open").setAttribute("aria-expanded", "false");
+	if (refocus) $("cz-open").focus();
+}
+$("cz-open").addEventListener("click", () => ($("customize").hidden ? openCustomize() : closeCustomize()));
+$("cz-close").addEventListener("click", () => closeCustomize());
+$("cz-bgs").addEventListener("click", async (e) => {
+	const b = e.target.closest("[data-bg]");
+	if (!b) return;
+	await updateSettings({ background: b.dataset.bg });
+	fillCustomize();
+});
+$("cz-swatches").addEventListener("click", async (e) => {
+	const b = e.target.closest("[data-c]");
+	if (!b) return;
+	await updateSettings(b.dataset.c === "rainbow" ? { matrixRainbow: true } : { matrixColor: b.dataset.c, matrixRainbow: false });
+	fillCustomize();
+});
+for (const el of document.querySelectorAll("[data-cz]")) {
+	el.addEventListener("change", () => updateSettings({ [el.dataset.cz]: el.checked }));
+}
+$("cz-more").addEventListener("click", () => {
+	closeCustomize(false);
+	openInternal("settings");
+});
+// Close on Escape (focus returns to the button) or a click outside the panel.
+$("customize").addEventListener("keydown", (e) => e.key === "Escape" && (e.stopPropagation(), closeCustomize()));
+document.addEventListener("pointerdown", (e) => {
+	if (!$("customize").hidden && !e.target.closest("#customize, #cz-open")) closeCustomize(false);
+});
+
 $("sc-edit").addEventListener("click", (e) => {
 	const editing = els.scSection.classList.toggle("editing");
 	e.target.textContent = editing ? "Done" : "Edit shortcuts";
@@ -2518,7 +2696,12 @@ function applyLook() {
 	btn.hidden = !LiquidGlass.supported && !GL_SUPPORTED;
 	btn.textContent = `Liquid glass: ${settings.liquidGlass ? (isLite() ? "on (paused in Lite mode)" : "on") : "off"}`;
 	root.style.setProperty("--accent", settings.accent || DEFAULTS.accent);
+	const engine = { duckduckgo: "DuckDuckGo", google: "Google", bing: "Bing", brave: "Brave" }[settings.search];
+	els.homeInput.placeholder = engine ? `Search ${engine} or type a URL` : "Search the web or type a URL";
+	$("rain-credit").hidden = settings.background !== "rain";
+	if (!$("customize").hidden) fillCustomize();
 	RainBackground.setLowPower(isLite());
+	FxBackground.setLowPower(isLite());
 }
 
 // Tab disguise: the tab always shows a fake title and icon (forced on; see enforceCloak).

@@ -100,6 +100,11 @@
 				<button class="bg-mode" data-mode="rain" id="mode-rain"><span>Rain</span></button>
 				<button class="bg-mode" data-mode="image" id="mode-image"><span>Picture</span></button>
 				<button class="bg-mode" data-mode="color" id="mode-color"><span>Colour</span></button>
+				<button class="bg-mode pv-matrix" data-mode="matrix"><span>Matrix</span></button>
+				<button class="bg-mode pv-stars" data-mode="stars"><span>Starfield</span></button>
+				<button class="bg-mode pv-aurora" data-mode="aurora"><span>Aurora</span></button>
+				<button class="bg-mode pv-constellation" data-mode="constellation"><span>Constellation</span></button>
+				<button class="bg-mode pv-snow" data-mode="snow"><span>Snow</span></button>
 				<button class="bg-mode" data-mode="none" style="background: #0f1218"><span>Off</span></button>
 			</div>
 			<div class="setting" data-show-if="background=rain|image">
@@ -155,7 +160,72 @@
 				<div class="label"><b>Unlimited frame rate</b><small>The rain normally draws at up to 30 frames a second to save battery. On: it draws at your screen's full refresh rate (60, 120 or 144 fps) for smoother rain, and uses more power. Slow devices still lower the quality automatically.</small></div>
 				<div class="control"><input type="checkbox" class="switch" data-key="rainUncapped" /></div>
 			</div>
-			<div class="setting" data-show-if="background=rain|image|color">
+			<div class="setting" data-show-if="background=matrix">
+				<div class="label"><b>Code colour</b><small>The colour of the falling characters.</small></div>
+				<div class="control"><div class="presets" id="matrix-presets"></div><input type="color" data-key="matrixColor" /></div>
+			</div>
+			<div class="setting" data-show-if="background=matrix">
+				<div class="label"><b>Rainbow</b><small>Each column cycles through the colours instead.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="matrixRainbow" /></div>
+			</div>
+			<div class="setting" data-show-if="background=matrix">
+				<div class="label"><b>Characters</b></div>
+				<div class="control">
+					<select data-key="matrixChars">
+						<option value="katakana">Katakana (classic)</option>
+						<option value="binary">Binary (0 and 1)</option>
+						<option value="hex">Hexadecimal</option>
+						<option value="latin">Letters and numbers</option>
+						<option value="symbols">Symbols</option>
+						<option value="custom">My own text</option>
+					</select>
+				</div>
+			</div>
+			<div class="setting" data-show-if="background=matrix&amp;matrixChars=custom">
+				<div class="label"><b>Your text</b><small>The characters to rain down. Spaces are ignored.</small></div>
+				<div class="control"><input type="text" data-key="matrixCustom" maxlength="60" spellcheck="false" /></div>
+			</div>
+			<div class="setting" data-show-if="background=matrix">
+				<div class="label"><b>Speed</b></div>
+				<div class="control"><input type="range" min="0" max="100" data-key="matrixSpeed" /><span class="value" data-value-for="matrixSpeed"></span></div>
+			</div>
+			<div class="setting" data-show-if="background=matrix">
+				<div class="label"><b>Character size</b><small>In pixels. Smaller characters fit more columns.</small></div>
+				<div class="control"><input type="range" min="10" max="40" data-key="matrixSize" /><span class="value" data-value-for="matrixSize"></span></div>
+			</div>
+			<div class="setting" data-show-if="background=matrix">
+				<div class="label"><b>Density</b><small>How many columns fall at once.</small></div>
+				<div class="control"><input type="range" min="5" max="100" data-key="matrixDensity" /><span class="value" data-value-for="matrixDensity"></span></div>
+			</div>
+			<div class="setting" data-show-if="background=matrix">
+				<div class="label"><b>Trail length</b><small>How long the characters stay before fading.</small></div>
+				<div class="control"><input type="range" min="0" max="100" data-key="matrixTrail" /><span class="value" data-value-for="matrixTrail"></span></div>
+			</div>
+			<div class="setting" data-show-if="background=matrix">
+				<div class="label"><b>Glow</b><small>A soft glow around each leading character. Turn it off on slow computers.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="matrixGlow" /></div>
+			</div>
+			<div class="setting" data-show-if="background=stars|aurora|constellation|snow">
+				<div class="label"><b>Use accent colour</b><small>Colour the effect with your accent colour. Off: pick a colour of its own.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="fxUseAccent" /></div>
+			</div>
+			<div class="setting" data-show-if="background=stars|aurora|constellation|snow&amp;fxUseAccent=false">
+				<div class="label"><b>Effect colour</b></div>
+				<div class="control"><input type="color" data-key="fxColor" /></div>
+			</div>
+			<div class="setting" data-show-if="background=stars|aurora|constellation|snow">
+				<div class="label"><b>Speed</b></div>
+				<div class="control"><input type="range" min="0" max="100" data-key="fxSpeed" /><span class="value" data-value-for="fxSpeed"></span></div>
+			</div>
+			<div class="setting" data-show-if="background=stars|aurora|constellation|snow">
+				<div class="label"><b>Amount</b><small>More stars, ribbons, dots or snowflakes.</small></div>
+				<div class="control"><input type="range" min="0" max="100" data-key="fxAmount" /><span class="value" data-value-for="fxAmount"></span></div>
+			</div>
+			<div class="setting" data-show-if="background=constellation|snow">
+				<div class="label"><b>Backdrop colours</b><small>The gradient behind the dots or snow.</small></div>
+				<div class="control"><input type="color" data-key="bgColor1" /><input type="color" data-key="bgColor2" /></div>
+			</div>
+			<div class="setting" data-show-if="background=rain|image|color|matrix|stars|aurora|constellation|snow">
 				<div class="label"><b>Dim background</b><small>Darken the background so text stands out.</small></div>
 				<div class="control"><input type="range" min="0" max="80" data-key="bgDim" /><span class="value" data-value-for="bgDim"></span></div>
 			</div>
@@ -212,6 +282,10 @@
 			<div class="setting">
 				<div class="label"><b>Show shortcuts</b></div>
 				<div class="control"><input type="checkbox" class="switch" data-key="showShortcuts" /></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Show "Jump back in"</b><small>The sites you visited last, under your shortcuts.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="showRecent" /></div>
 			</div>
 			<div class="setting" data-show-if="showShortcuts=true" style="display:block">
 				<div class="label" style="margin-bottom:8px"><b>Shortcuts</b><small>Rename, reorder or remove them. You can also press ☆ in the address bar on any site.</small></div>
