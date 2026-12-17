@@ -194,6 +194,70 @@ html[data-theme="matrix"] .brand-mark { background: #000; box-shadow: inset 0 0 
 html[data-theme="matrix"] #clock-time { text-shadow: 0 0 24px rgba(57, 255, 20, 0.45); }
 html[data-theme="matrix"] .search .go, html[data-theme="matrix"] button.primary { color: #000; }
 
+/* ---------- Arctic: cool blue-grey, like polar night ---------- */
+html[data-theme="arctic"] {
+	--bg: #20252e; --chrome: rgba(32,37,46, 0.82); --panel: #2b313c; --dialog: #2b313c;
+	--line: rgba(136,192,208, 0.14); --line-strong: rgba(136,192,208, 0.3);
+	--text: #e5ecf4; --muted: #9aa7b8; --glass: rgba(32,37,46, 0.5); --radius: 14px;
+}
+html[data-theme="arctic"] .brand-mark { background: linear-gradient(135deg, #88c0d0, #5e81ac); }
+
+/* ---------- Twilight: deep purple dusk ---------- */
+html[data-theme="twilight"] {
+	--bg: #120c22; --chrome: rgba(24,16,44, 0.82); --panel: #1f1636; --dialog: #1f1636;
+	--line: rgba(196,161,255, 0.14); --line-strong: rgba(196,161,255, 0.3);
+	--text: #f1eaff; --muted: #b3a3d6; --glass: rgba(24,16,44, 0.5); --radius: 18px;
+}
+html[data-theme="twilight"] .brand-mark { background: linear-gradient(135deg, #c4a1ff, #6d28d9); }
+
+/* ---------- Espresso: warm coffee browns ---------- */
+html[data-theme="espresso"] {
+	--bg: #18110d; --chrome: rgba(36,26,20, 0.82); --panel: #2a1e17; --dialog: #2a1e17;
+	--line: rgba(224,169,109, 0.14); --line-strong: rgba(224,169,109, 0.3);
+	--text: #f6ece2; --muted: #c4a891; --glass: rgba(36,26,20, 0.5); --radius: 12px;
+}
+html[data-theme="espresso"] .brand-mark { background: linear-gradient(135deg, #e0a96d, #8a5a32); }
+
+/* ---------- Crimson: black and deep red ---------- */
+html[data-theme="crimson"] {
+	--bg: #0e0507; --chrome: rgba(24,6,10, 0.82); --panel: #1f0a0e; --dialog: #1f0a0e;
+	--line: rgba(255,77,94, 0.14); --line-strong: rgba(255,77,94, 0.3);
+	--text: #ffecee; --muted: #d39aa1; --glass: rgba(24,6,10, 0.5); --radius: 12px;
+}
+html[data-theme="crimson"] .brand-mark { background: linear-gradient(135deg, #ff4d5e, #8b0d1d); }
+
+/* ---------- Solar: gold on charcoal ---------- */
+html[data-theme="solar"] {
+	--bg: #121212; --chrome: rgba(24,24,24, 0.82); --panel: #1e1e1e; --dialog: #1e1e1e;
+	--line: rgba(251,191,36, 0.14); --line-strong: rgba(251,191,36, 0.3);
+	--text: #fdf6e3; --muted: #b8ad8f; --glass: rgba(24,24,24, 0.5); --radius: 10px;
+}
+html[data-theme="solar"] .brand-mark { background: linear-gradient(135deg, #fbbf24, #d97706); }
+
+/* ---------- Mint: fresh light greens ---------- */
+html[data-theme="mint"] {
+	--bg: #eef8f3; --chrome: rgba(255,255,255, 0.78); --panel: #ffffff; --dialog: rgba(255, 255, 255, 0.96);
+	--line: rgba(15,95,70, 0.10); --line-strong: rgba(15,95,70, 0.20);
+	--text: #0d2e24; --muted: #4f7a6c; --glass: rgba(255,255,255, 0.62); --radius: 18px; --shadow: 0 10px 30px rgba(15,95,70, 0.12);
+}
+html[data-theme="mint"] .brand-mark { background: linear-gradient(135deg, #34d399, #0f9d76); }
+
+/* ---------- Lavender: soft light violet ---------- */
+html[data-theme="lavender"] {
+	--bg: #f3f0ff; --chrome: rgba(255,255,255, 0.78); --panel: #ffffff; --dialog: rgba(255, 255, 255, 0.96);
+	--line: rgba(70,50,140, 0.10); --line-strong: rgba(70,50,140, 0.20);
+	--text: #221a40; --muted: #6b6290; --glass: rgba(255,255,255, 0.62); --radius: 20px; --shadow: 0 10px 30px rgba(70,50,140, 0.12);
+}
+html[data-theme="lavender"] .brand-mark { background: linear-gradient(135deg, #a78bfa, #7c5cff); }
+
+/* ---------- Winter: snow falling on a frosty night ---------- */
+html[data-theme="winter"] {
+	--bg: #0e1726; --chrome: rgba(14,23,38, 0.82); --panel: #172338; --dialog: #172338;
+	--line: rgba(191,227,255, 0.14); --line-strong: rgba(191,227,255, 0.3);
+	--text: #eef6ff; --muted: #a3b6cc; --glass: rgba(14,23,38, 0.5); --radius: 18px;
+}
+html[data-theme="winter"] .brand-mark { background: linear-gradient(135deg, #e0f2ff, #7fb3e6); }
+
 /* ---------- Paper: cream pages and a serif font ---------- */
 html[data-theme="paper"] {
 	--bg: #efe7d6; --chrome: #e9dfca; --tabstrip: #e3d6bc; --toolbar: #f7f1e3; --panel: #fffaf0; --dialog: #fffaf0;

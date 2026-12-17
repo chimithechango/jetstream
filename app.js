@@ -44,7 +44,15 @@ const DEFAULTS = {
 	matrixChars: "katakana", // katakana | binary | hex | latin | symbols | custom
 	matrixCustom: "JETSTREAM",
 	matrixGlow: true,
-	// Starfield, Aurora, Constellation and Snow (lib/fx.js)
+	// Snow (vendor/snowflakes, github.com/hcodes/snowflakes)
+	snowBackdrop: "picture", // picture | color: what's behind the snow
+	snowColor: "#ffffff",
+	snowAmount: 50,
+	snowSpeed: 40,
+	snowSize: 45,
+	snowWind: true,
+	snowRotation: true,
+	// Starfield, Aurora and Constellation (lib/fx.js)
 	fxUseAccent: true, // colour the effect with the accent colour
 	fxColor: "#8cc4ff",
 	fxSpeed: 50,
@@ -150,6 +158,14 @@ const THEMES = [
 	{ id: "paper", name: "Paper", desc: "Cream pages and a serif font", tone: "light", accent: "#b5651d", background: "color", bgColor1: "#efe7d6", bgColor2: "#e3d6bc", glass: false, liquidGlass: false, preview: ["#efe7d6", "#f7f1e3", "#b5651d", "#2d2a26"] },
 	{ id: "retro", name: "Retro", desc: "A 90s desktop with grey bevels", tone: "light", accent: "#000080", background: "color", bgColor1: "#008080", bgColor2: "#008080", glass: false, liquidGlass: false, preview: ["#008080", "#c0c0c0", "#000080", "#000000"] },
 	{ id: "matrix", name: "Matrix", desc: "Falling green code", tone: "dark", accent: "#39ff14", background: "matrix", glass: true, liquidGlass: false, preview: ["#000000", "rgba(0,20,6,.85)", "#39ff14", "#d7ffd0"] },
+	{ id: "arctic", name: "Arctic", desc: "Cool blue-grey, like polar night", tone: "dark", accent: "#88c0d0", background: "color", bgColor1: "#3b4252", bgColor2: "#1d222b", glass: true, liquidGlass: false, preview: ["#3b4252", "#2b313c", "#88c0d0", "#e5ecf4"] },
+	{ id: "twilight", name: "Twilight", desc: "Deep purple dusk", tone: "dark", accent: "#c4a1ff", background: "color", bgColor1: "#2a1b4a", bgColor2: "#0e0a1c", glass: true, liquidGlass: false, preview: ["#2a1b4a", "#1f1636", "#c4a1ff", "#f1eaff"] },
+	{ id: "espresso", name: "Espresso", desc: "Warm coffee browns", tone: "dark", accent: "#e0a96d", background: "color", bgColor1: "#3b2a20", bgColor2: "#17100c", glass: true, liquidGlass: false, preview: ["#3b2a20", "#2a1e17", "#e0a96d", "#f6ece2"] },
+	{ id: "crimson", name: "Crimson", desc: "Black and deep red", tone: "dark", accent: "#ff4d5e", background: "color", bgColor1: "#3a0b12", bgColor2: "#0d0406", glass: true, liquidGlass: false, preview: ["#3a0b12", "#1f0a0e", "#ff4d5e", "#ffecee"] },
+	{ id: "solar", name: "Solar", desc: "Gold on charcoal", tone: "dark", accent: "#fbbf24", background: "color", bgColor1: "#2b2b2b", bgColor2: "#0f0f0f", glass: true, liquidGlass: false, preview: ["#2b2b2b", "#1e1e1e", "#fbbf24", "#fdf6e3"] },
+	{ id: "mint", name: "Mint", desc: "Fresh light greens", tone: "light", accent: "#0f9d76", background: "color", bgColor1: "#d4f3e6", bgColor2: "#f3fbf7", glass: true, liquidGlass: false, preview: ["#d4f3e6", "#ffffff", "#0f9d76", "#0d2e24"] },
+	{ id: "lavender", name: "Lavender", desc: "Soft light violet", tone: "light", accent: "#7c5cff", background: "color", bgColor1: "#e4ddff", bgColor2: "#f7f5ff", glass: true, liquidGlass: false, preview: ["#e4ddff", "#ffffff", "#7c5cff", "#221a40"] },
+	{ id: "winter", name: "Winter", desc: "Snow falling on a frosty night", tone: "dark", accent: "#bfe3ff", background: "snow", bgColor1: "#2b3d5c", bgColor2: "#0c1424", glass: true, liquidGlass: false, preview: ["#2b3d5c", "#172338", "#bfe3ff", "#eef6ff"] },
 	{ id: "bubblegum", name: "Bubblegum", desc: "Soft pink, round everything", tone: "light", accent: "#e83e8c", background: "color", bgColor1: "#ffd1e6", bgColor2: "#fff0f7", glass: true, liquidGlass: false, preview: ["#ffd9ea", "#ffffff", "#e83e8c", "#4a1030"] },
 ];
 const LAYOUTS = ["floating", "classic", "compact", "bottom", "sidebar"];
@@ -281,7 +297,7 @@ const TRANSPORTS = {
 const $ = (id) => document.getElementById(id);
 const els = {
 	progress: $("progress"), home: $("home"), viewport: $("viewport"), loader: $("loader"), loaderText: $("loader-text"), status: $("status"),
-	rain: $("rain"), fx: $("fx"), bg: $("bg"), bgDim: $("bg-dim"), tabs: $("tabs"), star: $("btn-star"),
+	rain: $("rain"), fx: $("fx"), snow: $("snow"), bg: $("bg"), bgDim: $("bg-dim"), tabs: $("tabs"), star: $("btn-star"),
 	homeForm: $("home-form"), homeInput: $("home-input"),
 	barForm: $("bar-form"), barInput: $("bar-input"),
 	scGrid: $("sc-grid"), scSection: document.querySelector(".shortcuts"),
@@ -442,7 +458,7 @@ async function applyGlassEngine() {
 		}
 		// It ignores CSS opacity, so the (usually see-through) dimming layer would come out solid black,
 		// and it can't read the WebGL rain, so the glass shows the still picture under it.
-		window.LiquidGlassGL.except = "#bg-dim, #rain, #fx";
+		window.LiquidGlassGL.except = "#bg-dim, #rain, #fx, #snow";
 		if (settings.glassEngine !== "webgl") return; // changed again while loading
 	}
 	if (wantGL !== glOn) {
@@ -2367,7 +2383,56 @@ async function backgroundImageUrl() {
 	return DEFAULT_BG;
 }
 
-const FX_MODES = ["matrix", "stars", "aurora", "constellation", "snow"];
+const FX_MODES = ["matrix", "stars", "aurora", "constellation"];
+const usesPicture = (s) => s.background === "rain" || s.background === "image" || (s.background === "snow" && s.snowBackdrop !== "color");
+
+// ---------- Snow background: hcodes/snowflakes (MIT), loaded the first time it's needed ----------
+let snowLib = null, snow = null;
+function loadSnow() {
+	snowLib ||= new Promise((resolve, reject) => {
+		const sc = document.createElement("script");
+		sc.src = BASE + "vendor/snowflakes/snowflakes.min.js";
+		sc.onload = () => (window.Snowflakes ? resolve(window.Snowflakes) : reject(new Error("Snowflakes didn't load")));
+		sc.onerror = () => reject(new Error("Snowflakes didn't load"));
+		document.head.appendChild(sc);
+	});
+	return snowLib;
+}
+function snowParams(s) {
+	const max = Math.round(14 + (s.snowSize / 100) * 46); // biggest flake: 14 to 60 px
+	return {
+		color: s.snowColor || "#ffffff",
+		count: Math.max(5, Math.round((10 + (s.snowAmount / 100) * 290) * (isLite() ? 0.5 : 1))),
+		speed: 0.3 + (s.snowSpeed / 100) * 2.7,
+		minSize: Math.max(6, Math.round(max * 0.35)),
+		maxSize: max,
+		wind: !!s.snowWind,
+		rotation: !!s.snowRotation,
+		minOpacity: 0.55,
+		maxOpacity: 1,
+		zIndex: 0,
+	};
+}
+async function applySnow(s, want) {
+	els.snow.classList.toggle("off", !want);
+	if (!want) {
+		snow?.stop();
+		return;
+	}
+	let Snowflakes;
+	try {
+		Snowflakes = await loadSnow();
+	} catch (e) {
+		return console.warn("Snow background disabled:", e);
+	}
+	if (settings.background !== "snow" || els.home.hidden) return; // changed while it loaded
+	const params = snowParams(s);
+	if (!snow) snow = new Snowflakes({ ...params, container: els.snow });
+	else snow.setParams(params);
+	// "Reduce motion": the flakes stay where they are.
+	if (matchMedia("(prefers-reduced-motion: reduce)").matches) snow.stop();
+	else snow.start();
+}
 function fxOptions(s) {
 	if (s.background === "matrix") {
 		return {
@@ -2401,13 +2466,14 @@ async function applyBackground(s = settings) {
 	});
 
 	// Static layer behind everything (also shown while the rain loads, or without WebGL).
-	const imgUrl = mode === "rain" || mode === "image" ? await backgroundImageUrl() : null;
+	const imgUrl = usesPicture(s) ? await backgroundImageUrl() : null;
 	if (gen !== bgGeneration) return; // a newer change arrived while the picture was loading
 	const key = mode + "|" + imgUrl + "|" + s.bgColor1 + "|" + s.bgColor2 + "|" + (s.bgGradient !== false);
 	if (key !== appliedBgKey) {
 		appliedBgKey = key;
 		if (imgUrl) els.bg.style.background = `#1b2430 url("${imgUrl}") center / cover no-repeat`;
 		else if (mode === "color") els.bg.style.background = s.bgGradient === false ? s.bgColor1 : `linear-gradient(160deg, ${s.bgColor1}, ${s.bgColor2})`;
+		else if (mode === "snow") els.bg.style.background = `linear-gradient(180deg, ${s.bgColor1}, ${s.bgColor2})`;
 		else if (FX_MODES.includes(mode)) els.bg.style.background = "#000";
 		else els.bg.style.background = "var(--bg)";
 		if (mode === "rain" && RainBackground.ready) RainBackground.setImage(imgUrl).catch(() => {});
@@ -2422,6 +2488,7 @@ async function applyBackground(s = settings) {
 	}
 	if (wantFx) FxBackground.play();
 	else FxBackground.pause();
+	applySnow(s, mode === "snow" && onHome);
 
 	const wantRain = mode === "rain" && onHome;
 	els.rain.classList.toggle("off", !wantRain);
@@ -2590,6 +2657,8 @@ function fillCustomize() {
 		b.setAttribute("aria-pressed", on);
 	}
 	$("cz-matrix").hidden = settings.background !== "matrix";
+	$("cz-snow").hidden = settings.background !== "snow";
+	$("cz-snow-pic").checked = settings.snowBackdrop !== "color";
 	for (const b of $("cz-swatches").children) {
 		b.classList.toggle("on", b.dataset.c === "rainbow" ? !!settings.matrixRainbow : !settings.matrixRainbow && b.dataset.c === settings.matrixColor);
 	}
@@ -2638,6 +2707,7 @@ $("cz-swatches").addEventListener("click", async (e) => {
 for (const el of document.querySelectorAll("[data-cz]")) {
 	el.addEventListener("change", () => updateSettings({ [el.dataset.cz]: el.checked }));
 }
+$("cz-snow-pic").addEventListener("change", (e) => updateSettings({ snowBackdrop: e.target.checked ? "picture" : "color" }));
 $("cz-more").addEventListener("click", () => {
 	closeCustomize(false);
 	openInternal("settings");
@@ -2832,7 +2902,7 @@ function pageImage(url) {
 
 window.Jetstream = {
 	VERSION, DEFAULTS, LANGUAGES, WISP_SERVERS, VPN_SERVERS, LOW_END_DEVICE, THEMES, LAYOUTS,
-	applyTheme, BG_GALLERY, galleryUrl,
+	applyTheme, BG_GALLERY, galleryUrl, usesPicture,
 	get settings() { return { ...settings }; },
 	update: updateSettings,
 	reset() {

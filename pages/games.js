@@ -317,14 +317,16 @@ function inCat(g, id) {
 	return g.cat === id;
 }
 
+const PLAY_ICON = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none" /></svg>';
+
 function card(g) {
 	const fav = favorites.has(g.url);
 	return `<div class="game" role="link" tabindex="0" data-url="${escapeHtml(g.url)}"${g.img ? ` data-img="${escapeHtml(g.img)}"` : ""}${g.noPic ? " data-nopic" : ""}>
-		<div class="art" style="--c1:${g.c[0]};--c2:${g.c[1]}"><span class="emoji">${g.emoji}</span><img alt="" /></div>
+		<div class="art" style="--c1:${g.c[0]};--c2:${g.c[1]}"><span class="emoji">${g.emoji}</span><img alt="" /><span class="play" aria-hidden="true">${PLAY_ICON}Play</span></div>
 		<div class="info">
 			<div class="name">${escapeHtml(g.name)}</div>
 			<div class="desc">${escapeHtml(g.desc)}</div>
-			<div class="tag">${escapeHtml(g.host || new URL(g.url).hostname.replace(/^www\./, ""))}</div>
+			<div class="tag"><span>${escapeHtml(g.host || new URL(g.url).hostname.replace(/^www\./, ""))}</span></div>
 		</div>
 		<button class="fav${fav ? " on" : ""}" title="${fav ? "Remove from favorites" : "Add to favorites"}" aria-label="Favorite">${fav ? "★" : "☆"}</button>
 	</div>`;
@@ -379,14 +381,15 @@ function render() {
 		if (own.length) html += `<h2 class="group">In Jetstream's list</h2><div class="grid">${own.map(card).join("")}</div>`;
 		html += gdSearchHtml(q, null);
 	} else if (cat === "all") {
-		for (const [id, label] of CATS.slice(3)) {
-			const list = GAMES.filter((g) => g.cat === id);
-			html += `<h2 class="group">${label}</h2><div class="grid">${list.map(card).join("")}</div>`;
-		}
+		html += heroHtml();
+		// Games played last, newest first.
+		const played = recent.map((u) => gameByUrl(u)).filter(Boolean);
+		if (played.length) html += shelf("Continue playing", played, "recent");
+		for (const [id, label] of CATS.slice(3)) html += shelf(label, GAMES.filter((g) => g.cat === id), id);
 		// The newest GameDistribution games, with a link to the full list.
 		const l = gdLists.get("all");
 		if (!l) loadGd("all").then(() => cat === "all" && !$("q").value.trim() && render());
-		else if (l.games.length) html += `<h2 class="group">New on GameDistribution <button class="link see-all" data-cat-go="gd:all">See all</button></h2><div class="grid">${l.games.slice(0, 12).map(card).join("")}</div>`;
+		else if (l.games.length) html += shelf("New on GameDistribution", l.games.slice(0, 16), "gd:all");
 	} else {
 		const pool = cat === "favorites" || cat === "recent" ? allGames() : GAMES;
 		let list = pool.filter((g) => inCat(g, cat));
@@ -395,7 +398,58 @@ function render() {
 		html = list.length ? `<div class="grid">${list.map(card).join("")}</div>` : `<div class="empty">${empty[cat] || "No games here."}</div>`;
 	}
 	$("list").innerHTML = html;
+	loadHero();
 	loadPictures();
+}
+
+// ---------- "All games": game of the day and shelves ----------
+
+// One game a day, the same for the whole day, from Jetstream's own list.
+function featured() {
+	const pool = GAMES.filter((g) => g.cat !== "sites" && !g.noPic);
+	const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+	return pool[day % pool.length];
+}
+function heroHtml() {
+	const g = featured();
+	const fav = favorites.has(g.url);
+	return `<section class="hero" data-url="${escapeHtml(g.url)}"${g.img ? ` data-img="${escapeHtml(g.img)}"` : ""} style="--c1:${g.c[0]};--c2:${g.c[1]}">
+		<img class="hero-art" alt="" />
+		<div class="hero-body">
+			<small>Game of the day</small>
+			<h2>${escapeHtml(g.name)}</h2>
+			<p>${escapeHtml(g.desc)}</p>
+			<div class="hero-actions">
+				<button class="primary" data-play="${escapeHtml(g.url)}">${PLAY_ICON}Play now</button>
+				<button data-random>🎲 Random game</button>
+				<button class="hero-fav${fav ? " on" : ""}" data-fav="${escapeHtml(g.url)}" aria-label="${fav ? "Remove from favorites" : "Add to favorites"}" title="${fav ? "Remove from favorites" : "Add to favorites"}">${fav ? "★" : "☆"}</button>
+			</div>
+		</div>
+		<span class="hero-emoji" aria-hidden="true">${g.emoji}</span>
+	</section>`;
+}
+// A row of games that scrolls sideways, with "See all" for the whole category.
+function shelf(label, list, catId) {
+	if (!list.length) return "";
+	return `<section class="shelf">
+		<header>
+			<h2>${escapeHtml(label)} <span class="n">${list.length}</span></h2>
+			<div class="shelf-tools">
+				<button class="link see-all" data-cat-go="${escapeHtml(catId)}">See all</button>
+				<button class="arrow" data-scroll="-1" aria-label="Scroll ${escapeHtml(label)} left">‹</button>
+				<button class="arrow" data-scroll="1" aria-label="Scroll ${escapeHtml(label)} right">›</button>
+			</div>
+		</header>
+		<div class="row">${list.map(card).join("")}</div>
+	</section>`;
+}
+function loadHero() {
+	const hero = document.querySelector(".hero");
+	if (!hero) return;
+	const img = hero.querySelector(".hero-art");
+	img.onload = () => hero.classList.add("has-art");
+	if (hero.dataset.img) return void (img.src = hero.dataset.img);
+	pictureFor(hero.dataset.url).then((pic) => pic && img.isConnected && (img.src = pic.src));
 }
 
 // ---------- Pictures ----------
@@ -490,6 +544,16 @@ $("list").addEventListener("click", (e) => {
 		render();
 		return scrollTo(0, 0);
 	}
+	const arrow = e.target.closest("[data-scroll]");
+	if (arrow) {
+		const row = arrow.closest(".shelf").querySelector(".row");
+		return row.scrollBy({ left: Math.sign(+arrow.dataset.scroll) * row.clientWidth * 0.85, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+	}
+	const playBtn = e.target.closest("[data-play]");
+	if (playBtn) return play(playBtn.dataset.play, e.ctrlKey || e.metaKey || e.shiftKey);
+	if (e.target.closest("[data-random]")) return playRandom();
+	const favBtn = e.target.closest("[data-fav]");
+	if (favBtn) return toggleFav(favBtn.dataset.fav);
 	if (e.target.closest("[data-search-more]")) {
 		searchShown += SEARCH_PAGE;
 		return render();
@@ -524,10 +588,11 @@ $("list").addEventListener("keydown", (e) => {
 	}
 });
 $("emulators").addEventListener("click", () => J.open("jetstream://emulators"));
-$("random").addEventListener("click", () => {
+function playRandom() {
 	const pool = GAMES.filter((g) => g.cat !== "sites");
 	play(pool[Math.floor(Math.random() * pool.length)].url, false);
-});
+}
+$("random").addEventListener("click", playRandom);
 
 render();
 $("q").focus();

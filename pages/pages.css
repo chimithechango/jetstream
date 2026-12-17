@@ -408,6 +408,43 @@ html[data-theme="retro"] input, html[data-theme="retro"] select, html[data-theme
 /* Text straight on the teal desktop (not inside a grey panel) is white. */
 html[data-theme="retro"] h1, html[data-theme="retro"] p.lead { color: #fff; text-shadow: 1px 1px 0 #000; }
 html[data-theme="retro"] button.primary, html[data-theme="retro"] a.btn-like { color: #fff; }
+html[data-theme="arctic"] {
+	--bg: #20252e; --panel: #2b313c; --panel-2: #333a46; --glass: rgba(32,37,46, 0.62); --glass-2: rgba(136,192,208, 0.06);
+	--line: rgba(136,192,208, 0.14); --line-strong: rgba(136,192,208, 0.3); --text: #e5ecf4; --muted: #9aa7b8; --radius: 14px;
+}
+html[data-theme="twilight"] {
+	--bg: #120c22; --panel: #1f1636; --panel-2: #281d44; --glass: rgba(24,16,44, 0.62); --glass-2: rgba(196,161,255, 0.06);
+	--line: rgba(196,161,255, 0.14); --line-strong: rgba(196,161,255, 0.3); --text: #f1eaff; --muted: #b3a3d6; --radius: 18px;
+}
+html[data-theme="espresso"] {
+	--bg: #18110d; --panel: #2a1e17; --panel-2: #33251c; --glass: rgba(36,26,20, 0.62); --glass-2: rgba(224,169,109, 0.06);
+	--line: rgba(224,169,109, 0.14); --line-strong: rgba(224,169,109, 0.3); --text: #f6ece2; --muted: #c4a891; --radius: 12px;
+}
+html[data-theme="crimson"] {
+	--bg: #0e0507; --panel: #1f0a0e; --panel-2: #2a0e13; --glass: rgba(24,6,10, 0.62); --glass-2: rgba(255,77,94, 0.06);
+	--line: rgba(255,77,94, 0.14); --line-strong: rgba(255,77,94, 0.3); --text: #ffecee; --muted: #d39aa1; --radius: 12px;
+}
+html[data-theme="solar"] {
+	--bg: #121212; --panel: #1e1e1e; --panel-2: #262626; --glass: rgba(24,24,24, 0.62); --glass-2: rgba(251,191,36, 0.06);
+	--line: rgba(251,191,36, 0.14); --line-strong: rgba(251,191,36, 0.3); --text: #fdf6e3; --muted: #b8ad8f; --radius: 10px;
+}
+html[data-theme="mint"] {
+	--bg: #eef8f3; --panel: #ffffff; --panel-2: #f2faf6; --glass: rgba(255,255,255, 0.78); --glass-2: rgba(15,95,70, 0.05);
+	--line: rgba(15,95,70, 0.10); --line-strong: rgba(15,95,70, 0.20); --text: #0d2e24; --muted: #4f7a6c; --radius: 18px; --shadow: 0 10px 30px rgba(15,95,70, 0.12);
+}
+html[data-theme="lavender"] {
+	--bg: #f3f0ff; --panel: #ffffff; --panel-2: #f6f3ff; --glass: rgba(255,255,255, 0.78); --glass-2: rgba(70,50,140, 0.05);
+	--line: rgba(70,50,140, 0.10); --line-strong: rgba(70,50,140, 0.20); --text: #221a40; --muted: #6b6290; --radius: 20px; --shadow: 0 10px 30px rgba(70,50,140, 0.12);
+}
+html[data-theme="winter"] {
+	--bg: #0e1726; --panel: #172338; --panel-2: #1d2b43; --glass: rgba(14,23,38, 0.62); --glass-2: rgba(191,227,255, 0.06);
+	--line: rgba(191,227,255, 0.14); --line-strong: rgba(191,227,255, 0.3); --text: #eef6ff; --muted: #a3b6cc; --radius: 18px;
+}
+html[data-theme="matrix"] {
+	--bg: #000; --panel: #031208; --panel-2: #06190c; --glass: rgba(0, 10, 3, 0.72); --glass-2: rgba(57, 255, 20, 0.05);
+	--line: rgba(57, 255, 20, 0.16); --line-strong: rgba(57, 255, 20, 0.34); --text: #d7ffd0; --muted: #6fbf6a; --radius: 14px;
+}
+html[data-theme="matrix"] button.primary, html[data-theme="matrix"] a.btn-like { color: #000; }
 html[data-theme="bubblegum"] {
 	--bg: #ffe4ef; --panel: #ffffff; --panel-2: #fff5f9; --glass: rgba(255, 255, 255, 0.72); --glass-2: rgba(232, 62, 140, 0.05);
 	--line: rgba(232, 62, 140, 0.15); --line-strong: rgba(232, 62, 140, 0.3); --text: #4a1030; --muted: #a35a7d;

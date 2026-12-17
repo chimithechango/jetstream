@@ -65,7 +65,7 @@ function fill() {
 
 // Rows marked data-show-if="key=a|b" only show when that setting has one of those values.
 function refreshConditions(s) {
-	const state = { ...s, cloakCustom: $("cloak-preset").value === "custom" };
+	const state = { ...s, cloakCustom: $("cloak-preset").value === "custom", usesPicture: J.usesPicture(s) };
 	// Several conditions can be joined with "&": all of them must hold.
 	for (const row of document.querySelectorAll("[data-show-if]")) {
 		row.hidden = !row.dataset.showIf.split("&").every((cond) => {
@@ -165,7 +165,7 @@ $("bg-file").addEventListener("change", async () => {
 	if (!file) return;
 	if (file.size > 25 * 1024 * 1024) return toast("That picture is too big (25 MB at most).");
 	await J.setBackgroundFile(file);
-	if (J.settings.background === "color" || J.settings.background === "none") await J.update({ background: "image" });
+	if (!J.usesPicture(J.settings)) await J.update(J.settings.background === "snow" ? { snowBackdrop: "picture" } : { background: "image" });
 	fill();
 	toast("Background updated.");
 });
@@ -212,6 +212,15 @@ $("matrix-presets").addEventListener("click", async (e) => {
 	const b = e.target.closest("button");
 	if (!b) return;
 	await J.update({ matrixColor: b.dataset.c, matrixRainbow: false });
+	fill();
+});
+
+const SNOW_COLORS = ["#ffffff", "#dff3ff", "#5ecdef", "#ffd6ec", "#fff1b8"];
+$("snow-presets").innerHTML = SNOW_COLORS.map((c) => `<button style="background:${c}" data-c="${c}" title="${c}"></button>`).join("");
+$("snow-presets").addEventListener("click", async (e) => {
+	const b = e.target.closest("button");
+	if (!b) return;
+	await J.update({ snowColor: b.dataset.c });
 	fill();
 });
 

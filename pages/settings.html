@@ -107,7 +107,20 @@
 				<button class="bg-mode pv-snow" data-mode="snow"><span>Snow</span></button>
 				<button class="bg-mode" data-mode="none" style="background: #0f1218"><span>Off</span></button>
 			</div>
-			<div class="setting" data-show-if="background=rain|image">
+			<div class="setting" data-show-if="background=snow">
+				<div class="label"><b>Behind the snow</b><small>A picture (from the gallery, your own or a link) or a colour gradient.</small></div>
+				<div class="control">
+					<select data-key="snowBackdrop">
+						<option value="picture">Picture</option>
+						<option value="color">Colours</option>
+					</select>
+				</div>
+			</div>
+			<div class="setting" data-show-if="background=snow&amp;snowBackdrop=color">
+				<div class="label"><b>Backdrop colours</b><small>A gradient from top to bottom.</small></div>
+				<div class="control"><input type="color" data-key="bgColor1" /><input type="color" data-key="bgColor2" /></div>
+			</div>
+			<div class="setting" data-show-if="usesPicture=true">
 				<div class="label"><b>Picture</b><small id="bg-source">Built-in photo</small></div>
 				<div class="control">
 					<button id="bg-upload">Upload…</button>
@@ -115,12 +128,12 @@
 					<input type="file" id="bg-file" accept="image/*" hidden />
 				</div>
 			</div>
-			<div class="setting wide" data-show-if="background=rain|image">
-				<div class="label"><b>Gallery</b><small>Pick a photo for the rain or picture background. Photos from <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a>; point at one to see who took it.</small></div>
+			<div class="setting wide" data-show-if="usesPicture=true">
+				<div class="label"><b>Gallery</b><small>Pick a photo for the Rain, Picture or Snow background. Photos from <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a>; point at one to see who took it.</small></div>
 				<div class="gallery-cats" id="gallery-cats"></div>
 				<div class="gallery" id="gallery"></div>
 			</div>
-			<div class="setting" data-show-if="background=rain|image">
+			<div class="setting" data-show-if="usesPicture=true">
 				<div class="label"><b>Picture from the web</b><small>Paste an image link. It is loaded through the proxy.</small></div>
 				<div class="control"><input type="url" id="bg-url" spellcheck="false" placeholder="https://…/photo.jpg" /><button id="bg-url-set">Use</button></div>
 			</div>
@@ -205,25 +218,49 @@
 				<div class="label"><b>Glow</b><small>A soft glow around each leading character. Turn it off on slow computers.</small></div>
 				<div class="control"><input type="checkbox" class="switch" data-key="matrixGlow" /></div>
 			</div>
-			<div class="setting" data-show-if="background=stars|aurora|constellation|snow">
+			<div class="setting" data-show-if="background=stars|aurora|constellation">
 				<div class="label"><b>Use accent colour</b><small>Colour the effect with your accent colour. Off: pick a colour of its own.</small></div>
 				<div class="control"><input type="checkbox" class="switch" data-key="fxUseAccent" /></div>
 			</div>
-			<div class="setting" data-show-if="background=stars|aurora|constellation|snow&amp;fxUseAccent=false">
+			<div class="setting" data-show-if="background=stars|aurora|constellation&amp;fxUseAccent=false">
 				<div class="label"><b>Effect colour</b></div>
 				<div class="control"><input type="color" data-key="fxColor" /></div>
 			</div>
-			<div class="setting" data-show-if="background=stars|aurora|constellation|snow">
+			<div class="setting" data-show-if="background=stars|aurora|constellation">
 				<div class="label"><b>Speed</b></div>
 				<div class="control"><input type="range" min="0" max="100" data-key="fxSpeed" /><span class="value" data-value-for="fxSpeed"></span></div>
 			</div>
-			<div class="setting" data-show-if="background=stars|aurora|constellation|snow">
-				<div class="label"><b>Amount</b><small>More stars, ribbons, dots or snowflakes.</small></div>
+			<div class="setting" data-show-if="background=stars|aurora|constellation">
+				<div class="label"><b>Amount</b><small>More stars, ribbons or dots.</small></div>
 				<div class="control"><input type="range" min="0" max="100" data-key="fxAmount" /><span class="value" data-value-for="fxAmount"></span></div>
 			</div>
-			<div class="setting" data-show-if="background=constellation|snow">
-				<div class="label"><b>Backdrop colours</b><small>The gradient behind the dots or snow.</small></div>
+			<div class="setting" data-show-if="background=constellation">
+				<div class="label"><b>Backdrop colours</b><small>The gradient behind the dots.</small></div>
 				<div class="control"><input type="color" data-key="bgColor1" /><input type="color" data-key="bgColor2" /></div>
+			</div>
+			<div class="setting" data-show-if="background=snow">
+				<div class="label"><b>Snowflake colour</b></div>
+				<div class="control"><div class="presets" id="snow-presets"></div><input type="color" data-key="snowColor" /></div>
+			</div>
+			<div class="setting" data-show-if="background=snow">
+				<div class="label"><b>Amount</b><small>How many snowflakes fall at once.</small></div>
+				<div class="control"><input type="range" min="0" max="100" data-key="snowAmount" /><span class="value" data-value-for="snowAmount"></span></div>
+			</div>
+			<div class="setting" data-show-if="background=snow">
+				<div class="label"><b>Speed</b></div>
+				<div class="control"><input type="range" min="0" max="100" data-key="snowSpeed" /><span class="value" data-value-for="snowSpeed"></span></div>
+			</div>
+			<div class="setting" data-show-if="background=snow">
+				<div class="label"><b>Flake size</b></div>
+				<div class="control"><input type="range" min="0" max="100" data-key="snowSize" /><span class="value" data-value-for="snowSize"></span></div>
+			</div>
+			<div class="setting" data-show-if="background=snow">
+				<div class="label"><b>Wind</b><small>Flakes drift from side to side as they fall.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="snowWind" /></div>
+			</div>
+			<div class="setting" data-show-if="background=snow">
+				<div class="label"><b>Spin</b><small>Flakes turn slowly as they fall.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="snowRotation" /></div>
 			</div>
 			<div class="setting" data-show-if="background=rain|image|color|matrix|stars|aurora|constellation|snow">
 				<div class="label"><b>Dim background</b><small>Darken the background so text stands out.</small></div>
@@ -516,6 +553,7 @@
 				Jetstream runs on <a href="https://github.com/MercuryWorkshop/scramjet" target="_blank" rel="noopener">Scramjet</a> by Mercury Workshop (AGPL-3.0).
 				The rain is <a href="https://github.com/rocksdanister/rain" target="_blank" rel="noopener">Rain by rocksdanister</a>,
 				based on "Heartfelt" by Martijn Steinrucken (CC BY-NC-SA 3.0).
+				The snow is <a href="https://github.com/hcodes/snowflakes" target="_blank" rel="noopener">Snowflakes by Denis Seleznev</a> (MIT).
 			</p>
 		</section>
 	</main>

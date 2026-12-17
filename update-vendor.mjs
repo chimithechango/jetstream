@@ -11,6 +11,7 @@ const pkgs = [
 	"@mercuryworkshop/libcurl-transport",
 	"@mercuryworkshop/epoxy-transport",
 	"eruda", // devtools inside proxied pages (Inspect)
+	"magic-snowflakes", // the Snow background (github.com/hcodes/snowflakes)
 ];
 const tmp = mkdtempSync(join(tmpdir(), "jetstream-"));
 execSync(`npm init -y && npm i --ignore-scripts ${pkgs.join(" ")}`, { cwd: tmp, stdio: "inherit" });
@@ -25,6 +26,8 @@ const copies = {
 	"@mercuryworkshop/libcurl-transport/dist/index.js": "vendor/libcurl/index.js",
 	"@mercuryworkshop/epoxy-transport/dist/index.js": "vendor/epoxy/index.js",
 	"eruda/eruda.js": "vendor/eruda/eruda.js",
+	"magic-snowflakes/dist/snowflakes.min.js": "vendor/snowflakes/snowflakes.min.js",
+	"magic-snowflakes/LICENSE": "vendor/snowflakes/LICENSE",
 };
 for (const [from, to] of Object.entries(copies)) {
 	mkdirSync(join(to, ".."), { recursive: true });
