@@ -1523,10 +1523,7 @@ $("btn-games").addEventListener("click", () => openInternal("games"));
 $("btn-ai").addEventListener("click", () => openInternal("ai"));
 $("btn-chat").addEventListener("click", () => openInternal("chat"));
 $("btn-emulators").addEventListener("click", () => openInternal("emulators"));
-$("foot-emulators").addEventListener("click", () => openInternal("emulators"));
-$("foot-chat").addEventListener("click", () => openInternal("chat"));
-$("foot-games").addEventListener("click", () => openInternal("games"));
-// Start page: pill buttons under the search box
+// Start page: links to Jetstream's pages along the bottom edge
 $("quick").addEventListener("click", (e) => {
 	const chip = e.target.closest(".chip[data-page]");
 	if (chip) openInternal(chip.dataset.page);
@@ -2459,9 +2456,6 @@ function renderShortcuts() {
 		});
 		b.addEventListener("auxclick", (e) => e.button === 1 && newTab(sc.url, { background: true }));
 		els.scGrid.appendChild(b);
-		// Tiles get the glass rim only: the panel behind them already bends the background,
-		// and eight more live filters would slow the rain down.
-		LiquidGlass.attach(b, { bezel: 14, refract: false, specular: 0.7, tint: "rgba(255, 255, 255, 0.07)" });
 	});
 	if (els.scSection.classList.contains("editing")) {
 		const add = document.createElement("button");
@@ -2478,7 +2472,7 @@ function renderShortcuts() {
 
 $("sc-edit").addEventListener("click", (e) => {
 	const editing = els.scSection.classList.toggle("editing");
-	e.target.textContent = editing ? "Done" : "Edit";
+	e.target.textContent = editing ? "Done" : "Edit shortcuts";
 	renderShortcuts();
 });
 $("sc-dialog").addEventListener("close", () => {
@@ -2491,7 +2485,6 @@ $("sc-dialog").addEventListener("close", () => {
 	saveShortcuts();
 	renderShortcuts();
 });
-$("foot-settings").addEventListener("click", () => openInternal("settings"));
 $("foot-glass").addEventListener("click", toggleLiquidGlass);
 function toggleLiquidGlass() {
 	updateSettings({ liquidGlass: !settings.liquidGlass });
@@ -2757,9 +2750,8 @@ LiquidGlass.attach(els.homeForm, { bezel: 24, thickness: 64, tint: "rgba(8, 12, 
 // The toolbar and its address bar.
 LiquidGlass.attach($("chrome"), { bezel: 10, thickness: 34, blur: 3, saturation: 1.4, specular: 0.18, tint: "rgba(12, 16, 24, 0.55)" });
 LiquidGlass.attach(els.barForm, { bezel: 12, thickness: 30, blur: 1, specular: 0.3, tint: "rgba(0, 0, 0, 0.32)" });
-// The start page footer, the loading card and the pop-up note are glass too. Dark tints keep their
+// The loading card and the pop-up note are glass too. Dark tints keep their
 // text readable on bright backgrounds.
-LiquidGlass.attach(document.querySelector(".home-footer"), { bezel: 12, thickness: 30, refract: false, specular: 0.5, tint: "rgba(8, 12, 20, 0.34)" });
 LiquidGlass.attach(document.querySelector(".loader-card"), { bezel: 20, refract: false, specular: 0.6, tint: "rgba(255, 255, 255, 0.05)" });
 LiquidGlass.attach($("cloak-note"), { bezel: 16, thickness: 44, tint: "rgba(8, 12, 20, 0.42)" });
 applyLook();

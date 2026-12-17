@@ -128,57 +128,42 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 }
 
 /* ---------- Start page ---------- */
-#home { position: absolute; inset: 0; overflow: auto; display: flex; }
+#home { position: absolute; inset: 0; overflow: auto; display: flex; flex-direction: column; }
 #home[hidden] { display: none; }
-.home-inner { position: relative; margin: auto; width: min(880px, 100%); padding: 28px 28px 22px; display: flex; flex-direction: column; gap: 22px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 2px 18px rgba(0, 0, 0, 0.5); }
+/* One centred column: clock, date, search, shortcuts. */
+.home-inner {
+	position: relative; margin: auto; width: min(680px, 100%); padding: 40px 24px 24px;
+	display: flex; flex-direction: column; align-items: center; gap: 28px;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 16px rgba(0, 0, 0, 0.4);
+}
 /* A soft shade behind the clock and search box keeps white text readable on bright pictures. */
 #home::before {
 	content: ""; position: fixed; inset: 0; pointer-events: none;
-	background: radial-gradient(ellipse 70% 50% at 35% 38%, rgba(0, 0, 0, 0.34), transparent 75%);
+	background: radial-gradient(ellipse 55% 42% at 50% 40%, rgba(0, 0, 0, 0.3), transparent 75%);
 }
 
-/* ---------- Hero: one quiet line, then a big condensed clock with a contrail under it ---------- */
-.hero { position: relative; display: flex; flex-direction: column; align-items: flex-start; padding-bottom: 18px; }
-.hero-line { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 16px; font-weight: 500; opacity: .92; padding-left: 4px; }
-.hero-line #clock-date { opacity: .75; font-weight: 400; }
-#greeting, #clock-date { font-size: inherit; }
+/* ---------- Clock ---------- */
+.hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
 #clock-time {
-	position: relative; z-index: 1; margin-top: 2px;
 	font-family: "Bricolage Grotesque", system-ui, sans-serif; font-variation-settings: "wdth" 75, "opsz" 96;
-	font-size: clamp(88px, 17vw, 188px); font-weight: 700; line-height: .86; letter-spacing: -0.045em;
+	font-size: clamp(72px, 12vw, 136px); font-weight: 650; line-height: .9; letter-spacing: -0.04em;
 	font-variant-numeric: tabular-nums; white-space: nowrap;
 }
-.contrail { position: absolute; left: 0; right: 0; bottom: -6px; width: 100%; height: 90px; overflow: visible; pointer-events: none; }
-.contrail path { fill: none; stroke: url(#contrail-fade); stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
-.contrail-line { stroke-width: 2.5; }
-.contrail-glow { stroke-width: 14; opacity: .4; filter: blur(6px); }
-@media (prefers-reduced-motion: no-preference) {
-	.contrail path { animation: contrail-draw 1.6s cubic-bezier(.3, .7, .2, 1) .15s both; }
-}
-@keyframes contrail-draw { from { stroke-dashoffset: 1; } }
-#clock-time .period { font-size: .3em; font-weight: 600; letter-spacing: 0; margin-left: .18em; font-variation-settings: "wdth" 85, "opsz" 24; }
-#clock-time[hidden] ~ .contrail { display: none; }
+#clock-time .period { font-size: .26em; font-weight: 600; letter-spacing: 0; margin-left: .2em; font-variation-settings: "wdth" 85, "opsz" 24; opacity: .85; }
+.hero-line { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font-size: 16px; font-weight: 500; }
+.hero-line #clock-date { opacity: .72; font-weight: 400; }
 
 /* ---------- Search ---------- */
-.search { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 22px; border-radius: 20px; width: 100%; margin: 0; }
+.search { display: flex; align-items: center; gap: 12px; padding: 7px 7px 7px 20px; border-radius: 18px; width: 100%; margin: 0; }
 .search:focus-within { border-color: rgba(255, 255, 255, 0.55); background: rgba(18, 24, 34, 0.55); }
-.search-icon { opacity: .8; }
-#home-input { border: 0; background: none; font-size: 18px; padding: 12px 0; text-shadow: none; }
-#home-input::placeholder { color: rgba(255, 255, 255, 0.82); }
-.search .go { border: 0; border-radius: 14px; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; background: var(--accent); color: #0d1117; box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 45%, transparent); }
-.search .go:hover { filter: brightness(1.1); transform: scale(1.04); }
+.search-icon { opacity: .75; }
+#home-input { border: 0; background: none; font-size: 17px; padding: 11px 0; text-shadow: none; }
+#home-input::placeholder { color: rgba(255, 255, 255, 0.78); }
+.search .go { border: 0; border-radius: 12px; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; background: var(--accent); color: #0d1117; }
+.search .go:hover { filter: brightness(1.1); }
 
-/* Links to Jetstream's own pages, as a plain row of text under the search box */
-.quick { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: -8px; padding-left: 6px; }
-.chip {
-	display: inline-flex; align-items: center; gap: 7px; padding: 4px 0; border: 0; border-radius: 4px; background: none;
-	font-size: 14px; font-weight: 550; color: var(--text); opacity: .92; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6), 0 1px 10px rgba(0, 0, 0, 0.5);
-}
-.chip svg { width: 15px; height: 15px; color: var(--accent); }
-.chip:hover { opacity: 1; text-decoration: underline; text-underline-offset: 5px; text-decoration-color: var(--accent); }
-.chip:active { transform: none; }
-
-.status { min-height: 1.4em; font-size: 14px; padding-left: 6px; margin-top: -14px; }
+.status { min-height: 1.4em; margin-top: -24px; font-size: 14px; text-align: center; }
+.status:empty { display: none; }
 .status.err { color: var(--err); }
 .cloak-note {
 	position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 50;
@@ -190,39 +175,43 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .cloak-note .link { white-space: nowrap; }
 @keyframes note-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 
-.shortcuts { padding: 6px 0 0; text-shadow: none; }
-.shortcuts[hidden] { display: none; }
-.shortcuts header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-.shortcuts h2 { font-size: 15px; margin: 0; padding-left: 4px; font-weight: 600; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5); }
-.shortcuts header .link { font-size: 13px; color: var(--text); opacity: .85; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5); }
-#sc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
-/* App-icon tiles: the site's icon on a light rounded plate, its name underneath. */
+/* ---------- Shortcuts: app icons with their names, no panel ---------- */
+.shortcuts { display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(860px, 100vw - 32px); text-shadow: none; }
+#sc-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 4px; }
 .sc {
-	position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px;
-	height: 102px; padding: 12px 8px 10px; border-radius: 18px; text-align: center;
-	background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); color: var(--text);
-	transition: background-color .15s, border-color .15s, transform .15s;
+	position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px;
+	width: 88px; padding: 10px 4px 8px; border: 0; border-radius: 14px; background: none; color: var(--text); text-align: center;
+	transition: background-color .15s;
 }
-.sc:hover { background: rgba(255, 255, 255, 0.12); border-color: var(--line-strong); transform: translateY(-2px); }
+.sc:hover { background: rgba(255, 255, 255, 0.1); }
 .sc:active { transform: scale(0.96); }
 .sc .ico {
-	width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; font-weight: 700; font-size: 18px; color: #fff; overflow: hidden;
-	background: rgba(255, 255, 255, 0.94); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+	width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-weight: 700; font-size: 19px; color: #fff; overflow: hidden;
+	background: rgba(255, 255, 255, 0.95); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
 }
-.sc .ico img { width: 26px; height: 26px; object-fit: contain; }
-.sc .name { font-size: 13px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6); }
-.sc .remove { position: absolute; top: 6px; right: 6px; padding: 2px; border: 0; border-radius: 6px; background: rgba(0, 0, 0, 0.45); display: none; }
-.sc .remove svg { width: 14px; height: 14px; }
+.sc .ico img { width: 28px; height: 28px; object-fit: contain; }
+.sc .name { font-size: 12.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7); }
+.sc .remove { position: absolute; top: 2px; right: 8px; padding: 3px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.6); color: #fff; display: none; }
+.sc .remove svg { width: 12px; height: 12px; }
 .editing .sc .remove { display: grid; }
-.sc.add { border-style: dashed; color: var(--text); }
+.sc.add .ico, .sc.add > svg { box-shadow: none; }
+.sc.add > svg { width: 48px; height: 48px; padding: 12px; border-radius: 14px; border: 1.5px dashed var(--line-strong); }
+.shortcuts .sc-edit { font-size: 13px; opacity: .7; text-decoration: none; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6); }
+.shortcuts .sc-edit:hover { opacity: 1; text-decoration: underline; }
 
+/* ---------- Bottom strip: Jetstream's pages on the left, credits on the right ---------- */
 .home-footer {
-	display: flex; justify-content: space-between; align-items: center; gap: 6px 14px; flex-wrap: wrap; font-size: 12px;
-	padding: 8px 16px; border-radius: 999px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+	position: relative; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 20px;
+	padding: 14px 22px 16px; font-size: 13px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
 }
-.home-footer > span:first-child { opacity: .85; }
+.home-footer .links { display: flex; gap: 16px; opacity: .7; }
 .home-footer .links a, .home-footer .links .link { text-decoration: none; }
 .home-footer .links a:hover, .home-footer .links .link:hover { text-decoration: underline; }
+.quick { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; border: 0; border-radius: 4px; background: none; color: var(--text); font-size: 13px; font-weight: 500; opacity: .85; }
+.chip svg { width: 14px; height: 14px; color: var(--accent); }
+.chip:hover { opacity: 1; text-decoration: underline; text-underline-offset: 4px; }
+.chip:active { transform: none; }
 
 /* ---------- Dialogs ---------- */
 dialog { background: rgba(22, 27, 36, 0.92); backdrop-filter: blur(20px) saturate(140%); color: var(--text); border: 1px solid var(--line-strong); border-radius: 22px; width: min(500px, 92vw); max-height: 90vh; padding: 22px 24px; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5); }
@@ -298,9 +287,7 @@ dialog code { background: rgba(0, 0, 0, 0.35); padding: 1px 4px; border-radius: 
 #chrome.lg::after { box-shadow: inset 0 0 18px -8px rgba(255, 255, 255, 0.35); }
 #bar-form.lg { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18) !important; }
 #bar-form.lg:focus-within { border-color: var(--accent) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent) !important; }
-.home-footer.lg, .cloak-note.lg, .loader-card.lg { box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important; }
-.sc.lg { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important; transition: transform .15s; }
-.sc.lg:hover { --lg-tint: rgba(255, 255, 255, 0.14) !important; transform: translateY(-2px); }
+.cloak-note.lg, .loader-card.lg { box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important; }
 /* Tabs become rounded glass pills; the open tab is brighter and others fade in on hover. */
 .tab.lg {
 	border-radius: 10px; border-bottom: 1px solid;
@@ -326,7 +313,9 @@ dialog code { background: rgba(0, 0, 0, 0.35); padding: 1px 4px; border-radius: 
 @media (max-width: 640px) {
 	:root { --gap: 4px; --radius: 12px; }
 	.brand-name { display: none; }
-	.home-footer { border-radius: 16px; justify-content: center; text-align: center; }
+	.home-footer { justify-content: center; text-align: center; padding: 12px 16px 14px; }
+	.home-footer .links { flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 12px; }
+	.quick { justify-content: center; }
 	#btn-cloak, #btn-full, #btn-history { display: none; }
 }
 
