@@ -88,6 +88,9 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .tab .fav-fallback { opacity: .7; }
 .tab .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tab .close { background: none; border: 0; padding: 2px; border-radius: 6px; display: grid; opacity: .6; }
+.tab .snd { background: none; border: 0; padding: 2px; border-radius: 6px; display: grid; flex: none; color: inherit; box-shadow: none; }
+.tab .snd svg { width: 14px; height: 14px; }
+.tab .snd:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
 .tab .close svg { width: 14px; height: 14px; }
 .tab .close:hover { background: rgba(255, 255, 255, 0.12); opacity: 1; }
 .tab.loading .fav { animation: spin 1s linear infinite; }
@@ -98,6 +101,8 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .pins { display: flex; gap: 4px; flex: none; }
 #tabs .tab.pinned { flex: none; width: 38px; min-width: 0; height: 100%; justify-content: center; gap: 0; padding: 6px 0; }
 .tab.pinned .title { display: none; }
+#tabs .tab.pinned .snd { position: absolute; right: 1px; bottom: 1px; z-index: 1; padding: 1px; }
+.tab.pinned .snd svg { width: 12px; height: 12px; }
 
 /* Tab islands: tabs that belong together, on a strip of their own colour. --n: tabs showing, --h: least room for the handle. */
 .island {
@@ -149,6 +154,9 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .bar-icon { color: var(--muted); width: 16px; height: 16px; }
 #bar-input { border: 0; background: none; padding: 7px 0; }
 #bar-input::placeholder { color: var(--muted); }
+.zoom-badge { flex: none; padding: 3px 8px; border: 0; border-radius: 999px; font-size: 12px; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--text); box-shadow: none; }
+#bar-form:focus-within .zoom-badge { display: none; }
+@media (max-width: 600px) { .zoom-badge { display: none; } } /* no room next to the address */
 .star { width: 26px; height: 26px; margin-right: -6px; }
 .star svg { width: 15px; height: 15px; }
 .star.on svg { fill: var(--accent); stroke: var(--accent); }
@@ -495,6 +503,10 @@ dialog code { background: rgba(0, 0, 0, 0.35); padding: 1px 4px; border-radius: 
 .ctx button:not(:disabled):hover, .ctx button:not(:disabled):focus-visible, .ctx button.hot { background: #35363a; outline: none; }
 .ctx button:disabled { color: #6f7378; }
 .ctx button:disabled .kb { color: #5f6368; }
+.suggest { max-width: none; }
+.suggest button { height: 38px; cursor: pointer; }
+.suggest button .lb { line-height: 1.5; }
+.suggest button small { margin-left: 10px; color: #9aa0a6; font-size: 12px; }
 .ctx hr { border: 0; border-top: 1px solid #3c4043; margin: 8px 0; }
 
 /* ---------- Split view ---------- */

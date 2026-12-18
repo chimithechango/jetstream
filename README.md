@@ -86,6 +86,11 @@ It works at a subfolder (`/repo/`) or at a root domain (`<you>.github.io`) with 
 * **Side dock**: a liquid glass column of buttons on the edge of the window for the start page, Games, Emulators, AI, Chat, History, VPN and Settings, with the page you are on highlighted. Its arrow slides it out of the way to a small handle. Settings → Background & look → Side dock puts it on the right or left edge, or turns it off.
 * **Pinned tabs**: right-click a tab → **Pin tab** (or Alt+Shift+P) to keep it at the start of the tab strip as just its icon. Pinned tabs come back every time [jetstream] opens, and Alt+W, middle-click and *Close other tabs* leave them alone.
 * **Tab islands**: groups of tabs with a colour and an optional name. Links opened in a new tab join the page they came from (switch that off in Settings → Search & general). Drag a tab onto another to make an island, between tabs to move it, or use the right-click menu. Click an island's handle to fold it up; right-click the handle to name it, recolour it, ungroup it or close it; drag the handle to move the whole island.
+* **Suggestions while typing**: the address bar and the start page's search box suggest open tabs, shortcuts, Jetstream's pages and history. ↑/↓ and Enter, or click. Looked up on the device only; Settings → Search & general turns them off.
+* **Reopen closed tab** (Alt+Shift+T, or right-click the tab strip) puts a tab back where it was, in its island. The last 25 are kept until [jetstream] is closed. **Alt+Q** jumps back to the tab you were on before.
+* **Page zoom** (Alt+Plus, Alt+Minus, Alt+0, or the right-click menu) is remembered per site. The address bar shows it when it isn't 100%; click that to reset it.
+* **Mute tabs**: a speaker shows on tabs that make sound; click it, press Alt+M or right-click the tab. Works for videos, music and Web Audio games. Players embedded straight from another site (such as SmartTube's YouTube player) can't be reached.
+* **Pop out video** (Alt+V, or the right-click menu) keeps a page's video on top in a small window while you do something else.
 * **Split view**: two tabs side by side. Click the split button in the toolbar or press **Alt+S** to split the current tab with the one you used last; right-click a tab for **Open in split view**, or a link for **Open link in split view**. Drag the divider to resize (double-click it for equal halves). Clicking a half makes it the active tab, so the address bar and buttons act on it. Needs a window at least 700 px wide.
 * **Background gallery** (Settings → Background & look, with Rain or Picture): 30 landscape photos (mountains, forests, water, deserts and fields, cities) to put behind the rain or show as a still picture. They load through the proxy like any picture link. The theme pictures are under *From themes*.
 * **Paste pictures:** copy a picture and press **Ctrl+V** on the start page or in Settings to make it your background. In Settings, pasting while pointing at the tab icon row sets the icon instead, and in Chat's profile window it becomes your profile picture. Each of those also has a **Paste** button. Websites get pasted pictures as usual.
@@ -163,6 +168,7 @@ Scramjet and the controller must have the same major.minor version.
 | `index.html`, `style.css`, `app.js` | UI, settings, controller setup |
 | `sw.js` | Service worker that routes proxied requests to Scramjet |
 | `404.html` | Catches proxied pages opened outside the proxy (a new browser tab, a pop-up, a stale link) and reopens them inside Jetstream |
+| `lib/sound.js` | Mutes tabs and spots which ones are making sound; added to every page |
 | `update-gd-index.mjs` | Rebuilds `pages/gd-index.json`, the search index of GameDistribution's catalogue |
 | `play/chimi/` | chimi's HTML games, which open straight from Jetstream's site |
 | `pages/` | Built-in pages: settings, history, games, emulators, AI and chat. They talk to `app.js` through `window.Jetstream`. |

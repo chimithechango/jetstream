@@ -50,7 +50,8 @@
 			<button id="btn-home" class="icon-btn" title="Start page" aria-label="Start page"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z" /></svg></button>
 			<form id="bar-form">
 				<svg class="bar-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
-				<input id="bar-input" type="text" autocomplete="off" spellcheck="false" placeholder="Search or enter address" />
+				<input id="bar-input" type="text" role="combobox" aria-controls="suggest" aria-expanded="false" autocomplete="off" spellcheck="false" placeholder="Search or enter address" />
+				<button id="btn-zoom" type="button" class="zoom-badge" title="Reset zoom (Alt+0)" hidden>100%</button>
 				<button id="btn-star" type="button" class="icon-btn star" title="Add to shortcuts (Alt+D)" aria-label="Add to shortcuts" hidden><svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z" /></svg></button>
 			</form>
 			<button id="btn-cloak" class="icon-btn" title="Open in about:blank tab" aria-label="Open in about:blank tab"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /><path d="M3 3l18 18" /></svg></button>
@@ -87,7 +88,7 @@
 
 				<form id="home-form" class="glass search">
 					<svg class="search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-					<input id="home-input" type="text" autocomplete="off" spellcheck="false" placeholder="Search the web or enter a URL" aria-label="Search or enter a web address" />
+					<input id="home-input" type="text" role="combobox" aria-controls="suggest" aria-expanded="false" autocomplete="off" spellcheck="false" placeholder="Search the web or enter a URL" aria-label="Search or enter a web address" />
 					<kbd class="search-key" title="Press / to search from anywhere on this page">/</kbd>
 					<button class="go" aria-label="Go"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
 				</form>
@@ -197,6 +198,8 @@
 	</div>
 
 	<div id="ctx" class="ctx" role="menu" hidden></div>
+	<!-- Suggestions while typing in the address bar or the start page's search box -->
+	<div id="suggest" class="ctx suggest" role="listbox" aria-label="Suggestions" hidden></div>
 	<!-- Side dock: quick buttons for Jetstream's pages, on the edge of the window (Settings > Side dock) -->
 	<div id="dock-wrap" hidden>
 		<nav id="dock" class="dock" aria-label="[jetstream] pages"></nav>

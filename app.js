@@ -12,6 +12,7 @@ const DEFAULTS = {
 	restoreTabs: false,
 	autoIslands: true, // links opened in a new tab share an island with the page they came from
 	saveHistory: true,
+	suggestions: true, // suggest open tabs, shortcuts and history while typing an address
 	shortcutsNewTab: false,
 	confirmLeave: false,
 	// YouTube addresses open on this front-end instead ("" = open YouTube itself); see youtubeAlt.
@@ -359,6 +360,8 @@ const els = {
 };
 
 const ICONS = {
+	sound: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /></svg>',
+	muted: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" /><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" /></svg>',
 	close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>',
 	globe: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>',
 	gear: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" /></svg>',
@@ -724,17 +727,18 @@ function installPlugins(f) {
 function createFrame(iframe) {
 	const f = controller.createFrame(iframe);
 	installPlugins(f);
-	// Add lib/shims.js (and lib/adhide.js when ads are blocked) to the scripts Scramjet puts at
+	// Add lib/shims.js and lib/sound.js (and lib/adhide.js when ads are blocked) to the scripts Scramjet puts at
 	// the top of every proxied page.
 	const iface = f.fetchHandler?.context?.interface;
 	if (iface && !iface.__jetShims) {
 		const original = iface.getInjectScripts;
 		const shims = new URL(BASE + "lib/shims.js", location.href).href;
+		const sound = new URL(BASE + "lib/sound.js", location.href).href;
 		const adhide = new URL(BASE + "lib/adhide.js", location.href).href;
 		const invidious = new URL(BASE + "lib/invidious.js", location.href).href;
 		const glass = new URL(BASE + "lib/liquid-glass.js", location.href).href;
 		iface.getInjectScripts = (...args) => {
-			const list = [...original(...args), args[3](shims)];
+			const list = [...original(...args), args[3](shims), args[3](sound + (iframe.dataset.jetMuted ? "?muted" : ""))];
 			if (settings.adblock) list.push(args[3](adhide));
 			// Invidious: Jetstream's look (with liquid glass) and Shorts support.
 			if (settings.ytFrontend && !/smarttube/i.test(settings.ytFrontend)) list.push(args[3](glass), args[3](invidious));
@@ -1074,6 +1078,8 @@ function newTab(input, { background = false, opener = null, near = null, pinned 
 		hookFrameLinks(tab);
 		hookFrameMenu(tab);
 		applyDark(tab);
+		applyZoom(tab);
+		syncSound(tab);
 		syncTab(tab);
 		checkPagesCase(tab);
 	});
@@ -1098,12 +1104,40 @@ function closeTab(tab) {
 		if (activeTab === tab && tabs.includes(other)) activeTab = other;
 	}
 	clearInterval(tab.pendingTimer);
+	rememberClosed(tab, i);
 	tab.iframe.remove();
 	tabs.splice(i, 1);
 	if (!tabs.length) return newTab();
 	if (activeTab === tab) selectTab(next);
 	else renderTabs();
 	saveOpenTabs();
+}
+
+// Closed tabs, newest last, so they can be opened again. Only kept until Jetstream is closed.
+const closedTabs = [];
+function rememberClosed(tab, index) {
+	const url = tab.opening || pageAddress(tab);
+	if (!url || tab.internal === "source") return;
+	const island = islands.get(tab.island);
+	closedTabs.push({ url, index, pinned: tab.pinned, island: island && { ...island } });
+	if (closedTabs.length > 25) closedTabs.shift();
+}
+function reopenClosed() {
+	const was = closedTabs.pop();
+	if (!was) return flashTip("No closed tabs to reopen.");
+	// Closing the last tab leaves an empty one behind; the reopened tab takes its place.
+	const blank = tabs.length === 1 && !activeTab.url && !activeTab.opening ? activeTab : null;
+	const tab = newTab(was.url, { pinned: was.pinned });
+	if (was.island) tab.island = islands.has(was.island.id) ? was.island.id : createIsland(was.island).id;
+	tabs.splice(tabs.indexOf(tab), 1);
+	tabs.splice(Math.min(was.index, tabs.length), 0, tab);
+	if (blank) closeTab(blank);
+	tabsChanged();
+}
+// Back to the tab you were on before this one.
+function lastTab() {
+	const other = tabs.filter((t) => t !== activeTab && t.lastActive).sort((a, b) => b.lastActive - a.lastActive)[0];
+	if (other) selectTab(other);
 }
 
 // Closing by keyboard or middle-click skips pinned tabs, which are easy to lose that way.
@@ -1217,6 +1251,7 @@ function endLoading(tab) {
 	if (!tab.pending) return;
 	tab.pending = null;
 	clearInterval(tab.pendingTimer);
+	applyZoom(tab); // before it's shown, so it doesn't jump
 	tab.iframe.classList.remove("pending");
 	updateLoader();
 }
@@ -1393,7 +1428,10 @@ function syncTab(tab) {
 	if (tab === activeTab) updateBar();
 	renderTabs();
 }
-setInterval(() => document.hidden || tabs.forEach(syncTab), 1000);
+setInterval(() => {
+	tabs.forEach(syncSound); // first, so a muted tab stays muted in the background too
+	if (!document.hidden) tabs.forEach(syncTab);
+}, 1000);
 
 function updateBar() {
 	const tab = activeTab;
@@ -1404,6 +1442,9 @@ function updateBar() {
 	const saved = tab.url && !tab.internal && shortcuts.some((s) => s.url === tab.url);
 	els.star.classList.toggle("on", !!saved);
 	els.star.hidden = !tab.url || !!tab.internal;
+	const zoom = Math.round(zoomOf(tab) * 100);
+	$("btn-zoom").hidden = !tab.url || zoom === 100;
+	$("btn-zoom").textContent = zoom + "%";
 }
 
 // A hidden tab's page is display:none (so it stops drawing), and Chrome forgets a page's scroll
@@ -1696,7 +1737,7 @@ function renderTabs() {
 		const inSplit = splitPair?.includes(t) ? (t === splitPair[0] ? " split split-l" : " split split-r") : "";
 		return `<div class="tab${t === activeTab ? " active" : ""}${t.loading ? " loading" : ""}${t.pinned ? " pinned" : ""}${inSplit}" role="tab" aria-selected="${t === activeTab}" draggable="true" data-id="${t.id}" title="${title}${t.pinned ? " (pinned)" : ""}">
 			${icon}<span class="title">${title}</span>
-			${t.pinned ? "" : `<button class="close" aria-label="Close tab">${ICONS.close}</button>`}
+			${t.muted || t.audible ? `<button class="snd" aria-label="${t.muted ? "Unmute" : "Mute"} tab" title="${t.muted ? "Unmute" : "Mute"} tab">${t.muted ? ICONS.muted : ICONS.sound}</button>` : ""}${t.pinned ? "" : `<button class="close" aria-label="Close tab">${ICONS.close}</button>`}
 		</div>`;
 	};
 	const islandHtml = (i) => {
@@ -1752,7 +1793,8 @@ els.tabs.addEventListener("click", (e) => {
 	if (handle) return foldIsland(handle.dataset.island);
 	const el = e.target.closest(".tab");
 	if (!el) return;
-	if (e.target.closest(".close")) closeTab(tabFromEl(el));
+	if (e.target.closest(".snd")) muteTab(tabFromEl(el));
+	else if (e.target.closest(".close")) closeTab(tabFromEl(el));
 	else selectTab(tabFromEl(el));
 });
 els.tabs.addEventListener("auxclick", (e) => {
@@ -1761,7 +1803,7 @@ els.tabs.addEventListener("auxclick", (e) => {
 });
 els.tabs.addEventListener("dblclick", (e) => {
 	const el = e.target.closest(".tab");
-	if (el) duplicateTab(tabFromEl(el));
+	if (el && !e.target.closest("button")) duplicateTab(tabFromEl(el));
 });
 function duplicateTab(tab) {
 	if (tab?.url) newTab(tab.url, { near: tab });
@@ -2037,6 +2079,7 @@ els.barInput.addEventListener("focus", () => {
 	els.barInput.select();
 	preconnect();
 });
+$("btn-zoom").addEventListener("click", () => stepZoom(activeTab, 0));
 els.barForm.addEventListener("submit", (e) => {
 	e.preventDefault();
 	els.barInput.blur();
@@ -2046,6 +2089,114 @@ els.homeForm.addEventListener("submit", (e) => {
 	e.preventDefault();
 	navigate(activeTab, els.homeInput.value);
 });
+
+// ---------- Address suggestions ----------
+// While you type an address or search: open tabs, Jetstream's pages, shortcuts and history that
+// match. Looked up here only; nothing typed is sent anywhere until you press Enter.
+const suggestEl = $("suggest");
+let suggestions = [], suggestAt = -1, suggestFor = null, suggestTyped = "";
+
+const bareUrl = (url) => url.replace(/^[a-z]+:\/\/(www\.)?/i, "").replace(/\/$/, "");
+function findSuggestions(text) {
+	const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+	if (!words.length) return [];
+	const found = new Map(); // address -> suggestion
+	const add = (kind, url, title, bonus, tab) => {
+		const bare = bareUrl(url).toLowerCase(), name = (title || "").toLowerCase();
+		if (!words.every((w) => bare.includes(w) || name.includes(w))) return;
+		// Addresses and names that start with the text come first.
+		const score = bonus + (bare.startsWith(words[0]) ? 40 : 0) + (name.startsWith(words[0]) ? 20 : 0) - Math.min(bare.length, 80) / 8;
+		const key = bareUrl(url);
+		const old = found.get(key);
+		if (!old) found.set(key, { kind, url, title, tab, score });
+		else old.score = Math.max(old.score, score) + 2; // visited more than once
+	};
+	for (const t of tabs) if (t !== activeTab && t.url && t.internal !== "source") add("tab", pageAddress(t), t.title, 30, t);
+	for (const [name, p] of Object.entries(INTERNAL_PAGES)) if (name !== "source") add("page", `jetstream://${name}`, p.title, 15);
+	for (const s of shortcuts) add("shortcut", s.url, s.name, 20);
+	visits.forEach((v, i) => add("history", v.url, v.title, Math.max(0, 10 - i / 50)));
+	return [...found.values()].sort((a, b) => b.score - a.score).slice(0, 7);
+}
+function showSuggestions(input) {
+	suggestFor = input;
+	suggestTyped = input.value;
+	suggestAt = -1;
+	suggestions = settings.suggestions ? findSuggestions(input.value) : [];
+	if (!suggestions.length) return hideSuggestions();
+	const icon = { tab: "tab", page: "island", shortcut: "star", history: "clock" };
+	suggestEl.innerHTML = suggestions.map((s, i) =>
+		`<button type="button" role="option" id="sg-${i}" data-i="${i}" tabindex="-1" aria-selected="false"><span class="ic"><svg viewBox="0 0 24 24">${CTX_ICON[icon[s.kind]]}</svg></span>` +
+		`<span class="lb">${escapeHtml(s.title || bareUrl(s.url))}<small>${escapeHtml(s.kind === "page" ? s.url : bareUrl(s.url))}</small></span>${s.kind === "tab" ? '<span class="kb">Switch to tab</span>' : ""}</button>`).join("");
+	suggestEl.hidden = false;
+	input.setAttribute("aria-expanded", "true");
+	// Under the box, or above it when the box is at the bottom of the window.
+	const r = input.form.getBoundingClientRect();
+	const up = r.bottom + suggestEl.offsetHeight + 8 > innerHeight && r.top > innerHeight / 2;
+	const width = Math.min(Math.max(r.width, 320), innerWidth - 16);
+	Object.assign(suggestEl.style, {
+		width: width + "px",
+		left: Math.max(8, Math.min(r.left, innerWidth - width - 8)) + "px",
+		top: up ? "auto" : r.bottom + 6 + "px",
+		bottom: up ? innerHeight - r.top + 6 + "px" : "auto",
+	});
+}
+function hideSuggestions() {
+	suggestEl.hidden = true;
+	suggestions = [];
+	suggestAt = -1;
+	for (const el of [els.barInput, els.homeInput]) {
+		el.setAttribute("aria-expanded", "false");
+		el.removeAttribute("aria-activedescendant");
+	}
+}
+function pickSuggestion(s) {
+	const input = suggestFor;
+	hideSuggestions();
+	input.blur();
+	if (s.tab && tabs.includes(s.tab)) {
+		input.value = "";
+		selectTab(s.tab);
+	} else navigate(activeTab, s.url);
+}
+for (const input of [els.barInput, els.homeInput]) {
+	input.addEventListener("input", (e) => e.isComposing || showSuggestions(input));
+	input.addEventListener("blur", hideSuggestions);
+	input.form.addEventListener("submit", hideSuggestions);
+	input.addEventListener("keydown", (e) => {
+		if (e.isComposing || e.altKey) return;
+		if (e.key === "Escape") {
+			if (!suggestEl.hidden) {
+				input.value = suggestTyped;
+				hideSuggestions();
+			} else if (input === els.barInput) {
+				input.blur();
+				updateBar(); // back to the page's address
+			} else return;
+		} else if (suggestEl.hidden) return;
+		else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+			// One past the end is the text you typed.
+			const n = suggestions.length + 1;
+			suggestAt = ((suggestAt + 1 + (e.key === "ArrowDown" ? 1 : -1) + n) % n) - 1;
+			input.value = suggestAt < 0 ? suggestTyped : suggestions[suggestAt].url;
+			[...suggestEl.children].forEach((b, i) => {
+				b.classList.toggle("hot", i === suggestAt);
+				b.setAttribute("aria-selected", i === suggestAt);
+			});
+			if (suggestAt < 0) input.removeAttribute("aria-activedescendant");
+			else input.setAttribute("aria-activedescendant", "sg-" + suggestAt);
+		} else if (e.key === "Enter" && suggestAt >= 0) pickSuggestion(suggestions[suggestAt]);
+		else return;
+		e.preventDefault();
+	});
+}
+suggestEl.addEventListener("pointerdown", (e) => e.preventDefault()); // keeps the box focused
+suggestEl.addEventListener("mousedown", (e) => e.preventDefault());
+suggestEl.addEventListener("click", (e) => {
+	const b = e.target.closest("button");
+	if (b) pickSuggestion(suggestions[+b.dataset.i]);
+});
+window.addEventListener("resize", hideSuggestions);
+
 // Warm up connections as soon as the user starts on a search.
 els.homeInput.addEventListener("focus", () => preconnect());
 els.homeInput.addEventListener("input", () => preconnect());
@@ -2220,7 +2371,14 @@ function onKey(e) {
 	if (!e.altKey || e.ctrlKey || e.metaKey) return;
 	const key = e.key.toLowerCase();
 	const actions = {
-		t: () => newTab(),
+		t: () => (e.shiftKey ? reopenClosed() : newTab()),
+		q: lastTab,
+		m: () => muteTab(activeTab),
+		v: () => popOutVideo(activeTab),
+		"=": () => stepZoom(activeTab, 1),
+		"+": () => stepZoom(activeTab, 1),
+		"-": () => stepZoom(activeTab, -1),
+		0: () => stepZoom(activeTab, 0),
 		w: () => closeTabUnlessPinned(activeTab),
 		l: () => els.barInput.focus(),
 		r: reloadActive,
@@ -2341,6 +2499,12 @@ const CTX_ICON = {
 	dup: '<rect x="8" y="8" width="12" height="12" rx="2" /><path d="M4 16V6a2 2 0 0 1 2-2h10" />',
 	split: '<rect x="3" y="4" width="18" height="16" rx="2" /><path d="M12 4v16" />',
 	pin: '<path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z" /><path d="M12 15v5" />',
+	star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z" />',
+	clock: '<circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />',
+	sound: '<path d="M4 9v6h4l5 4V5L8 9z" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />',
+	muted: '<path d="M4 9v6h4l5 4V5L8 9z" /><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" />',
+	popout: '<rect x="3" y="5" width="18" height="14" rx="2" /><rect x="12" y="11.5" width="6.5" height="5" rx="1" />',
+	zoom: '<circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5M8 11h6M11 8v6" />',
 	island: '<rect x="2.5" y="7" width="19" height="10" rx="5" /><path d="M9 12h.01M15 12h.01" />',
 	moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />',
 	check: '<path d="M5 12.5l4.5 4.5L19 7.5" />',
@@ -2601,6 +2765,110 @@ function toggleDark(tab) {
 	for (const t of tabs) if (siteOf(t) === host) applyDark(t);
 }
 
+// ---------- Page zoom ----------
+// Remembered per site, like Force dark page. Jetstream's own pages share one zoom.
+const ZOOM_STEPS = [0.3, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+const zooms = loadJSON("jetstream:zoom", {});
+const zoomKey = (tab) => (tab.internal ? "jetstream" : siteOf(tab));
+function zoomOf(tab) {
+	const z = zooms[zoomKey(tab)];
+	return ZOOM_STEPS.includes(z) ? z : 1;
+}
+function applyZoom(tab) {
+	if (!tab.url) return;
+	try {
+		const d = tab.iframe.contentDocument;
+		if (!d?.documentElement) return;
+		const zoom = zoomOf(tab);
+		let style = d.getElementById("jetstream-zoom");
+		if (zoom === 1) return style?.remove();
+		if (!style) {
+			style = d.createElement("style");
+			style.id = "jetstream-zoom";
+			(d.head || d.documentElement).appendChild(style);
+		}
+		const css = `html { zoom: ${zoom} !important; }`;
+		if (style.textContent !== css) style.textContent = css;
+	} catch {}
+}
+// by: 1 in, -1 out, 0 back to 100%
+function stepZoom(tab, by) {
+	const key = tab.url && zoomKey(tab);
+	if (!key) return;
+	const at = ZOOM_STEPS.indexOf(zoomOf(tab));
+	const zoom = by ? ZOOM_STEPS[Math.max(0, Math.min(ZOOM_STEPS.length - 1, at + by))] : 1;
+	if (zoom === 1) delete zooms[key];
+	else zooms[key] = zoom;
+	localStorage.setItem("jetstream:zoom", JSON.stringify(zooms));
+	for (const t of tabs) if (t.url && zoomKey(t) === key) applyZoom(t);
+	updateBar();
+	flashTip(`Zoom ${Math.round(zoom * 100)}%`);
+}
+
+// ---------- Tab sound ----------
+// Every window in a tab's page that can be reached (frames loaded straight from other sites can't).
+function tabWindows(tab) {
+	const list = [];
+	const visit = (w) => {
+		try {
+			if (!w.document) return;
+			list.push(w);
+			for (let i = 0; i < w.frames.length; i++) visit(w.frames[i]);
+		} catch {}
+	};
+	if (tab.url) visit(tab.iframe.contentWindow);
+	return list;
+}
+// lib/sound.js does the work in each page. Scramjet adds it to proxied pages; the rest get it here.
+function syncSound(tab) {
+	let audible = false;
+	for (const w of tabWindows(tab)) {
+		try {
+			if (!w.__jetSound) {
+				const d = w.document;
+				if (d.readyState === "loading" || !d.documentElement || d.getElementById("jetstream-sound")) continue;
+				const s = d.createElement("script");
+				s.id = "jetstream-sound";
+				s.src = new URL(BASE + "lib/sound.js", location.href).href + (tab.muted ? "?muted" : "");
+				(d.head || d.documentElement).appendChild(s);
+				continue;
+			}
+			w.__jetSound.sync(!!tab.muted);
+			audible ||= !tab.muted && w.__jetSound.audible();
+		} catch {}
+	}
+	if (!!tab.audible === audible) return;
+	tab.audible = audible;
+	renderTabs();
+}
+function muteTab(tab) {
+	tab.muted = !tab.muted;
+	if (tab.muted) tab.iframe.dataset.jetMuted = "1";
+	else delete tab.iframe.dataset.jetMuted;
+	syncSound(tab);
+	renderTabs();
+	if (tab === activeTab) flashTip(tab.muted ? "Tab muted" : "Tab unmuted");
+}
+
+// ---------- Pop-out video ----------
+// The page's main video in a small window that stays on top (picture-in-picture).
+function mainVideo(tab) {
+	const videos = tabWindows(tab).flatMap((w) => [...w.document.querySelectorAll("video")])
+		.filter((v) => v.readyState > 0 && v.videoWidth && !v.disablePictureInPicture && v.requestPictureInPicture);
+	const size = (v) => v.clientWidth * v.clientHeight * (v.paused ? 1 : 10);
+	return videos.sort((a, b) => size(b) - size(a))[0];
+}
+async function popOutVideo(tab) {
+	for (const w of tabWindows(tab)) if (w.document.pictureInPictureElement) return w.document.exitPictureInPicture();
+	const video = mainVideo(tab);
+	if (!video) return flashTip("No video on this page that can be popped out.");
+	try {
+		await video.requestPictureInPicture();
+	} catch {
+		flashTip("This video can't be popped out.");
+	}
+}
+
 // ---------- What goes in the menu ----------
 
 function translateItem(tab, doc) {
@@ -2642,6 +2910,13 @@ function pageItems(tab, doc, target) {
 		{ label: "Open in new tab", icon: "dup", disabled: !url || tab.internal === "source", run: () => newTab(url) },
 		translateItem(tab, doc),
 		{ label: "Force dark page", icon: "moon", checked: darkSites.has(siteOf(tab)), disabled: !siteOf(tab), run: () => toggleDark(tab) },
+		mainVideo(tab) && { label: "Pop out video", icon: "popout", kbd: "Alt+V", run: () => popOutVideo(tab) },
+		"-",
+		...(tab.url ? [
+			{ label: "Zoom in", icon: "zoom", kbd: "Alt+Plus", run: () => stepZoom(tab, 1) },
+			{ label: "Zoom out", kbd: "Alt+Minus", run: () => stepZoom(tab, -1) },
+			zoomOf(tab) !== 1 && { label: `Reset zoom (${Math.round(zoomOf(tab) * 100)}%)`, kbd: "Alt+0", run: () => stepZoom(tab, 0) },
+		] : []),
 		"-",
 		{ label: "View page source", icon: "code", disabled: !tab.url || tab.internal === "source", run: () => viewSource(tab) },
 		tabWindow(tab).__jetDevOpen
@@ -2708,9 +2983,14 @@ function islandMenu(id) {
 	];
 }
 
+const stripItems = () => [
+	{ label: "New tab", icon: "tab", kbd: "Alt+T", run: () => newTab() },
+	{ label: "Reopen closed tab", kbd: "Alt+Shift+T", disabled: !closedTabs.length, run: reopenClosed },
+];
+
 function tabStripMenu(tab) {
 	return [
-		{ label: "New tab", icon: "tab", kbd: "Alt+T", run: () => newTab() },
+		...stripItems(),
 		"-",
 		{ label: "Reload", disabled: !tab.url, run: () => { selectTab(tab); reloadActive(); } },
 		{ label: "Duplicate", icon: "dup", disabled: !tab.url || tab.internal === "source", run: () => duplicateTab(tab) },
@@ -2718,6 +2998,7 @@ function tabStripMenu(tab) {
 			? { label: "Close split view", icon: "split", kbd: "Alt+S", run: unsplit }
 			: { label: tab === activeTab ? "Split view" : "Open in split view", icon: "split", kbd: tab === activeTab ? "Alt+S" : "", run: () => splitWith(tab) },
 		{ label: "Copy page address", icon: "link", disabled: !pageAddress(tab), run: () => copyText(pageAddress(tab)) },
+		{ label: tab.muted ? "Unmute tab" : "Mute tab", icon: tab.muted ? "sound" : "muted", kbd: tab === activeTab ? "Alt+M" : "", disabled: !tab.url, run: () => muteTab(tab) },
 		"-",
 		{ label: tab.pinned ? "Unpin tab" : "Pin tab", icon: "pin", kbd: tab === activeTab ? "Alt+Shift+P" : "", disabled: !tab.pinned && !tab.url, run: () => pinTab(tab) },
 		...(tab.pinned ? [] : [
@@ -2748,6 +3029,10 @@ window.addEventListener("contextmenu", (e) => {
 	if (tabEl) {
 		e.preventDefault();
 		return showContextMenu(tabStripMenu(tabFromEl(tabEl)), e.clientX, e.clientY);
+	}
+	if (e.target.closest?.("#tabstrip")) {
+		e.preventDefault();
+		return showContextMenu(stripItems(), e.clientX, e.clientY);
 	}
 	if (e.target.closest?.("dialog, #toolbar")) return; // the toolbar keeps the browser's menu
 	e.preventDefault();
@@ -3508,6 +3793,7 @@ window.Jetstream = {
 	},
 	clearHistory() {
 		visits = [];
+		closedTabs.length = 0;
 		saveHistory();
 	},
 	// Used by 404.html when a proxied page ends up outside the proxy.
