@@ -109,7 +109,8 @@ html[data-tone="light"] .cc, html[data-tone="light"] .ping, html[data-tone="ligh
    Themes
    The game themes use the font of the game itself where it's free (Cyberpunk 2077 and 007 First Light:
    Rajdhani and Arya), or the closest free one: Inter Tight for Hitman's Neue Haas Grotesk, Passion One
-   for GTA's Pricedown, DIN faces for Half-Life, Archivo for Portal's Univers-like signs.
+   for GTA's Pricedown, DIN faces for Half-Life, Archivo for Portal's Univers-like signs. Doom and
+   007 also have lettering drawn for them (make-doom-font.py, make-firstlight-font.py).
    ===================================================================== */
 
 /* ---------- Classic: a plain dark-grey desktop browser ---------- */
@@ -664,6 +665,30 @@ html[data-picture="portal"] #bg { transform: translateY(-14%) scale(1.45); trans
 @media (max-aspect-ratio: 1/1) {
 	html[data-picture="portal"] #bg { transform: none; background-position: 58% center !important; }
 	html[data-theme="portal"] #home::before { background: linear-gradient(rgba(6, 10, 13, 0.62), rgba(6, 10, 13, 0.5) 45%, transparent 80%); }
+}
+
+/* ---------- Doom: hellfire, with lettering drawn after the logo (make-doom-font.py) ---------- */
+@font-face { font-family: "Jetstream Doom"; src: url("lib/doom.woff2") format("woff2"); font-display: swap; }
+html[data-theme="doom"] {
+	--bg: #120302; --chrome: rgba(22, 5, 3, 0.8); --panel: #220a06; --dialog: rgba(26, 7, 4, 0.97);
+	--line: rgba(255, 130, 70, 0.2); --line-strong: rgba(255, 130, 70, 0.45); --text: #fff0e2; --muted: #d9ab94;
+	--glass: rgba(24, 5, 3, 0.72); --radius: 3px; --shadow: 0 14px 40px rgba(0, 0, 0, 0.6); --font: "Chakra Petch", "Bahnschrift", system-ui, sans-serif;
+}
+html[data-theme="doom"] #home::before { background: radial-gradient(ellipse 54% 60% at 46% 46%, rgba(14, 2, 1, 0.74), rgba(14, 2, 1, 0.42) 60%, transparent 90%); }
+html[data-theme="doom"] #clock-time {
+	font-family: "Jetstream Doom", Impact, sans-serif; font-weight: 400; font-variation-settings: normal; letter-spacing: 0; line-height: 1.1; font-size: clamp(76px, 14vw, 172px);
+	background: linear-gradient(#fff6cf 16%, #ffcf4a 36%, #ff8a1c 54%, #e0340c 74%, #8f1206 90%); -webkit-background-clip: text; background-clip: text; color: transparent;
+	text-shadow: none; filter: drop-shadow(0 2px 0 #2a0502) drop-shadow(0 5px 14px rgba(0, 0, 0, 0.8));
+}
+html[data-theme="doom"] #clock-time .period { letter-spacing: .02em; opacity: 1; }
+html[data-theme="doom"] .tab.active { box-shadow: inset 0 -2px 0 var(--accent); }
+html[data-theme="doom"] :is(.search .go, button.primary) { background: linear-gradient(#ffb52e, #ff5a1f); color: #240602; }
+/* Its picture is three screens wide; the left of it puts the Slayer beside the search box. */
+html[data-picture="doom"] #bg { background-position: 0 center !important; }
+@media (min-aspect-ratio: 17/10) { html[data-picture="doom"] #bg { transform: scale(1.16); transform-origin: 0 55%; } }
+@media (max-aspect-ratio: 1/1) {
+	html[data-picture="doom"] #bg { background-position: 52% center !important; }
+	html[data-theme="doom"] #home::before { background: linear-gradient(rgba(14, 2, 1, 0.7), rgba(14, 2, 1, 0.55) 45%, rgba(14, 2, 1, 0.2) 85%); }
 }
 
 /* ---------- Hitman: black suit, red tie; a barcode beside the time ---------- */
