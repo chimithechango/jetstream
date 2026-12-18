@@ -646,3 +646,115 @@ html[data-theme="prism"] {
 html[data-theme="prism"] h1 { background: linear-gradient(90deg, #f472b6, #a78bfa, #38bdf8, #34d399); -webkit-background-clip: text; background-clip: text; color: transparent; }
 html[data-theme="prism"] button.primary, html[data-theme="prism"] a.btn-like { color: #111; }
 html:is([data-theme="pixel"], [data-theme="gameboy"], [data-theme="cyberpunk"]) body::before { background: var(--bg); }
+
+/* Your fonts (Settings → Fonts; lib/fonts.js) */
+html.uf :is(body, button:not(.font-tile), input, select, textarea) { font-family: var(--ufont) !important; font-variation-settings: normal; }
+html.fs body { zoom: var(--fscale); }
+
+/* Settings → Fonts */
+.font-preview {
+	display: flex; align-items: center; gap: 22px; padding: 18px 20px; margin: 4px 0 6px; border-radius: 16px; overflow: hidden;
+	background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%), var(--glass-2);
+	border: 1px solid var(--line);
+}
+.font-preview .fp-clock { font-size: 52px; font-weight: 700; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.font-preview .fp-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.font-preview .fp-text b { font-size: 19px; }
+.font-preview .fp-text span { color: var(--muted); font-size: 13.5px; }
+.font-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.font-grid .fg-title { grid-column: 1 / -1; font-size: 12px; font-weight: 600; color: var(--muted); margin: 8px 2px 0; }
+.font-tile {
+	display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: 12px; text-align: left;
+	background: var(--glass-2); border: 1px solid var(--line); cursor: pointer; text-transform: none !important;
+	transition: transform .15s, border-color .15s, background-color .15s;
+}
+.font-tile:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+.font-tile.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.font-tile .aa { font-size: 26px; line-height: 1.1; }
+.font-tile small { font-family: system-ui, sans-serif !important; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+@media (max-width: 760px) { .font-preview .fp-clock { font-size: 38px; } .font-preview { gap: 14px; } }
+@media (prefers-reduced-motion: reduce) { .font-tile { transition: none; } .font-tile:hover { transform: none; } }
+
+/* Even more themes on the built-in pages (see themes.css) */
+html[data-theme="arcade"] {
+	--bg: #0a0018; --panel: #1b0636; --panel-2: #250a48; --glass: rgba(27, 6, 54, 0.66); --glass-2: rgba(255, 43, 214, 0.07);
+	--line: rgba(255, 43, 214, 0.25); --line-strong: rgba(43, 255, 241, 0.5); --text: #fdf4ff; --muted: #c4a6e8; --radius: 14px;
+	--shadow: 0 0 22px rgba(255, 43, 214, 0.25); --font: "Orbitron", "Bahnschrift", ui-sans-serif, sans-serif;
+}
+html[data-theme="arcade"] h1 { color: #2bfff1; text-shadow: 0 0 14px rgba(43, 255, 241, 0.6), 3px 3px 0 #ff2bd6; }
+html[data-theme="arcade"] button.primary, html[data-theme="arcade"] a.btn-like { color: #0a0018; }
+html[data-theme="amber"] {
+	--bg: #0c0700; --panel: #1c1100; --panel-2: #241600; --glass: rgba(18, 10, 0, 0.9); --glass-2: rgba(255, 176, 0, 0.06);
+	--line: rgba(255, 176, 0, 0.22); --line-strong: rgba(255, 176, 0, 0.55); --text: #ffb000; --muted: #b57e08; --radius: 2px; --shadow: none;
+	--font: "VT323", ui-monospace, monospace;
+}
+html[data-theme="amber"] body { font-size: 1.15em; text-shadow: 0 0 6px rgba(255, 176, 0, 0.4); }
+html[data-theme="amber"] body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 9999; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 1px, transparent 1px 3px); }
+html[data-theme="amber"] *, html[data-theme="amber"] *::before { border-radius: 2px !important; }
+html[data-theme="amber"] button.primary, html[data-theme="amber"] a.btn-like { color: #120a00; text-shadow: none; }
+html[data-theme="aurora"] {
+	--bg: #020d13; --panel: #082430; --panel-2: #0b2d3b; --glass: rgba(3, 18, 26, 0.6); --glass-2: rgba(94, 234, 212, 0.06);
+	--line: rgba(94, 234, 212, 0.16); --line-strong: rgba(94, 234, 212, 0.34); --text: #e6fffa; --muted: #8cc5bb; --radius: 22px;
+	--font: "Outfit", system-ui, sans-serif;
+}
+html[data-theme="aurora"] button.primary, html[data-theme="aurora"] a.btn-like { color: #03121a; }
+html[data-theme="noir"] {
+	--bg: #0a0a0a; --panel: #1a1a1a; --panel-2: #222; --glass: rgba(14, 14, 14, 0.7); --glass-2: rgba(255, 255, 255, 0.05);
+	--line: rgba(255, 255, 255, 0.12); --line-strong: rgba(255, 255, 255, 0.3); --text: #f2f2f2; --muted: #9a9a9a; --radius: 4px;
+	--font: "Playfair Display", Georgia, serif;
+}
+html[data-theme="noir"] img { filter: grayscale(1); }
+html[data-theme="noir"] h1 { font-style: italic; }
+html[data-theme="noir"] button.primary, html[data-theme="noir"] a.btn-like { color: #0a0a0a; }
+html[data-theme="neotokyo"] {
+	--bg: #16161e; --panel: #24283b; --panel-2: #2a2f45; --glass: rgba(26, 27, 38, 0.7); --glass-2: rgba(122, 162, 247, 0.07);
+	--line: rgba(122, 162, 247, 0.16); --line-strong: rgba(187, 154, 247, 0.38); --text: #c0caf5; --muted: #7982a9; --radius: 10px;
+	--font: "JetBrains Mono", ui-monospace, monospace;
+}
+html[data-theme="neotokyo"] h1 { color: #bb9af7; }
+html[data-theme="neotokyo"] button.primary, html[data-theme="neotokyo"] a.btn-like { color: #1a1b26; }
+html[data-theme="dune"] {
+	--bg: #f2d8a7; --panel: #fbeed4; --panel-2: #f6e3bf; --glass: rgba(251, 238, 212, 0.72); --glass-2: rgba(120, 72, 20, 0.05);
+	--line: rgba(120, 72, 20, 0.15); --line-strong: rgba(120, 72, 20, 0.3); --text: #3b2410; --muted: #8a6440; --radius: 18px;
+	--shadow: 0 10px 30px rgba(120, 72, 20, 0.12); --font: "Fraunces", Georgia, serif;
+}
+html[data-theme="dune"] body { background: linear-gradient(170deg, #f7e4bf, #e8b97f) fixed; }
+html[data-theme="dune"] body::before { display: none; }
+html[data-theme="starchart"] {
+	--bg: #050a1f; --panel: #0c1433; --panel-2: #111a3d; --glass: rgba(8, 14, 40, 0.65); --glass-2: rgba(203, 213, 255, 0.06);
+	--line: rgba(203, 213, 255, 0.14); --line-strong: rgba(251, 191, 36, 0.38); --text: #e8eeff; --muted: #94a0cc; --radius: 16px;
+	--font: "Space Grotesk", system-ui, sans-serif;
+}
+html[data-theme="starchart"] button.primary, html[data-theme="starchart"] a.btn-like { color: #050a1f; }
+html[data-theme="candy"] {
+	--bg: #c7f9ff; --panel: #fff; --panel-2: #f5f0ff; --glass: rgba(255, 255, 255, 0.72); --glass-2: rgba(124, 58, 237, 0.06);
+	--line: rgba(124, 58, 237, 0.16); --line-strong: rgba(124, 58, 237, 0.34); --text: #2e1065; --muted: #7559a8; --radius: 24px;
+	--shadow: 0 6px 0 rgba(124, 58, 237, 0.2); --font: "Fredoka", "Nunito", system-ui, sans-serif;
+}
+html[data-theme="candy"] body { background: linear-gradient(135deg, #a5f3fc, #fbcfe8) fixed; }
+html[data-theme="candy"] body::before { display: none; }
+html[data-theme="candy"] :is(button.primary, nav.side a, input[type="search"], input[type="text"], .hero-actions button) { border-radius: 999px; }
+html[data-theme="glitch"] {
+	--bg: #050505; --panel: #0f0f0f; --panel-2: #151515; --glass: rgba(10, 10, 10, 0.9); --glass-2: rgba(0, 255, 156, 0.05);
+	--line: rgba(0, 255, 156, 0.18); --line-strong: rgba(0, 255, 156, 0.45); --text: #eafff6; --muted: #78a894; --radius: 0px; --shadow: none;
+	--font: "Space Mono", ui-monospace, monospace;
+}
+html[data-theme="glitch"] *, html[data-theme="glitch"] *::before { border-radius: 0 !important; }
+html[data-theme="glitch"] h1 { text-shadow: 2px 0 #ff0055, -2px 0 #00e5ff; }
+html[data-theme="glitch"] button.primary, html[data-theme="glitch"] a.btn-like { color: #050505; }
+html[data-theme="mono"] {
+	--bg: #000; --panel: #0d0d0d; --panel-2: #141414; --glass: #000; --glass-2: rgba(255, 255, 255, 0.04);
+	--line: rgba(255, 255, 255, 0.18); --line-strong: #fff; --text: #fff; --muted: #8c8c8c; --radius: 0px; --shadow: none;
+	--font: "Inter", system-ui, sans-serif;
+}
+html[data-theme="mono"] *, html[data-theme="mono"] *::before { border-radius: 0 !important; }
+html[data-theme="mono"] h1 { font-weight: 800; letter-spacing: -.04em; }
+html[data-theme="mono"] button.primary, html[data-theme="mono"] a.btn-like { color: #000; }
+html[data-theme="steampunk"] {
+	--bg: #140c06; --panel: #2b1d10; --panel-2: #342414; --glass: rgba(43, 29, 16, 0.72); --glass-2: rgba(212, 162, 76, 0.07);
+	--line: rgba(212, 162, 76, 0.2); --line-strong: rgba(212, 162, 76, 0.48); --text: #f3e3c3; --muted: #b89a70; --radius: 8px;
+	--font: "Lora", Georgia, serif;
+}
+html[data-theme="steampunk"] h1 { background: linear-gradient(180deg, #ffe7a8, #d4a24c 55%, #8a5a1c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+html[data-theme="steampunk"] button.primary, html[data-theme="steampunk"] a.btn-like { color: #1c120a; }
+html:is([data-theme="amber"], [data-theme="glitch"], [data-theme="mono"], [data-theme="noir"]) body::before { background: var(--bg); }

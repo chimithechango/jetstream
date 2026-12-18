@@ -319,10 +319,15 @@ function inCat(g, id) {
 
 const PLAY_ICON = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none" /></svg>';
 
+// Colours for each category's badge and genre tile.
+const CAT_COLORS = { mine: "#38bdf8", action: "#f43f5e", sports: "#22c55e", multiplayer: "#a855f7", puzzle: "#f59e0b", fun: "#ec4899", sites: "#64748b", gd: "#8b5cf6" };
+const catLabel = (g) => (g.cat === "gd" ? g.gdCats?.[0] || "GameDistribution" : CATS.find(([id]) => id === g.cat)?.[1] || "");
+
 function card(g) {
 	const fav = favorites.has(g.url);
-	return `<div class="game" role="link" tabindex="0" data-url="${escapeHtml(g.url)}"${g.img ? ` data-img="${escapeHtml(g.img)}"` : ""}${g.noPic ? " data-nopic" : ""}>
-		<div class="art" style="--c1:${g.c[0]};--c2:${g.c[1]}"><span class="emoji">${g.emoji}</span><img alt="" /><span class="play" aria-hidden="true">${PLAY_ICON}Play</span></div>
+	const label = catLabel(g);
+	return `<div class="game" role="link" tabindex="0" data-url="${escapeHtml(g.url)}"${g.img ? ` data-img="${escapeHtml(g.img)}"` : ""}${g.noPic ? " data-nopic" : ""} style="--cat:${CAT_COLORS[g.cat] || "var(--accent)"}">
+		<div class="art" style="--c1:${g.c[0]};--c2:${g.c[1]}"><span class="emoji">${g.emoji}</span><img alt="" />${label ? `<span class="badge">${escapeHtml(label)}</span>` : ""}<span class="play" aria-hidden="true">${PLAY_ICON}Play</span></div>
 		<div class="info">
 			<div class="name">${escapeHtml(g.name)}</div>
 			<div class="desc">${escapeHtml(g.desc)}</div>
@@ -384,7 +389,8 @@ function render() {
 		html += heroHtml();
 		// Games played last, newest first.
 		const played = recent.map((u) => gameByUrl(u)).filter(Boolean);
-		if (played.length) html += shelf("Continue playing", played, "recent");
+		if (played.length) html += shelf("Continue playing", played, "recent", "wide");
+		html += genresHtml();
 		for (const [id, label] of CATS.slice(3)) html += shelf(label, GAMES.filter((g) => g.cat === id), id);
 		// The newest GameDistribution games, with a link to the full list.
 		const l = gdLists.get("all");
@@ -397,6 +403,8 @@ function render() {
 		const empty = { favorites: "No favorites yet. Hover a game and click the star.", recent: "Games you play show up here." };
 		html = list.length ? `<div class="grid">${list.map(card).join("")}</div>` : `<div class="empty">${empty[cat] || "No games here."}</div>`;
 	}
+	// Category badges only where games from several categories are mixed.
+	$("list").classList.toggle("list-plain", !q && !["favorites", "recent"].includes(cat) && !gdCat);
 	$("list").innerHTML = html;
 	loadHero();
 	loadPictures();
@@ -404,34 +412,77 @@ function render() {
 
 // ---------- "All games": game of the day and shelves ----------
 
-// One game a day, the same for the whole day, from Jetstream's own list.
-function featured() {
+// The spotlight: five games a day, the same all day, from [jetstream]'s own list. The first is
+// the game of the day; the others take turns every few seconds (or when you pick one below).
+function spotlight() {
 	const pool = GAMES.filter((g) => g.cat !== "sites" && !g.noPic);
 	const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
-	return pool[day % pool.length];
+	const n = Math.min(5, pool.length);
+	return Array.from({ length: n }, (_, i) => pool[(day * 3 + i * 7) % pool.length]).filter((g, i, a) => a.indexOf(g) === i);
 }
+let spot = 0;
 function heroHtml() {
-	const g = featured();
-	const fav = favorites.has(g.url);
-	return `<section class="hero" data-url="${escapeHtml(g.url)}"${g.img ? ` data-img="${escapeHtml(g.img)}"` : ""} style="--c1:${g.c[0]};--c2:${g.c[1]}">
-		<img class="hero-art" alt="" />
-		<div class="hero-body">
-			<small>Game of the day</small>
-			<h2>${escapeHtml(g.name)}</h2>
-			<p>${escapeHtml(g.desc)}</p>
-			<div class="hero-actions">
-				<button class="primary" data-play="${escapeHtml(g.url)}">${PLAY_ICON}Play now</button>
-				<button data-random>🎲 Random game</button>
-				<button class="hero-fav${fav ? " on" : ""}" data-fav="${escapeHtml(g.url)}" aria-label="${fav ? "Remove from favorites" : "Add to favorites"}" title="${fav ? "Remove from favorites" : "Add to favorites"}">${fav ? "★" : "☆"}</button>
+	const list = spotlight();
+	if (spot >= list.length) spot = 0;
+	const slide = (g, i) => {
+		const fav = favorites.has(g.url);
+		return `<article class="slide${i === spot ? " on" : ""}" data-url="${escapeHtml(g.url)}"${g.img ? ` data-img="${escapeHtml(g.img)}"` : ""} style="--c1:${g.c[0]};--c2:${g.c[1]}" aria-hidden="${i !== spot}">
+			<img class="hero-art" alt="" />
+			<span class="hero-emoji" aria-hidden="true">${g.emoji}</span>
+			<div class="hero-body">
+				<small>${i === 0 ? "★ game of the day" : "spotlight"} · ${escapeHtml(catLabel(g))}</small>
+				<h2>${escapeHtml(g.name)}</h2>
+				<p>${escapeHtml(g.desc)}</p>
+				<div class="hero-actions">
+					<button class="primary" data-play="${escapeHtml(g.url)}">${PLAY_ICON}Play now</button>
+					<button data-random><span class="dice">🎲</span> Random game</button>
+					<button class="hero-fav${fav ? " on" : ""}" data-fav="${escapeHtml(g.url)}" aria-label="${fav ? "Remove from favorites" : "Add to favorites"}" title="${fav ? "Remove from favorites" : "Add to favorites"}">${fav ? "★" : "☆"}</button>
+				</div>
 			</div>
-		</div>
-		<span class="hero-emoji" aria-hidden="true">${g.emoji}</span>
+		</article>`;
+	};
+	const thumb = (g, i) =>
+		`<button class="thumb${i === spot ? " on" : ""}" data-spot="${i}" data-url="${escapeHtml(g.url)}"${g.img ? ` data-img="${escapeHtml(g.img)}"` : ""} style="--c1:${g.c[0]};--c2:${g.c[1]}" aria-label="Show ${escapeHtml(g.name)}">
+			<span class="t-art"><span>${g.emoji}</span><img alt="" /></span>
+			<span class="t-name">${escapeHtml(g.name)}</span>
+			<span class="t-bar"><i></i></span>
+		</button>`;
+	return `<section class="hero">
+		<div class="slides">${list.map(slide).join("")}</div>
+		<div class="thumbs">${list.map(thumb).join("")}</div>
 	</section>`;
 }
+function showSpot(i) {
+	const hero = document.querySelector(".hero");
+	if (!hero) return;
+	const slides = hero.querySelectorAll(".slide");
+	spot = (i + slides.length) % slides.length;
+	slides.forEach((s, k) => {
+		s.classList.toggle("on", k === spot);
+		s.setAttribute("aria-hidden", k !== spot);
+	});
+	hero.querySelectorAll(".thumb").forEach((t, k) => t.classList.toggle("on", k === spot));
+}
+
+// Browse by genre: one big tile per category.
+function genresHtml() {
+	const tiles = CATS.slice(3).map(([id, label, icon]) => {
+		const n = GAMES.filter((g) => g.cat === id).length;
+		if (!n) return "";
+		const pics = GAMES.filter((g) => g.cat === id).slice(0, 3).map((g) => `<span>${g.emoji}</span>`).join("");
+		return `<button class="genre" data-cat-go="${id}" style="--cat:${CAT_COLORS[id] || "var(--accent)"}">
+			<span class="g-icon">${icon}</span><span class="g-label">${escapeHtml(label)}</span><span class="g-n">${n} games</span><span class="g-pics" aria-hidden="true">${pics}</span>
+		</button>`;
+	});
+	return `<section class="genres"><header><h2>Browse by genre</h2></header><div class="genre-grid">${tiles.join("")}
+		<button class="genre gd" data-cat-go="gd:all" style="--cat:${CAT_COLORS.gd}"><span class="g-icon">${GD_ICON}</span><span class="g-label">GameDistribution</span><span class="g-n">thousands more</span><span class="g-pics" aria-hidden="true"><span>🎮</span><span>🕹️</span><span>👾</span></span></button>
+	</div></section>`;
+}
+
 // A row of games that scrolls sideways, with "See all" for the whole category.
-function shelf(label, list, catId) {
+function shelf(label, list, catId, style = "") {
 	if (!list.length) return "";
-	return `<section class="shelf">
+	return `<section class="shelf${style ? " " + style : ""}">
 		<header>
 			<h2>${escapeHtml(label)} <span class="n">${list.length}</span></h2>
 			<div class="shelf-tools">
@@ -444,12 +495,15 @@ function shelf(label, list, catId) {
 	</section>`;
 }
 function loadHero() {
-	const hero = document.querySelector(".hero");
-	if (!hero) return;
-	const img = hero.querySelector(".hero-art");
-	img.onload = () => hero.classList.add("has-art");
-	if (hero.dataset.img) return void (img.src = hero.dataset.img);
-	pictureFor(hero.dataset.url).then((pic) => pic && img.isConnected && (img.src = pic.src));
+	for (const el of document.querySelectorAll(".hero .slide, .hero .thumb")) {
+		const img = el.querySelector("img");
+		img.onload = () => el.classList.add("has-art");
+		if (el.dataset.img) {
+			img.src = el.dataset.img;
+			continue;
+		}
+		pictureFor(el.dataset.url).then((pic) => pic && img.isConnected && (img.src = pic.src));
+	}
 }
 
 // ---------- Pictures ----------
@@ -544,6 +598,8 @@ $("list").addEventListener("click", (e) => {
 		render();
 		return scrollTo(0, 0);
 	}
+	const th = e.target.closest("[data-spot]");
+	if (th) return showSpot(+th.dataset.spot);
 	const arrow = e.target.closest("[data-scroll]");
 	if (arrow) {
 		const row = arrow.closest(".shelf").querySelector(".row");
@@ -588,10 +644,30 @@ $("list").addEventListener("keydown", (e) => {
 	}
 });
 $("emulators").addEventListener("click", () => J.open("jetstream://emulators"));
+// Random game: the dice roll for a moment first.
 function playRandom() {
 	const pool = GAMES.filter((g) => g.cat !== "sites");
-	play(pool[Math.floor(Math.random() * pool.length)].url, false);
+	const g = pool[Math.floor(Math.random() * pool.length)];
+	const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+	document.querySelectorAll(".dice").forEach((d) => d.classList.add("roll"));
+	setTimeout(() => {
+		document.querySelectorAll(".dice").forEach((d) => d.classList.remove("roll"));
+		play(g.url, false);
+	}, reduce ? 0 : 520);
 }
+
+// The spotlight moves on when its progress bar fills (paused while the pointer is over it).
+$("list").addEventListener("animationend", (e) => {
+	if (e.target.matches(".thumb.on .t-bar i")) showSpot(spot + 1);
+});
+// Cards light up where the pointer is.
+$("list").addEventListener("pointermove", (e) => {
+	const g = e.target.closest(".game, .genre");
+	if (!g) return;
+	const r = g.getBoundingClientRect();
+	g.style.setProperty("--mx", e.clientX - r.left + "px");
+	g.style.setProperty("--my", e.clientY - r.top + "px");
+});
 $("random").addEventListener("click", playRandom);
 
 render();

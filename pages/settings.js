@@ -61,6 +61,7 @@ function fill() {
 	$("cloak-preset").value = cloakPresetFor(s);
 	showCloakIcon(s);
 	renderThemeCards(s.layout);
+	paintFonts(s);
 	for (const c of document.querySelectorAll(".theme-card")) c.classList.toggle("active", c.dataset.theme === s.theme);
 	for (const b of document.querySelectorAll(".gallery button")) b.classList.toggle("active", b.dataset.url === s.bgImage);
 	if (J.BG_GALLERY.some((p) => J.galleryUrl(p.id) === s.bgImage)) $("bg-source").textContent = "Gallery: " + J.BG_GALLERY.find((p) => J.galleryUrl(p.id) === s.bgImage).name;
@@ -69,7 +70,7 @@ function fill() {
 
 // Rows marked data-show-if="key=a|b" only show when that setting has one of those values.
 function refreshConditions(s) {
-	const state = { ...s, cloakCustom: $("cloak-preset").value === "custom", usesPicture: J.usesPicture(s) };
+	const state = { ...s, usesCustomFont: s.font === "custom" || s.clockFont === "custom", cloakCustom: $("cloak-preset").value === "custom", usesPicture: J.usesPicture(s) };
 	// Several conditions can be joined with "&": all of them must hold.
 	for (const row of document.querySelectorAll("[data-show-if]")) {
 		row.hidden = !row.dataset.showIf.split("&").every((cond) => {
@@ -101,6 +102,56 @@ for (const el of controls) {
 $("lang").innerHTML =
 	`<option value="auto">Automatic (${escapeHtml(navigator.language)})</option>` +
 	J.LANGUAGES.map((l) => `<option value="${l.tag}">${escapeHtml(l.name)}</option>`).join("");
+
+// ---------- Fonts ----------
+const JF = parent.JetFonts;
+const fontStack = (id, s) => {
+	if (id === "custom") return JF.cleanName(s.customFont) ? `"${JF.cleanName(s.customFont)}", system-ui, sans-serif` : "system-ui, sans-serif";
+	return JF.FONTS.find((f) => f.id === id)?.stack || "";
+};
+if (JF) {
+	JF.loadAll(document);
+	const groups = [...new Set(JF.FONTS.map((f) => f.group))];
+	const tile = (id, name, stack, aa = "Aa") =>
+		`<button class="font-tile" role="radio" data-font="${id}" style="${stack ? `font-family:${escapeHtml(stack)}` : ""}"><span class="aa">${aa}</span><small>${escapeHtml(name)}</small></button>`;
+	$("font-grid").innerHTML =
+		tile("theme", "Theme's font", "", "✦") +
+		tile("custom", "Custom (Google)", "", "+") +
+		groups.map((g) => `<div class="fg-title">${escapeHtml(g)}</div>` + JF.FONTS.filter((f) => f.group === g).map((f) => tile(f.id, f.name, f.stack)).join("")).join("");
+	$("clock-font").innerHTML =
+		`<option value="theme">Theme's font</option>` +
+		groups.map((g) => `<optgroup label="${escapeHtml(g)}">${JF.FONTS.filter((f) => f.group === g).map((f) => `<option value="${f.id}">${escapeHtml(f.name)}</option>`).join("")}</optgroup>`).join("") +
+		`<option value="custom">Custom (Google font)</option>`;
+	$("font-grid").addEventListener("click", async (e) => {
+		const b = e.target.closest("[data-font]");
+		if (!b) return;
+		await J.update({ font: b.dataset.font });
+		fill();
+		if (b.dataset.font === "custom") document.querySelector('[data-key="customFont"]').focus();
+	});
+	$("font-reset").addEventListener("click", async () => {
+		await J.update({ font: "theme", clockFont: "theme", fontScale: 100 });
+		fill();
+		toast("Fonts are back to your theme's.");
+	});
+} else {
+	$("fonts").hidden = true;
+}
+function paintFonts(s) {
+	if (!JF) return;
+	for (const b of document.querySelectorAll(".font-tile")) {
+		const on = b.dataset.font === (s.font || "theme");
+		b.classList.toggle("active", on);
+		b.setAttribute("aria-checked", on);
+	}
+	const custom = JF.cleanName(s.customFont);
+	const ct = document.querySelector('.font-tile[data-font="custom"]');
+	ct.querySelector("small").textContent = custom ? custom : "Custom (Google)";
+	ct.style.fontFamily = custom ? fontStack("custom", s) : "";
+	if (custom) ct.querySelector(".aa").textContent = "Aa";
+	$("fp-clock").style.fontFamily = s.clockFont && s.clockFont !== "theme" ? fontStack(s.clockFont, s) : "";
+	$("font-preview").querySelector(".fp-text").style.fontFamily = s.font && s.font !== "theme" ? fontStack(s.font, s) : "";
+}
 
 // ---------- Themes ----------
 // The cards preview each theme with your own layout, which a theme doesn't change.

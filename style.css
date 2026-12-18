@@ -526,3 +526,8 @@ html[data-tone="light"] .dock-btn:hover { background: rgba(0, 0, 0, 0.06); }
    and the devtools keep their own case. */
 html.lc body, html.lc :is(button, select, option, input::placeholder, textarea::placeholder) { text-transform: lowercase; }
 html.lc :is(input, textarea, code, pre, kbd, [contenteditable], #eruda, #eruda *, #status, .keep-case) { text-transform: none; }
+
+/* ---------- Your fonts (Settings → Fonts; lib/fonts.js) ---------- */
+html.uf :is(body, button, input, select, textarea, .brand-name) { font-family: var(--ufont) !important; font-variation-settings: normal; }
+html.cf #clock-time { font-family: var(--cfont) !important; font-variation-settings: normal !important; letter-spacing: 0; }
+html.fs :is(#chrome, #home, #dock-wrap, dialog, .ctx) { zoom: var(--fscale); }

@@ -13,6 +13,7 @@
 		<input id="search" type="search" placeholder="Search settings" autocomplete="off" />
 		<a href="#general"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>Search &amp; general</a>
 		<a href="#appearance"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 16l5-5 4 4 3-3 6 6" /></svg>Background &amp; look</a>
+		<a href="#fonts"><svg viewBox="0 0 24 24"><path d="M4 20l6-16h1l6 16M6.5 14h9M17 20h4" /></svg>Fonts</a>
 		<a href="#startpage"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z" /></svg>Start page</a>
 		<a href="#performance"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg>Speed</a>
 		<a href="#privacy"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /></svg>Privacy &amp; stealth</a>
@@ -368,6 +369,33 @@
 			<div class="setting">
 				<div class="label"><b>Page glow</b><small>The soft accent-coloured gradient behind Settings, History, Games and AI. Off: a plain dark background.</small></div>
 				<div class="control"><input type="checkbox" class="switch" data-key="pageGlow" /></div>
+			</div>
+		</section>
+
+		<!-- ================= Fonts ================= -->
+		<section class="card" id="fonts">
+			<div class="card-head"><span class="card-icon"><svg viewBox="0 0 24 24"><path d="M4 20l6-16h1l6 16M6.5 14h9M17 20h4" /></svg></span><div><h2>Fonts</h2><p>The typeface for [jetstream], the clock and the built-in pages.</p></div></div>
+			<div class="font-preview" id="font-preview">
+				<div class="fp-clock" id="fp-clock">12:45</div>
+				<div class="fp-text"><b>the quick brown fox</b><span>jumps over the lazy dog · 0123456789</span></div>
+			</div>
+			<h3 class="sub">Interface font</h3>
+			<div class="font-grid" id="font-grid" role="radiogroup" aria-label="Interface font"></div>
+			<div class="setting" data-show-if="usesCustomFont=true">
+				<div class="label"><b>Custom font</b><small>Any family name from <a href="https://fonts.google.com" target="_blank" rel="noopener">fonts.google.com</a>, for example <code>Righteous</code> or <code>Josefin Sans</code>. Press Enter to load it.</small></div>
+				<div class="control"><input type="text" data-key="customFont" placeholder="Google font name" spellcheck="false" autocomplete="off" /></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Clock font</b><small>The big clock on the start page can have its own font.</small></div>
+				<div class="control"><select data-key="clockFont" id="clock-font"></select></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Text size</b><small>Scales the toolbar, the start page and the built-in pages. Sites keep their own size (use Ctrl + and Ctrl − there).</small></div>
+				<div class="control"><input type="range" min="85" max="125" step="5" data-key="fontScale" /><span class="value"><span data-value-for="fontScale"></span>%</span></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Reset fonts</b><small>Go back to the fonts your theme picks.</small></div>
+				<div class="control"><button id="font-reset">Use theme fonts</button></div>
 			</div>
 		</section>
 

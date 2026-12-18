@@ -72,6 +72,10 @@ const DEFAULTS = {
 	swBlur: 30,
 	swParallax: true,
 	lowercase: true, // the interface in lowercase (what you type, addresses and history keep their case)
+	font: "theme", // interface font: "theme" (the theme's own), an id in lib/fonts.js, or "custom"
+	clockFont: "theme", // the start page clock, same values
+	customFont: "", // a Google Fonts family name, for "custom"
+	fontScale: 100, // text size on the toolbar, start page and built-in pages, 85-125%
 	showRecent: true, // "Jump back in": recently visited sites on the start page
 	showClock: true,
 	clock24: false,
@@ -191,6 +195,17 @@ const THEMES = [
 	{ id: "galaxy", name: "Galaxy", desc: "Planets that move with you", tone: "dark", accent: "#a78bfa", background: "parallax", glass: true, liquidGlass: false, preview: ["#0b0820", "#161033", "#a78bfa", "#efeaff"], extra: { parallaxScene: "space", fxUseAccent: true, parallaxAmount: 55 } },
 	{ id: "blueprint", name: "Blueprint", desc: "White lines on drafting blue", tone: "dark", accent: "#ffffff", background: "color", bgColor1: "#1d4e89", bgColor2: "#163d6d", glass: false, liquidGlass: false, preview: ["#1d4e89", "#173f70", "#ffffff", "#e8f1ff"] },
 	{ id: "prism", name: "Prism", desc: "Swirling fluid colours", tone: "dark", accent: "#f472b6", background: "fluid", glass: true, liquidGlass: false, preview: ["#000000", "#111018", "#f472b6", "#f5f5ff"], extra: { fluidAuto: 60, fluidBloom: true } },
+	{ id: "arcade", name: "Arcade", desc: "Neon cabinet, chunky type", tone: "dark", accent: "#ff2bd6", background: "stars", glass: true, liquidGlass: false, preview: ["#0a0018", "#1b0636", "#ff2bd6", "#2bfff1"], extra: { fxUseAccent: false, fxColor: "#2bfff1", fxSpeed: 60, fxAmount: 60 } },
+	{ id: "amber", name: "Amber CRT", desc: "Glowing amber monitor, scanlines", tone: "dark", accent: "#ffb000", background: "matrix", glass: false, liquidGlass: false, preview: ["#120a00", "#1c1100", "#ffb000", "#ffcc66"], extra: { matrixColor: "#ffb000", matrixChars: "binary", matrixRainbow: false, matrixGlow: true, matrixDensity: 35, matrixSpeed: 30 } },
+	{ id: "aurora", name: "Northern Lights", desc: "Aurora over a frozen night", tone: "dark", accent: "#5eead4", background: "aurora", glass: true, liquidGlass: false, preview: ["#03121a", "#082430", "#5eead4", "#e6fffa"], extra: { fxUseAccent: true, fxSpeed: 40, fxAmount: 60 } },
+	{ id: "noir", name: "Noir", desc: "Black and white, rain on glass", tone: "dark", accent: "#e5e5e5", background: "rain", glass: true, liquidGlass: false, preview: ["#0a0a0a", "#1a1a1a", "#e5e5e5", "#ffffff"] },
+	{ id: "neotokyo", name: "Neo Tokyo", desc: "Night city purples and code", tone: "dark", accent: "#bb9af7", background: "waves", glass: true, liquidGlass: false, preview: ["#1a1b26", "#24283b", "#bb9af7", "#7dcfff"], extra: { fxUseAccent: false, fxColor: "#7aa2f7", fxSpeed: 40, fxAmount: 50 } },
+	{ id: "dune", name: "Dune", desc: "Warm sand and serif type", tone: "light", accent: "#b45309", background: "color", bgColor1: "#f2d8a7", bgColor2: "#e0a96d", glass: true, liquidGlass: false, preview: ["#f2d8a7", "#fbeed4", "#b45309", "#3b2410"], extra: { bgGradient: true } },
+	{ id: "starchart", name: "Starchart", desc: "Linked stars on deep navy", tone: "dark", accent: "#fbbf24", background: "constellation", glass: true, liquidGlass: false, preview: ["#050a1f", "#0c1433", "#fbbf24", "#e8eeff"], extra: { fxUseAccent: false, fxColor: "#cbd5ff", fxSpeed: 35, fxAmount: 55 } },
+	{ id: "candy", name: "Candy Pop", desc: "Bright, bouncy and round", tone: "light", accent: "#7c3aed", background: "color", bgColor1: "#a5f3fc", bgColor2: "#fbcfe8", glass: true, liquidGlass: false, preview: ["#c7f9ff", "#ffffff", "#7c3aed", "#2e1065"], extra: { bgGradient: true } },
+	{ id: "glitch", name: "Glitch", desc: "RGB split and broken signal", tone: "dark", accent: "#00ff9c", background: "fireworks", glass: false, liquidGlass: false, preview: ["#050505", "#0f0f0f", "#00ff9c", "#ff0055"], extra: { fxUseAccent: false, fxColor: "#00ff9c", fxSpeed: 55, fxAmount: 35 } },
+	{ id: "mono", name: "Mono", desc: "Pure black and white, nothing else", tone: "dark", accent: "#ffffff", background: "color", bgColor1: "#000000", bgColor2: "#000000", glass: false, liquidGlass: false, preview: ["#000000", "#0d0d0d", "#ffffff", "#ffffff"], extra: { bgGradient: false } },
+	{ id: "steampunk", name: "Steampunk", desc: "Brass, leather and lamplight", tone: "dark", accent: "#d4a24c", background: "fireflies", glass: true, liquidGlass: false, preview: ["#1c120a", "#2b1d10", "#d4a24c", "#f3e3c3"], extra: { fxUseAccent: true, fxSpeed: 30, fxAmount: 45 } },
 	{ id: "bubblegum", name: "Bubblegum", desc: "Soft pink, round everything", tone: "light", accent: "#e83e8c", background: "color", bgColor1: "#ffd1e6", bgColor2: "#fff0f7", glass: true, liquidGlass: false, preview: ["#ffd9ea", "#ffffff", "#e83e8c", "#4a1030"] },
 ];
 const LAYOUTS = ["floating", "classic", "compact", "bottom", "sidebar"];
@@ -2901,6 +2916,7 @@ function applyLook() {
 	root.dataset.tone = theme?.tone || "dark";
 	root.dataset.layout = LAYOUTS.includes(settings.layout) ? settings.layout : "floating";
 	root.classList.toggle("lc", settings.lowercase !== false);
+	window.JetFonts?.apply(document, settings);
 	// Built-in pages (Settings, Games, AI, History) follow the theme straight away.
 	for (const t of tabs) {
 		if (!t.internal) continue;
