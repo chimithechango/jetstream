@@ -11,10 +11,12 @@ document.documentElement.style.setProperty("--accent", J.settings.accent);
 // chimi's other games on GitHub Pages.
 const OWN = new URL("../play/chimi/", location.href).href;
 const CHIMI = "https://chimithechango.github.io/";
+const IA = "https://archive.org/embed/"; // the Internet Archive's in-browser player for one item
 
 // Each was checked to load through the proxy. Made and hosted by their own developers.
 const GAMES = [
 	// My games
+	{ name: "GodForge", url: CHIMI + "GodForge/", cat: "mine", noPic: true, emoji: "🌍", c: ["#2f9e44", "#14161c"], desc: "A pixel-art god simulator: shape a world and watch kingdoms rise from the Stone Age to Mars." },
 	{ name: "Wasteland RPG", url: CHIMI + "Wasteland-RPG/", cat: "mine", img: CHIMI + "Wasteland-RPG/caps_icon.png", emoji: "☢️", c: ["#65a30d", "#1a2e05"], desc: "A post-apocalyptic RPG in a retro terminal: 100+ locations, V.A.T.S. combat, companions and your own C.A.M.P." },
 	{ name: "chimiNES", url: CHIMI + "chimiNES/", cat: "mine", img: CHIMI + "chimiNES/cartridge.png", emoji: "👾", c: ["#38bdf8", "#1e1b4b"], desc: "A NES emulator with a console-style home screen, CRT effects, save states and 28 themes. Load your own ROMs." },
 	{ name: "Neon Arcade", url: OWN + "neon-arcade.html", cat: "mine", noPic: true, emoji: "🎰", c: ["#a855f7", "#1e1b4b"], desc: "Blackjack, roulette and slots with pretend money." },
@@ -22,13 +24,30 @@ const GAMES = [
 	{ name: "Stock Market Simulator", url: OWN + "stock-market-simulator.html", cat: "mine", noPic: true, emoji: "📈", c: ["#10b981", "#0f172a"], desc: "Buy low, sell high as prices move." },
 	{ name: "Scam Clicker", url: OWN + "scam-clicker.html", cat: "mine", noPic: true, emoji: "🕵️", c: ["#f43f5e", "#3f0d1a"], desc: "A silly clicker about running scams. Don't try this at home." },
 	{ name: "Element Simulation", url: OWN + "element-simulation.html", cat: "mine", noPic: true, emoji: "🧪", c: ["#f59e0b", "#7c2d12"], desc: "A falling-sand toy: pour sand, water, fire and more and watch them react." },
+	// Classics: shareware releases and official demos that their publishers let anyone share, played in
+	// the Internet Archive's DOS emulator, and official free versions of arcade and desk classics.
+	{ name: "Tetris", url: "https://tetris.com/play-tetris", cat: "classics", host: "The Tetris Company", emoji: "🧱", c: ["#22d3ee", "#7c3aed"], desc: "The official free Tetris." },
+	{ name: "Pac-Man", url: "https://www.google.com/logos/2010/pacman10-i.html", cat: "classics", noPic: true, host: "Google & Bandai Namco", emoji: "🟡", c: ["#facc15", "#1e3a8a"], desc: "Google's playable Pac-Man doodle, made with Namco." },
+	{ name: "Snake", url: "https://www.google.com/fbx?fbx=snake_arcade", cat: "classics", noPic: true, host: "Google", emoji: "🐍", c: ["#4ade80", "#15803d"], desc: "Google's Snake: eat the apples, don't bite your tail." },
+	{ name: "Minesweeper", url: "https://www.google.com/fbx?fbx=minesweeper", cat: "classics", noPic: true, host: "Google", emoji: "💣", c: ["#94a3b8", "#334155"], desc: "Google's Minesweeper: clear the field without a bang." },
+	{ name: "Solitaire", url: "https://www.google.com/logos/fnbx/solitaire/standalone.html", cat: "classics", noPic: true, host: "Google", emoji: "🃏", c: ["#4ade80", "#14532d"], desc: "Google's Klondike solitaire." },
+	{ name: "DOOM", url: IA + "doom1-sw1", img: "https://archive.org/services/img/doom1-sw1", cat: "classics", host: "id Software, 1993", emoji: "👹", c: ["#b91c1c","#1c0a0a"], desc: "Knee-deep in the Dead: the whole first episode of the shareware release." },
+	{ name: "Wolfenstein 3D", url: IA + "wolf3dsw", img: "https://archive.org/services/img/wolf3dsw", cat: "classics", host: "id Software, 1992", emoji: "🏰", c: ["#64748b","#0f172a"], desc: "Escape Castle Wolfenstein in the first episode, the shareware release." },
+	{ name: "Duke Nukem 3D", url: IA + "3dduke13SW", img: "https://archive.org/services/img/3dduke13SW", cat: "classics", host: "3D Realms, 1996", emoji: "💥", c: ["#f59e0b","#450a0a"], desc: "L.A. Meltdown, the shareware episode." },
+	{ name: "Heretic", url: IA + "heretic-dos", img: "https://archive.org/services/img/heretic-dos", cat: "classics", host: "Raven Software, 1994", emoji: "🧙", c: ["#16a34a","#14081f"], desc: "Dark fantasy shooting: the shareware episode." },
+	{ name: "Commander Keen", url: IA + "commander_keen_volume_one_131", img: "https://archive.org/services/img/commander_keen_volume_one_131", cat: "classics", host: "id Software, 1990", emoji: "🚀", c: ["#22c55e","#1e3a8a"], desc: "Marooned on Mars, the free first episode." },
+	{ name: "Duke Nukem II", url: IA + "msdos_DUKE2_shareware", img: "https://archive.org/services/img/msdos_DUKE2_shareware", cat: "classics", host: "Apogee, 1993", emoji: "🔫", c: ["#ef4444","#1e1b4b"], desc: "Side-scrolling action: the shareware episode." },
+	{ name: "Jill of the Jungle", url: IA + "jill1-sw", img: "https://archive.org/services/img/jill1-sw", cat: "classics", host: "Epic MegaGames, 1992", emoji: "🌴", c: ["#84cc16","#14532d"], desc: "The free first episode of the jungle platformer." },
+	{ name: "Jazz Jackrabbit: Holiday Hare", url: IA + "msdos_jjxmas95_shareware", img: "https://archive.org/services/img/msdos_jjxmas95_shareware", cat: "classics", host: "Epic MegaGames, 1995", emoji: "🐰", c: ["#22d3ee","#7c2d12"], desc: "The free holiday edition of the speedy platformer." },
+	{ name: "Prince of Persia", url: IA + "PrinceOfPersia_479", img: "https://archive.org/services/img/PrinceOfPersia_479", cat: "classics", host: "Broderbund, 1990", emoji: "🗡️", c: ["#eab308","#3b0764"], desc: "The official demo: leaps, traps and sword fights." },
+	{ name: "Lemmings", url: IA + "Lemmings_1020", img: "https://archive.org/services/img/Lemmings_1020", cat: "classics", host: "Psygnosis, 1991", emoji: "🐹", c: ["#60a5fa","#14532d"], desc: "The official demo: save the lemmings from themselves." },
+	{ name: "Scorched Earth", url: IA + "msdos_SCORCH15_shareware", img: "https://archive.org/services/img/msdos_SCORCH15_shareware", cat: "classics", host: "Wendell Hicken, 1991", emoji: "🎯", c: ["#f97316","#172554"], desc: "\"The mother of all games\": artillery duels with silly weapons." },
+	{ name: "One Must Fall 2097", url: IA + "omf20_zip", img: "https://archive.org/services/img/omf20_zip", cat: "classics", host: "Diversions Entertainment, 1994", emoji: "🤖", c: ["#a855f7","#0f172a"], desc: "Giant robot fighting, the shareware release." },
 	// Action & arcade
 	{ name: "Subway Surfers", url: "https://poki.com/en/g/subway-surfers", cat: "action", emoji: "🏄", c: ["#ff9a3c", "#e2463f"], desc: "Dodge trains and grab coins in the endless runner." },
 	{ name: "Temple Run 2", url: "https://poki.com/en/g/temple-run-2", cat: "action", emoji: "🏃", c: ["#e0a43a", "#7a4a1d"], desc: "Run, jump and slide away from the temple guardian." },
 	{ name: "Stickman Hook", url: "https://poki.com/en/g/stickman-hook", cat: "action", emoji: "🪝", c: ["#8b5cf6", "#3b82f6"], desc: "Swing from hook to hook to reach the finish." },
 	{ name: "Chrome Dino", url: "https://chromedino.com/", cat: "action", emoji: "🦖", c: ["#9ca3af", "#4b5563"], desc: "The no-internet dinosaur. Jump the cacti." },
-	{ name: "Pac-Man", url: "https://www.google.com/logos/2010/pacman10-i.html", cat: "action", emoji: "🟡", c: ["#facc15", "#1e3a8a"], desc: "Google's playable Pac-Man doodle." },
-	{ name: "Google Snake", url: "https://www.google.com/fbx?fbx=snake_arcade", cat: "action", emoji: "🐍", c: ["#4ade80", "#15803d"], desc: "Google's Snake: eat the apples, don't bite your tail." },
 	{ name: "Cookie Clicker", url: "https://orteil.dashnet.org/cookieclicker/", cat: "action", emoji: "🍪", c: ["#d6a05a", "#7c4a1e"], desc: "Bake cookies. Then bake a lot more cookies." },
 	// Racing & sports
 	{ name: "Retro Bowl", url: "https://poki.com/en/g/retro-bowl", cat: "sports", emoji: "🏈", c: ["#22c55e", "#15803d"], desc: "Run your own American football team." },
@@ -51,7 +70,6 @@ const GAMES = [
 	{ name: "Skribbl.io", url: "https://skribbl.io/", cat: "multiplayer", emoji: "🎨", c: ["#f9a8d4", "#7c3aed"], desc: "Draw and guess with other players." },
 	// Puzzle & brain
 	{ name: "2048", url: "https://play2048.co/", cat: "puzzle", emoji: "🔢", c: ["#fcd34d", "#d97706"], desc: "Slide and merge tiles to reach 2048. The original, by its creator." },
-	{ name: "Tetris", url: "https://tetris.com/play-tetris", cat: "puzzle", emoji: "🧱", c: ["#22d3ee", "#7c3aed"], desc: "The official free Tetris." },
 	{ name: "TETR.IO", url: "https://tetr.io/", cat: "puzzle", emoji: "🟪", c: ["#c084fc", "#581c87"], desc: "Competitive online stacking." },
 	{ name: "Minesweeper Online", url: "https://minesweeper.online/", cat: "puzzle", emoji: "💣", c: ["#94a3b8", "#334155"], desc: "Classic Minesweeper with rankings." },
 	{ name: "Lichess", url: "https://lichess.org/", cat: "puzzle", emoji: "♟️", c: ["#e5e7eb", "#6b7280"], desc: "Free chess against people or the computer." },
@@ -75,6 +93,7 @@ const CATS = [
 	["all", "All games", svg('<rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />')],
 	["favorites", "Favorites", svg('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />')],
 	["recent", "Recently played", svg('<circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />')],
+	["classics", "Classics", svg('<rect x="4" y="3" width="16" height="18" rx="2" /><rect x="7" y="6" width="10" height="7" rx="1" /><path d="M8 17h2M9 16v2M15 16.5h.01M17 17.5h.01" />')],
 	["mine", "My games", svg('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="currentColor" stroke="none" opacity=".25" /><path d="M7 21v-2a5 5 0 0 1 10 0v2M12 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" />')],
 	["action", "Action", svg('<path d="M13 2L4 14h7l-1 8 9-12h-7z" />')],
 	["sports", "Racing & sports", svg('<circle cx="12" cy="12" r="9" /><path d="M12 3v18M3 12h18" />')],
@@ -94,9 +113,13 @@ const GD_CATS = [
 	["all", "New games"], ["Casual", "Casual"], ["Puzzle", "Puzzle"], ["Agility", "Agility"], ["Adventure", "Adventure"],
 	["Racing & Driving", "Racing & driving"], ["Shooter", "Shooter"], ["Battle", "Battle"], ["Sports", "Sports"],
 	["Football", "Football"], ["Strategy", "Strategy"], ["Simulation", "Simulation"], ["Cards", "Cards"],
-	["Match-3", "Match-3"], ["Merge", "Merge"], ["Cooking", "Cooking"], ["Dress-up", "Dress-up"], ["Care", "Care"],
-	["Art", "Art"], ["Educational", "Educational"], [".IO", ".io"],
+	["Match-3", "Match-3"], ["Merge", "Merge"], ["Cooking", "Cooking"], [".IO", ".io"],
 ];
+// GameDistribution genres left out everywhere (lists, "New games" and search).
+const GD_HIDDEN = new Set(["Dress-up", "Care", "Art", "Educational"]);
+// Many such games are filed under another genre (Casual, say), so titles and tags count too.
+const GD_HIDDEN_WORDS = /\b(dress[\s-]?ups?|makeovers?|make[\s-]?ups?|fashion|skin[\s-]?care|nail (?:art|salon)|hair (?:salon|style)|beauty|princess salon|baby (?:care|sitter)|babysitter|pet (?:care|salon)|caring|daycare|doctor|dentist|colou?ring|drawing|paint(?:ing)? book|educational|learning|learn to|kids? (?:math|learning)|math(?:s)? (?:quiz|game)|spelling)\b/i;
+const gdHidden = (cats, text = "") => cats.some((c) => GD_HIDDEN.has(c)) || GD_HIDDEN_WORDS.test(text);
 const GD_ICON = svg('<rect x="3" y="6" width="18" height="12" rx="4" /><path d="M8 10v4M6 12h4" /><circle cx="15.5" cy="11" r=".6" /><circle cx="17.5" cy="13" r=".6" />');
 const GD_KNOWN_KEY = "jetstream:games:gd"; // GameDistribution games you favourited or played: url -> card
 const gdLists = new Map(); // category -> { games, page, done, loading, error }
@@ -110,6 +133,7 @@ let gdKnown = (() => {
 
 function gdGame(item) {
 	if (!item || typeof item.Url !== "string" || !/^https:\/\/html5\.gamedistribution\.com\//.test(item.Url)) return null;
+	if (gdHidden(Array.isArray(item.Category) ? item.Category : [], `${item.Title || ""} ${Array.isArray(item.Tag) ? item.Tag.join(" ") : ""}`)) return null;
 	const assets = Array.isArray(item.Asset) ? item.Asset : [];
 	const desc = String(item.Description || "").replace(/\s+/g, " ").trim();
 	return {
@@ -196,7 +220,7 @@ function loadIndex() {
 		const r = await fetch("./gd-index.json");
 		if (!r.ok) throw new Error("index " + r.status);
 		const data = await r.json();
-		const entries = data.games.map((e) => indexGame(e, data.cats));
+		const entries = data.games.map((e) => indexGame(e, data.cats)).filter((g) => !gdHidden(g.gdCats, g.hay));
 		// Newer games than the index: up to 5 pages of the newest, stopping at one it already has.
 		const known = new Set(entries.map((g) => g.url));
 		const fresh = [];
@@ -320,13 +344,13 @@ function inCat(g, id) {
 const PLAY_ICON = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none" /></svg>';
 
 // Colours for each category's badge and genre tile.
-const CAT_COLORS = { mine: "#38bdf8", action: "#f43f5e", sports: "#22c55e", multiplayer: "#a855f7", puzzle: "#f59e0b", fun: "#ec4899", sites: "#64748b", gd: "#8b5cf6" };
+const CAT_COLORS = { classics: "#facc15", mine: "#38bdf8", action: "#f43f5e", sports: "#22c55e", multiplayer: "#a855f7", puzzle: "#f59e0b", fun: "#ec4899", sites: "#64748b", gd: "#8b5cf6" };
 const catLabel = (g) => (g.cat === "gd" ? g.gdCats?.[0] || "GameDistribution" : CATS.find(([id]) => id === g.cat)?.[1] || "");
 
 function card(g) {
 	const fav = favorites.has(g.url);
 	const label = catLabel(g);
-	return `<div class="game" role="link" tabindex="0" data-url="${escapeHtml(g.url)}"${g.img ? ` data-img="${escapeHtml(g.img)}"` : ""}${g.noPic ? " data-nopic" : ""} style="--cat:${CAT_COLORS[g.cat] || "var(--accent)"}">
+	return `<div class="game${g.cat === "classics" ? " retro" : ""}" role="link" tabindex="0" data-url="${escapeHtml(g.url)}"${g.img ? ` data-img="${escapeHtml(g.img)}"` : ""}${g.noPic ? " data-nopic" : ""} style="--cat:${CAT_COLORS[g.cat] || "var(--accent)"}">
 		<div class="art" style="--c1:${g.c[0]};--c2:${g.c[1]}"><span class="emoji">${g.emoji}</span><img alt="" />${label ? `<span class="badge">${escapeHtml(label)}</span>` : ""}<span class="play" aria-hidden="true">${PLAY_ICON}Play</span></div>
 		<div class="info">
 			<div class="name">${escapeHtml(g.name)}</div>
@@ -391,7 +415,7 @@ function render() {
 		const played = recent.map((u) => gameByUrl(u)).filter(Boolean);
 		if (played.length) html += shelf("Continue playing", played, "recent", "wide");
 		html += genresHtml();
-		for (const [id, label] of CATS.slice(3)) html += shelf(label, GAMES.filter((g) => g.cat === id), id);
+		for (const [id, label] of CATS.slice(3)) html += shelf(label, GAMES.filter((g) => g.cat === id), id, id === "classics" ? "retro" : "");
 		// The newest GameDistribution games, with a link to the full list.
 		const l = gdLists.get("all");
 		if (!l) loadGd("all").then(() => cat === "all" && !$("q").value.trim() && render());
@@ -402,6 +426,7 @@ function render() {
 		if (cat === "recent") list = recent.map((u) => gameByUrl(u)).filter(Boolean);
 		const empty = { favorites: "No favorites yet. Hover a game and click the star.", recent: "Games you play show up here." };
 		html = list.length ? `<div class="grid">${list.map(card).join("")}</div>` : `<div class="empty">${empty[cat] || "No games here."}</div>`;
+		if (cat === "classics") html = `<section class="retro-zone">${RETRO_BANNER}${html}<p class="retro-note">${RETRO_NOTE}</p></section>`;
 	}
 	// Category badges only where games from several categories are mixed.
 	$("list").classList.toggle("list-plain", !q && !["favorites", "recent"].includes(cat) && !gdCat);
@@ -478,6 +503,10 @@ function genresHtml() {
 		<button class="genre gd" data-cat-go="gd:all" style="--cat:${CAT_COLORS.gd}"><span class="g-icon">${GD_ICON}</span><span class="g-label">GameDistribution</span><span class="g-n">thousands more</span><span class="g-pics" aria-hidden="true"><span>🎮</span><span>🕹️</span><span>👾</span></span></button>
 	</div></section>`;
 }
+
+// The Classics look: an arcade marquee over a scanlined screen.
+const RETRO_BANNER = `<div class="retro-banner" aria-hidden="true"><span class="coin">INSERT COIN</span><b>CLASSICS</b><span class="hi">HI-SCORE 999990</span></div>`;
+const RETRO_NOTE = "The DOS games are shareware episodes and official demos, which their publishers let anyone share, running in the Internet Archive's emulator: click the picture to switch it on. Nintendo and other console games aren't free to share; play cartridges you own in chimiNES or on the Emulators page.";
 
 // A row of games that scrolls sideways, with "See all" for the whole category.
 function shelf(label, list, catId, style = "") {
