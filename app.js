@@ -610,7 +610,7 @@ function preconnect(force = false) {
 function errorPage(error) {
 	const msg = escapeHtml(error?.message || error);
 	return `<!DOCTYPE html><meta charset="utf-8"><title>Couldn't load page</title>
-<style>body{font:15px/1.5 system-ui,sans-serif;background:#0f1218;color:#e8edf4;display:grid;place-items:center;min-height:90vh;margin:0}
+<style>body{font:15px/1.5 ${getComputedStyle(document.body).fontFamily.replace(/[<>{};]/g, "")};background:#0f1218;color:#e8edf4;display:grid;place-items:center;min-height:90vh;margin:0}
 main{max-width:520px;padding:24px}h1{font-size:22px;margin:0 0 8px}p{color:#9aa5b4}
 button{font:inherit;background:#8cc4ff;color:#0d1117;border:0;border-radius:8px;padding:8px 16px;font-weight:600;cursor:pointer}
 details{margin-top:18px;color:#9aa5b4;font-size:12px}code{word-break:break-all}</style>

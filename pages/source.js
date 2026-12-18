@@ -7,6 +7,11 @@ let data = null;
 try {
 	data = parent.Jetstream.sourceFor(location.hash.slice(1));
 } catch {}
+// The bar follows Jetstream's font; the code stays monospaced.
+try {
+	parent.JetFonts.apply(document, parent.Jetstream.settings);
+	document.documentElement.style.setProperty("--app-font", parent.getComputedStyle(parent.document.body).fontFamily);
+} catch {}
 
 const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
 
