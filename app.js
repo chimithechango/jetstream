@@ -191,6 +191,7 @@ const THEMES = [
 	{ id: "vaporwave", name: "Vaporwave", desc: "Sunset grid, pink and cyan", tone: "dark", accent: "#ff71ce", background: "synthwave", glass: true, liquidGlass: false, preview: ["#2d0b4e", "#1a0633", "#ff71ce", "#01cdfe"], extra: { fxUseAccent: false, fxColor: "#01cdfe", fxSpeed: 45, fxAmount: 50 } },
 	{ id: "cyberpunk", name: "Cyberpunk", desc: "Yellow on black, sharp edges", tone: "dark", accent: "#fcee0a", background: "image", glass: false, liquidGlass: false, preview: ["#000 url(../backgrounds/cyberpunk.webp) center / cover", "#111111", "#fcee0a", "#00f0ff"], extra: { bgImage: "builtin:cyberpunk" } },
 	{ id: "firstlight", name: "007 First Light", desc: "Gold on black, licence to browse", tone: "dark", accent: "#e3c27a", background: "image", glass: true, liquidGlass: false, preview: ["#0b0a08 url(../backgrounds/firstlight.webp) center / cover", "#14110c", "#e3c27a", "#fff6e0"], extra: { bgImage: "builtin:firstlight" } },
+	{ id: "hitman", name: "Hitman", desc: "Black suit, red tie, barcode clock", tone: "dark", accent: "#e0202c", background: "image", glass: true, liquidGlass: false, preview: ["#0b0c0e url(../backgrounds/hitman.webp) 70% 12% / 150%", "#0b0c0e", "#e0202c", "#f4f4f5"], extra: { bgImage: "builtin:hitman" } },
 	{ id: "sakura", name: "Sakura", desc: "Pink petals at dusk", tone: "dark", accent: "#ffb7d5", background: "snow", bgColor1: "#4a1d3f", bgColor2: "#1a0a1a", glass: true, liquidGlass: false, preview: ["#4a1d3f", "#2a1027", "#ffb7d5", "#fff0f6"], extra: { snowBackdrop: "color", snowColor: "#ffc4dd", snowAmount: 35, snowSpeed: 25, snowSize: 30, snowWind: true, snowRotation: true } },
 	{ id: "abyss", name: "Abyss", desc: "Glowing lights in the deep sea", tone: "dark", accent: "#2de2e6", background: "fireflies", glass: true, liquidGlass: false, preview: ["#031322", "#06203a", "#2de2e6", "#dffcff"], extra: { fxUseAccent: true, fxSpeed: 35, fxAmount: 60 } },
 	{ id: "lava", name: "Lava", desc: "Molten blobs and warm glass", tone: "dark", accent: "#ff7a18", background: "blobs", glass: true, liquidGlass: false, preview: ["#2a0a02", "#3d1206", "#ff7a18", "#fff1e6"], extra: { fxUseAccent: true, fxSpeed: 40, fxAmount: 55 } },
@@ -234,6 +235,7 @@ function applyTheme(id) {
 const BG_GALLERY = [
 	{ builtin: "firstlight", name: "First Light", cat: "themes" },
 	{ builtin: "cyberpunk", name: "Night City", cat: "themes" },
+	{ builtin: "hitman", name: "Agent 47", cat: "themes" },
 	{ id: 29, name: "Rocky peaks", author: "Go Wild", cat: "mountains" },
 	{ id: 235, name: "Snowy summit", author: "Paul E. Harrer", cat: "mountains" },
 	{ id: 256, name: "Alpine snow", author: "Sylwia Bartyzel", cat: "mountains" },
@@ -2691,6 +2693,7 @@ async function applyBackground(s = settings) {
 	const onHome = !els.home.hidden;
 	const mode = s.background;
 	document.documentElement.dataset.bg = mode;
+	document.documentElement.dataset.picture = mode === "image" && s.bgImage.startsWith("builtin:") ? s.bgImage.slice(8) : ""; // framed in themes.css
 	els.bgDim.style.opacity = s.bgDim / 100;
 
 	RainBackground.set({

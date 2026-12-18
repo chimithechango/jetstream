@@ -586,3 +586,29 @@ html[data-theme="firstlight"] #clock-time .period { position: absolute; right: .
 html[data-theme="firstlight"] .tab.active { box-shadow: inset 0 -2px 0 var(--accent); }
 html[data-theme="firstlight"] .hero-line { letter-spacing: .06em; }
 html[data-theme="firstlight"] .search .go, html[data-theme="firstlight"] button.primary { color: #17120a; }
+
+/* ---------- Hitman: black suit, red tie; a barcode beside the time ---------- */
+html[data-theme="hitman"] {
+	--bg: #08090a; --chrome: rgba(8, 9, 11, 0.8); --panel: #121316; --dialog: rgba(12, 13, 15, 0.97);
+	--line: rgba(255, 255, 255, 0.12); --line-strong: rgba(255, 255, 255, 0.3); --text: #f4f4f5; --muted: #a5a8ae;
+	--glass: rgba(8, 9, 11, 0.66); --radius: 0px; --shadow: 0 14px 40px rgba(0, 0, 0, 0.55); --font: "Archivo", "Helvetica Neue", Arial, sans-serif;
+}
+html[data-theme="hitman"] :is(.tab, .icon-btn, #bar-form, .sc .ico, button, input, #chrome, #home-form, #dock, dialog, .customize, .chip, .cz-open) { border-radius: 0 !important; }
+html[data-theme="hitman"] .tab.active { box-shadow: inset 0 2px 0 var(--accent); }
+html[data-theme="hitman"] #home::before { background: radial-gradient(ellipse 50% 50% at 46% 46%, rgba(0, 0, 0, 0.5), transparent 78%); }
+html[data-theme="hitman"] #clock-time {
+	position: relative; padding-right: .62em; font-family: "Archivo", "Helvetica Neue", Arial, sans-serif; font-variation-settings: normal;
+	font-stretch: 88%; font-weight: 800; letter-spacing: -.045em; line-height: 1; font-size: clamp(60px, 11vw, 132px); color: #fff; text-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
+}
+/* The bars run from the middle of the digits to their base; AM / PM sits above them. */
+html[data-theme="hitman"] #clock-time::after {
+	content: ""; position: absolute; right: 0; bottom: .165em; width: .5em; height: .36em; background: var(--accent);
+	-webkit-mask: var(--barcode) center / 100% 100% no-repeat; mask: var(--barcode) center / 100% 100% no-repeat;
+	--barcode: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 47 30' preserveAspectRatio='none'%3E%3Cpath d='M0 0h2v30H0zM3 0h1v30H3zM6 0h3v30H6zM10 0h1v30h-1zM13 0h1v30h-1zM15 0h3v30h-3zM20 0h1v30h-1zM22 0h2v30h-2zM26 0h1v30h-1zM28 0h3v30h-3zM33 0h1v30h-1zM35 0h1v30h-1zM38 0h3v30h-3zM42 0h1v30h-1zM45 0h2v30h-2z'/%3E%3C/svg%3E");
+}
+html[data-theme="hitman"] #clock-time .period { position: absolute; right: 0; top: .62em; width: 1.923em; margin: 0; text-align: left; line-height: 1; letter-spacing: .04em; font-weight: 700; font-variation-settings: normal; text-transform: uppercase; opacity: 1; }
+html[data-theme="hitman"] :is(.search .go, button.primary) { color: #fff; }
+/* Its picture has the man right of centre: zoomed and moved over so the clock isn't on his face.
+   Narrow windows centre on him instead. */
+html[data-picture="hitman"] #bg { transform: scale(1.22); transform-origin: 0 0; }
+@media (max-aspect-ratio: 1/1) { html[data-picture="hitman"] #bg { transform: none; background-position: 64% center !important; } }

@@ -765,3 +765,11 @@ html[data-theme="firstlight"] {
 }
 html[data-theme="firstlight"] h1 { font-style: italic; background: linear-gradient(100deg, #b98f45, #f7e3ae 45%, #fffaf0 62%, #d9b467); -webkit-background-clip: text; background-clip: text; color: transparent; }
 html[data-theme="firstlight"] button.primary, html[data-theme="firstlight"] a.btn-like { color: #17120a; }
+html[data-theme="hitman"] {
+	--bg: #08090a; --panel: #121316; --panel-2: #1a1b1f; --glass: rgba(16, 17, 20, 0.8); --glass-2: rgba(255, 255, 255, 0.05);
+	--line: rgba(255, 255, 255, 0.12); --line-strong: rgba(255, 255, 255, 0.28); --text: #f4f4f5; --muted: #a5a8ae; --radius: 0px;
+	--font: "Archivo", "Helvetica Neue", Arial, sans-serif;
+}
+html[data-theme="hitman"] *, html[data-theme="hitman"] *::before { border-radius: 0 !important; }
+html[data-theme="hitman"] h1 { font-weight: 800; letter-spacing: -.03em; border-left: 6px solid var(--accent); padding-left: 12px; }
+html[data-theme="hitman"] button.primary, html[data-theme="hitman"] a.btn-like { color: #fff; }
