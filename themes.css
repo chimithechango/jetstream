@@ -635,6 +635,34 @@ html[data-theme="halflife"] :is(.search .go, button.primary) { color: #1c1206; }
 html[data-picture="halflife"] #bg { transform: scale(1.36); transform-origin: 100% 0; }
 @media (max-aspect-ratio: 1/1) { html[data-picture="halflife"] #bg { transform: none; background-position: 43% center !important; } }
 
+/* ---------- Portal: overgrown Aperture; blue on one side, orange on the other ---------- */
+html[data-theme="portal"] {
+	--bg: #0b0f12; --chrome: rgba(13, 18, 22, 0.78); --panel: #151c21; --dialog: rgba(17, 23, 28, 0.97);
+	--line: rgba(200, 225, 240, 0.14); --line-strong: rgba(200, 225, 240, 0.32); --text: #eff5f8; --muted: #a6b5bf;
+	--glass: rgba(12, 17, 21, 0.66); --radius: 12px; --shadow: 0 14px 40px rgba(0, 0, 0, 0.55); --font: "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif;
+	--orange: #ff9a2e;
+}
+html[data-theme="portal"] #home::before { background: radial-gradient(ellipse 56% 58% at 48% 46%, rgba(6, 10, 13, 0.6), rgba(6, 10, 13, 0.28) 60%, transparent 88%); }
+html[data-theme="portal"] #clock-time {
+	font-weight: 700; font-variation-settings: normal; letter-spacing: -.015em; line-height: 1.1; font-size: clamp(66px, 12vw, 144px);
+	background: linear-gradient(90deg, #1f9bff, #7cd0ff 34%, #f4f8fa 50%, #ffc27a 64%, #ff8a1a); -webkit-background-clip: text; background-clip: text; color: transparent;
+	text-shadow: none; filter: drop-shadow(0 3px 12px rgba(0, 0, 0, 0.7));
+}
+html[data-theme="portal"] #clock-time .period { color: var(--orange); letter-spacing: 0; opacity: 1; }
+/* The search box has a portal at each end. */
+html[data-theme="portal"] #home-form {
+	border-left-color: #2fa4ff !important; border-right-color: var(--orange) !important;
+	box-shadow: -14px 0 26px -14px #2fa4ff, 14px 0 26px -14px var(--orange), inset 10px 0 18px -14px #2fa4ff, inset -10px 0 18px -14px var(--orange) !important;
+}
+html[data-theme="portal"] .tab.active { box-shadow: none; background-image: linear-gradient(90deg, #2fa4ff, var(--orange)); background-size: 100% 2px; background-position: 0 100%; background-repeat: no-repeat; }
+html[data-theme="portal"] :is(.search .go, button.primary) { background: var(--orange); color: #1d1003; }
+/* Its picture is zoomed and moved over so GLaDOS hangs beside the search box, not behind the clock. */
+html[data-picture="portal"] #bg { transform: translateY(-14%) scale(1.45); transform-origin: 0 0; }
+@media (max-aspect-ratio: 1/1) {
+	html[data-picture="portal"] #bg { transform: none; background-position: 58% center !important; }
+	html[data-theme="portal"] #home::before { background: linear-gradient(rgba(6, 10, 13, 0.62), rgba(6, 10, 13, 0.5) 45%, transparent 80%); }
+}
+
 /* ---------- Hitman: black suit, red tie; a barcode beside the time ---------- */
 html[data-theme="hitman"] {
 	--bg: #08090a; --chrome: rgba(8, 9, 11, 0.8); --panel: #121316; --dialog: rgba(12, 13, 15, 0.97);
