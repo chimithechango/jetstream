@@ -107,6 +107,9 @@ html[data-tone="light"] .cc, html[data-tone="light"] .ping, html[data-tone="ligh
 
 /* =====================================================================
    Themes
+   The game themes use the font of the game itself where it's free (Cyberpunk 2077 and 007 First Light:
+   Rajdhani and Arya), or the closest free one: Inter Tight for Hitman's Neue Haas Grotesk, Passion One
+   for GTA's Pricedown, DIN faces for Half-Life, Archivo for Portal's Univers-like signs.
    ===================================================================== */
 
 /* ---------- Classic: a plain dark-grey desktop browser ---------- */
@@ -363,7 +366,7 @@ html[data-theme="vaporwave"] .search .go, html[data-theme="vaporwave"] button.pr
 html[data-theme="cyberpunk"] {
 	--bg: #000; --chrome: rgba(10, 10, 10, 0.92); --panel: #0d0d0d; --dialog: #0d0d0d;
 	--line: rgba(252, 238, 10, 0.2); --line-strong: rgba(252, 238, 10, 0.65); --text: #fcee0a; --muted: #b7ad2c;
-	--glass: rgba(8, 8, 8, 0.82); --radius: 0px; --shadow: none; --font: "Bahnschrift", "Arial Narrow", ui-sans-serif, sans-serif;
+	--glass: rgba(8, 8, 8, 0.82); --radius: 0px; --shadow: none; --font: "Rajdhani", "Bahnschrift", "Arial Narrow", sans-serif;
 }
 html[data-theme="cyberpunk"] :is(#chrome, #home-form, .customize, dialog, #dock) {
 	border-radius: 0 !important; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
@@ -575,7 +578,7 @@ html:is([data-theme="dune"], [data-theme="candy"]) :is(.home-footer, .home-foote
 html[data-theme="firstlight"] {
 	--bg: #0b0a08; --chrome: rgba(14, 12, 9, 0.82); --panel: #17140f; --dialog: rgba(18, 15, 11, 0.97);
 	--line: rgba(227, 194, 122, 0.18); --line-strong: rgba(227, 194, 122, 0.48); --text: #fff6e0; --muted: #c3b28c;
-	--glass: rgba(14, 12, 9, 0.62); --radius: 4px; --shadow: 0 14px 40px rgba(0, 0, 0, 0.5); --font: "Jost", "Century Gothic", system-ui, sans-serif;
+	--glass: rgba(14, 12, 9, 0.62); --radius: 4px; --shadow: 0 14px 40px rgba(0, 0, 0, 0.5); --font: "Rajdhani", "Bahnschrift", "Arial Narrow", sans-serif;
 	--gold: linear-gradient(100deg, #b98f45, #f7e3ae 45%, #fffaf0 62%, #d9b467);
 	/* Drawn for this theme: slide with sights and barrel, then frame, trigger guard and trigger. The last digit is the grip. */
 	--gun: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1100 535'%3E%3Cpath d='M103 42H130L142 12H178L170 42H850L862 8H900L892 42 884 82H1090L1074 160H868L858 208H65Z'/%3E%3Cpath d='M50 243H790L774 300H372C325 300 300 320 280 365 240 460 215 532 95 532H0L14 490H95C180 490 215 420 232 318H98C76 340 72 385 92 423 30 390 12 320 28 265Z'/%3E%3C/svg%3E");
@@ -601,18 +604,18 @@ html[data-theme="firstlight"] .search .go, html[data-theme="firstlight"] button.
 html[data-theme="gta6"] {
 	--bg: #1c0a22; --chrome: rgba(38, 13, 44, 0.74); --panel: #2a1030; --dialog: rgba(38, 14, 44, 0.96);
 	--line: rgba(255, 170, 190, 0.18); --line-strong: rgba(255, 160, 180, 0.42); --text: #fff1ea; --muted: #e2b3c0;
-	--glass: rgba(44, 14, 46, 0.6); --radius: 14px; --shadow: 0 14px 40px rgba(28, 6, 34, 0.5); --font: "Montserrat", system-ui, sans-serif;
+	--glass: rgba(44, 14, 46, 0.6); --radius: 14px; --shadow: 0 14px 40px rgba(28, 6, 34, 0.5); --font: "Jost", "Century Gothic", system-ui, sans-serif;
 	--sunset: linear-gradient(165deg, #ffe29a 14%, #ffa45c 34%, #ff5f7e 54%, #f0439f 70%, #a55cff 90%);
 }
 /* The sun is right behind the clock, so the middle is shaded more than in other themes. */
 html[data-theme="gta6"] #home::before { background: radial-gradient(ellipse 62% 62% at 50% 44%, rgba(40, 8, 48, 0.66), rgba(40, 8, 48, 0.3) 60%, transparent 88%); }
 html[data-theme="gta6"] #clock-time {
-	font-family: "Anton", "Arial Narrow", Impact, sans-serif; font-weight: 400; font-variation-settings: normal;
+	font-family: "Passion One", Impact, sans-serif; font-weight: 900; font-variation-settings: normal;
 	letter-spacing: .01em; line-height: 1.15; font-size: clamp(66px, 12vw, 146px);
 	background: var(--sunset); -webkit-background-clip: text; background-clip: text; color: transparent;
 	text-shadow: none; filter: drop-shadow(0 3px 12px rgba(30, 2, 36, 0.7));
 }
-html[data-theme="gta6"] #clock-time .period { font-family: "Montserrat", sans-serif; font-weight: 700; letter-spacing: 0; opacity: 1; color: #ffd9c4; }
+html[data-theme="gta6"] #clock-time .period { font-family: "Jost", sans-serif; font-weight: 700; letter-spacing: 0; opacity: 1; color: #ffd9c4; }
 html[data-theme="gta6"] .tab.active { box-shadow: inset 0 -2px 0 #ff8a5c; }
 html[data-theme="gta6"] :is(.search .go, button.primary) { background: linear-gradient(135deg, #ff9a62, #ff5c9a); color: #2a0a24; }
 
@@ -620,15 +623,15 @@ html[data-theme="gta6"] :is(.search .go, button.primary) { background: linear-gr
 html[data-theme="halflife"] {
 	--bg: #12100d; --chrome: rgba(20, 18, 15, 0.78); --panel: #1d1a16; --dialog: rgba(24, 21, 17, 0.97);
 	--line: rgba(255, 190, 110, 0.15); --line-strong: rgba(255, 176, 80, 0.38); --text: #f3ece0; --muted: #bdb09c;
-	--glass: rgba(18, 16, 13, 0.64); --radius: 8px; --shadow: 0 14px 40px rgba(0, 0, 0, 0.5); --font: "Barlow", "Trebuchet MS", system-ui, sans-serif;
+	--glass: rgba(18, 16, 13, 0.64); --radius: 8px; --shadow: 0 14px 40px rgba(0, 0, 0, 0.5); --font: "Bahnschrift", "Barlow", "DIN Alternate", sans-serif;
 }
 html[data-theme="halflife"] #home::before { background: radial-gradient(ellipse 58% 60% at 50% 46%, rgba(14, 11, 8, 0.62), rgba(14, 11, 8, 0.3) 60%, transparent 88%); }
 html[data-theme="halflife"] #clock-time {
 	display: inline-block; margin-bottom: 12px; padding: .06em .26em .02em; border-radius: 10px; background: rgba(0, 0, 0, 0.46);
-	font-family: "Rajdhani", "Barlow", sans-serif; font-weight: 700; font-variation-settings: normal; font-variant-numeric: tabular-nums;
+	font-family: "Gidole", "Bahnschrift", "Barlow", sans-serif; font-weight: 400; font-variation-settings: normal; font-variant-numeric: tabular-nums;
 	letter-spacing: .02em; line-height: 1; font-size: clamp(62px, 11vw, 132px); color: #ffb03a; text-shadow: 0 0 22px rgba(255, 150, 20, 0.55);
 }
-html[data-theme="halflife"] #clock-time .period { font-weight: 600; opacity: .85; }
+html[data-theme="halflife"] #clock-time .period { font-weight: 400; opacity: .85; }
 html[data-theme="halflife"] .tab.active { box-shadow: inset 0 -2px 0 var(--accent); }
 html[data-theme="halflife"] :is(.search .go, button.primary) { color: #1c1206; }
 /* Its picture is moved over so the Citadel stands beside the clock, not behind it. */
@@ -639,12 +642,12 @@ html[data-picture="halflife"] #bg { transform: scale(1.36); transform-origin: 10
 html[data-theme="portal"] {
 	--bg: #0b0f12; --chrome: rgba(13, 18, 22, 0.78); --panel: #151c21; --dialog: rgba(17, 23, 28, 0.97);
 	--line: rgba(200, 225, 240, 0.14); --line-strong: rgba(200, 225, 240, 0.32); --text: #eff5f8; --muted: #a6b5bf;
-	--glass: rgba(12, 17, 21, 0.66); --radius: 12px; --shadow: 0 14px 40px rgba(0, 0, 0, 0.55); --font: "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif;
+	--glass: rgba(12, 17, 21, 0.66); --radius: 12px; --shadow: 0 14px 40px rgba(0, 0, 0, 0.55); --font: "Archivo", "Univers", "Helvetica Neue", Arial, sans-serif;
 	--orange: #ff9a2e;
 }
 html[data-theme="portal"] #home::before { background: radial-gradient(ellipse 56% 58% at 48% 46%, rgba(6, 10, 13, 0.6), rgba(6, 10, 13, 0.28) 60%, transparent 88%); }
 html[data-theme="portal"] #clock-time {
-	font-weight: 700; font-variation-settings: normal; letter-spacing: -.015em; line-height: 1.1; font-size: clamp(66px, 12vw, 144px);
+	font-family: "Archivo", "Univers", "Helvetica Neue", Arial, sans-serif; font-stretch: 90%; font-weight: 700; font-variation-settings: normal; letter-spacing: -.015em; line-height: 1.1; font-size: clamp(66px, 12vw, 144px);
 	background: linear-gradient(90deg, #1f9bff, #7cd0ff 34%, #f4f8fa 50%, #ffc27a 64%, #ff8a1a); -webkit-background-clip: text; background-clip: text; color: transparent;
 	text-shadow: none; filter: drop-shadow(0 3px 12px rgba(0, 0, 0, 0.7));
 }
@@ -667,14 +670,14 @@ html[data-picture="portal"] #bg { transform: translateY(-14%) scale(1.45); trans
 html[data-theme="hitman"] {
 	--bg: #08090a; --chrome: rgba(8, 9, 11, 0.8); --panel: #121316; --dialog: rgba(12, 13, 15, 0.97);
 	--line: rgba(255, 255, 255, 0.12); --line-strong: rgba(255, 255, 255, 0.3); --text: #f4f4f5; --muted: #a5a8ae;
-	--glass: rgba(8, 9, 11, 0.66); --radius: 0px; --shadow: 0 14px 40px rgba(0, 0, 0, 0.55); --font: "Archivo", "Helvetica Neue", Arial, sans-serif;
+	--glass: rgba(8, 9, 11, 0.66); --radius: 0px; --shadow: 0 14px 40px rgba(0, 0, 0, 0.55); --font: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
 }
 html[data-theme="hitman"] :is(.tab, .icon-btn, #bar-form, .sc .ico, button, input, #chrome, #home-form, #dock, dialog, .customize, .chip, .cz-open) { border-radius: 0 !important; }
 html[data-theme="hitman"] .tab.active { box-shadow: inset 0 2px 0 var(--accent); }
 html[data-theme="hitman"] #home::before { background: radial-gradient(ellipse 50% 50% at 46% 46%, rgba(0, 0, 0, 0.5), transparent 78%); }
 html[data-theme="hitman"] #clock-time {
-	position: relative; padding-right: .62em; font-family: "Archivo", "Helvetica Neue", Arial, sans-serif; font-variation-settings: normal;
-	font-stretch: 88%; font-weight: 800; letter-spacing: -.045em; line-height: 1; font-size: clamp(60px, 11vw, 132px); color: #fff; text-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
+	position: relative; padding-right: .62em; font-family: "Inter Tight", "Helvetica Neue", Arial, sans-serif; font-variation-settings: normal;
+	font-weight: 800; letter-spacing: -.04em; line-height: 1; font-size: clamp(60px, 11vw, 132px); color: #fff; text-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
 }
 /* The bars run from the middle of the digits to their base; AM / PM sits above them. */
 html[data-theme="hitman"] #clock-time::after {
@@ -688,3 +691,8 @@ html[data-theme="hitman"] :is(.search .go, button.primary) { color: #fff; }
    Narrow windows centre on him instead. */
 html[data-picture="hitman"] #bg { transform: scale(1.22); transform-origin: 0 0; }
 @media (max-aspect-ratio: 1/1) { html[data-picture="hitman"] #bg { transform: none; background-position: 64% center !important; } }
+
+/* Rajdhani runs thin and small, so it gets a little more weight. */
+html:is([data-theme="cyberpunk"], [data-theme="firstlight"]) body { font-weight: 500; }
+html:is([data-theme="cyberpunk"], [data-theme="firstlight"]):not(.uf) body { font-size-adjust: .52; }
+#clock-time { font-size-adjust: none; }
