@@ -153,6 +153,7 @@
 				<div class="label"><b>Picture</b><small id="bg-source">Built-in photo</small></div>
 				<div class="control">
 					<button id="bg-upload">Upload…</button>
+					<button id="bg-paste" title="Use the picture on your clipboard (or press Ctrl+V)">Paste</button>
 					<button id="bg-default">Use default</button>
 					<input type="file" id="bg-file" accept="image/*" hidden />
 				</div>
@@ -551,12 +552,13 @@
 					<input type="url" data-key="cloakIcon" spellcheck="false" placeholder="Icon URL" />
 				</div>
 			</div>
-			<div class="setting" data-show-if="cloakCustom=true">
+			<div class="setting" id="cloak-icon-row" data-show-if="cloakCustom=true">
 				<div class="label"><b>Icon</b><small id="cloak-icon-source">The icon the tab shows now.</small></div>
 				<div class="control icon-tools">
 					<img id="cloak-icon-preview" class="icon-preview" alt="" />
 					<label class="color-btn" title="Pick a colour">Colour <input type="color" id="cloak-color" value="#4f8cff" /></label>
 					<button id="cloak-upload">Upload picture…</button>
+					<button id="cloak-paste" title="Use the picture on your clipboard (or press Ctrl+V while pointing here)">Paste picture</button>
 					<input type="file" id="cloak-file" accept="image/*" hidden />
 				</div>
 			</div>
@@ -677,6 +679,7 @@
 <div class="toast" id="toast"></div>
 <script src="../lib/liquid-glass.js"></script>
 <script src="./pages.js"></script>
+<script src="../lib/paste.js"></script>
 <script src="./settings.js"></script>
 </body>
 </html>

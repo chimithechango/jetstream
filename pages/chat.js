@@ -308,7 +308,16 @@
 	$("pf-file").onchange = async () => {
 		const f = $("pf-file").files[0];
 		$("pf-file").value = "";
+		if (f) useAvatar(f);
+	};
+	$("pf-paste").onclick = () => JetPaste.button(useAvatar, (msg) => ($("pf-err").textContent = msg));
+	$("profile-dlg").addEventListener("paste", (e) => {
+		const f = JetPaste.fromEvent(e);
 		if (!f) return;
+		e.preventDefault();
+		useAvatar(f);
+	});
+	async function useAvatar(f) {
 		try {
 			draftAvatar = await shrinkPicture(f);
 			$("pf-err").textContent = "";
@@ -316,7 +325,7 @@
 			$("pf-err").textContent = "That picture couldn't be opened. Try a JPEG or PNG.";
 		}
 		drawDraftAvatar();
-	};
+	}
 	$("pf-remove").onclick = () => {
 		draftAvatar = "";
 		drawDraftAvatar();

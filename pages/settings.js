@@ -55,8 +55,8 @@ function fill() {
 	}
 	for (const b of document.querySelectorAll(".bg-mode")) b.classList.toggle("active", b.dataset.mode === s.background);
 	paintColorPreview();
-	$("bg-source").textContent = s.bgImage === "upload" ? "Your uploaded picture" : s.bgImage ? s.bgImage : "Built-in photo";
-	if (document.activeElement !== $("bg-url")) $("bg-url").value = s.bgImage && s.bgImage !== "upload" ? s.bgImage : "";
+	$("bg-source").textContent = s.bgImage === "upload" ? "Your own picture" : s.bgImage ? s.bgImage : "Built-in photo";
+	if (document.activeElement !== $("bg-url")) $("bg-url").value = /^https?:/i.test(s.bgImage) ? s.bgImage : "";
 	$("panic-record").textContent = s.panicKey || "Click to set";
 	$("cloak-preset").value = cloakPresetFor(s);
 	showCloakIcon(s);
@@ -65,7 +65,8 @@ function fill() {
 	paintYtPreset(s.ytFrontend);
 	for (const c of document.querySelectorAll(".theme-card")) c.classList.toggle("active", c.dataset.theme === s.theme);
 	for (const b of document.querySelectorAll(".gallery button")) b.classList.toggle("active", b.dataset.url === s.bgImage);
-	if (J.BG_GALLERY.some((p) => J.galleryUrl(p.id) === s.bgImage)) $("bg-source").textContent = "Gallery: " + J.BG_GALLERY.find((p) => J.galleryUrl(p.id) === s.bgImage).name;
+	const photo = J.BG_GALLERY.find((p) => galleryValue(p) === s.bgImage);
+	if (photo) $("bg-source").textContent = "Gallery: " + photo.name;
 	refreshConditions(s);
 }
 
@@ -199,13 +200,17 @@ $("yt-preset").addEventListener("change", async () => {
 });
 
 // ---------- Background gallery ----------
-const GALLERY_CATS = [["all", "All"], ["mountains", "Mountains"], ["forests", "Forests"], ["water", "Water"], ["land", "Deserts & fields"], ["cities", "Cities"]];
+const GALLERY_CATS = [["all", "All"], ["mountains", "Mountains"], ["forests", "Forests"], ["water", "Water"], ["land", "Deserts & fields"], ["cities", "Cities"], ["themes", "From themes"]];
+// What picking a gallery picture saves as the background. (A function, since fill() runs before this.)
+function galleryValue(p) {
+	return p.builtin ? "builtin:" + p.builtin : J.galleryUrl(p.id);
+}
 let galleryCat = "all";
 function renderGallery() {
 	$("gallery-cats").innerHTML = GALLERY_CATS.map(([id, label]) => `<button type="button" data-cat="${id}" class="${id === galleryCat ? "on" : ""}">${label}</button>`).join("");
 	$("gallery").innerHTML = J.BG_GALLERY.filter((p) => galleryCat === "all" || p.cat === galleryCat)
-		.map((p) => `<button type="button" data-url="${J.galleryUrl(p.id)}" title="${escapeHtml(p.name)}. Photo by ${escapeHtml(p.author)} on Unsplash">` +
-			`<img loading="lazy" alt="" src="${J.galleryUrl(p.id, 320, 180)}" /><span>${escapeHtml(p.name)}</span></button>`)
+		.map((p) => `<button type="button" data-url="${galleryValue(p)}" title="${escapeHtml(p.name)}${p.author ? `. Photo by ${escapeHtml(p.author)} on Unsplash` : ""}">` +
+			`<img loading="lazy" alt="" src="${p.builtin ? J.builtinBgUrl(galleryValue(p)) : J.galleryUrl(p.id, 320, 180)}" /><span>${escapeHtml(p.name)}</span></button>`)
 		.join("");
 	fill();
 }
@@ -274,13 +279,28 @@ for (const b of document.querySelectorAll(".bg-mode")) {
 $("bg-upload").addEventListener("click", () => $("bg-file").click());
 $("bg-file").addEventListener("change", async () => {
 	const file = $("bg-file").files[0];
-	if (!file) return;
-	if (file.size > 25 * 1024 * 1024) return toast("That picture is too big (25 MB at most).");
-	await J.setBackgroundFile(file);
+	$("bg-file").value = "";
+	if (file) useBackground(file);
+});
+async function useBackground(file) {
+	try {
+		await J.setBackgroundFile(file);
+	} catch (e) {
+		return toast(e.message || "Couldn't save that picture.");
+	}
 	fill.pic = null;
-	if (!J.usesPicture(J.settings)) await J.update(J.settings.background === "snow" ? { snowBackdrop: "picture" } : { background: "image" });
 	fill();
 	toast("Background updated.");
+}
+$("bg-paste").addEventListener("click", () => JetPaste.button(useBackground, toast));
+// Ctrl+V with a picture sets the background, or the tab icon while you point at (or are in) its row.
+document.addEventListener("paste", (e) => {
+	const file = JetPaste.fromEvent(e);
+	if (!file) return;
+	e.preventDefault();
+	const row = $("cloak-icon-row");
+	const onIcon = !row.hidden && (row.matches(":hover") || row.contains(document.activeElement) || document.activeElement?.dataset.key === "cloakIcon");
+	(onIcon ? useCloakIcon : useBackground)(file);
 });
 $("bg-default").addEventListener("click", async () => {
 	await J.clearBackgroundFile();
@@ -572,7 +592,10 @@ $("cloak-upload").addEventListener("click", () => $("cloak-file").click());
 $("cloak-file").addEventListener("change", async () => {
 	const file = $("cloak-file").files[0];
 	$("cloak-file").value = "";
-	if (!file) return;
+	if (file) useCloakIcon(file);
+});
+$("cloak-paste").addEventListener("click", () => JetPaste.button(useCloakIcon, toast));
+async function useCloakIcon(file) {
 	if (!file.type.startsWith("image/")) return toast("That isn't a picture.");
 	try {
 		const bmp = await createImageBitmap(file);
@@ -589,7 +612,7 @@ $("cloak-file").addEventListener("change", async () => {
 	} catch {
 		toast("Couldn't read that picture. Try a PNG or JPEG.");
 	}
-});
+}
 
 $("open-blank").addEventListener("click", () => {
 	if (!J.openCloaked()) toast("Pop-up blocked. Allow pop-ups for this site and try again.");

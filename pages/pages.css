@@ -758,3 +758,10 @@ html[data-theme="steampunk"] {
 html[data-theme="steampunk"] h1 { background: linear-gradient(180deg, #ffe7a8, #d4a24c 55%, #8a5a1c); -webkit-background-clip: text; background-clip: text; color: transparent; }
 html[data-theme="steampunk"] button.primary, html[data-theme="steampunk"] a.btn-like { color: #1c120a; }
 html:is([data-theme="amber"], [data-theme="glitch"], [data-theme="mono"], [data-theme="noir"]) body::before { background: var(--bg); }
+html[data-theme="firstlight"] {
+	--bg: #0b0a08; --panel: #17140f; --panel-2: #201b14; --glass: rgba(20, 17, 12, 0.74); --glass-2: rgba(227, 194, 122, 0.07);
+	--line: rgba(227, 194, 122, 0.18); --line-strong: rgba(227, 194, 122, 0.45); --text: #fff6e0; --muted: #c3b28c; --radius: 4px;
+	--font: "Jost", "Century Gothic", system-ui, sans-serif;
+}
+html[data-theme="firstlight"] h1 { font-style: italic; background: linear-gradient(100deg, #b98f45, #f7e3ae 45%, #fffaf0 62%, #d9b467); -webkit-background-clip: text; background-clip: text; color: transparent; }
+html[data-theme="firstlight"] button.primary, html[data-theme="firstlight"] a.btn-like { color: #17120a; }

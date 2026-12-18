@@ -20,7 +20,8 @@ const DEFAULTS = {
 	layout: "floating", // floating | classic | compact | bottom | sidebar
 	accent: "#8cc4ff",
 	background: "rain", // rain | image | color | snow | none, or an effect in FX_MODES (lib/fx.js)
-	bgImage: "", // "" = built-in photo, "upload" = file saved in IndexedDB, or an image URL
+	bgImage: "", // "" = built-in photo, "upload" = file saved in IndexedDB, "builtin:name" = backgrounds/name.webp, or an image URL
+	bgImageOwn: "", // your own bgImage, kept while a theme shows its picture
 	bgColor1: "#24344d",
 	bgColor2: "#0f1218",
 	bgGradient: true, // false: a solid background in the first colour
@@ -188,7 +189,8 @@ const THEMES = [
 	{ id: "pixel", name: "Pixel", desc: "8-bit blocks and hard shadows", tone: "dark", accent: "#5ec8ff", background: "rain", glass: false, liquidGlass: false, preview: ["#14213d", "#0b1324", "#5ec8ff", "#f4f8ff"] },
 	{ id: "gameboy", name: "Game Boy", desc: "Four shades of green", tone: "light", accent: "#306230", background: "color", bgColor1: "#9bbc0f", bgColor2: "#8bac0f", glass: false, liquidGlass: false, preview: ["#9bbc0f", "#8bac0f", "#306230", "#0f380f"], extra: { bgGradient: false } },
 	{ id: "vaporwave", name: "Vaporwave", desc: "Sunset grid, pink and cyan", tone: "dark", accent: "#ff71ce", background: "synthwave", glass: true, liquidGlass: false, preview: ["#2d0b4e", "#1a0633", "#ff71ce", "#01cdfe"], extra: { fxUseAccent: false, fxColor: "#01cdfe", fxSpeed: 45, fxAmount: 50 } },
-	{ id: "cyberpunk", name: "Cyberpunk", desc: "Yellow on black, sharp edges", tone: "dark", accent: "#fcee0a", background: "matrix", glass: false, liquidGlass: false, preview: ["#000000", "#111111", "#fcee0a", "#00f0ff"], extra: { matrixColor: "#fcee0a", matrixChars: "hex", matrixRainbow: false, matrixGlow: true } },
+	{ id: "cyberpunk", name: "Cyberpunk", desc: "Yellow on black, sharp edges", tone: "dark", accent: "#fcee0a", background: "image", glass: false, liquidGlass: false, preview: ["#000 url(../backgrounds/cyberpunk.webp) center / cover", "#111111", "#fcee0a", "#00f0ff"], extra: { bgImage: "builtin:cyberpunk" } },
+	{ id: "firstlight", name: "007 First Light", desc: "Gold on black, licence to browse", tone: "dark", accent: "#e3c27a", background: "image", glass: true, liquidGlass: false, preview: ["#0b0a08 url(../backgrounds/firstlight.webp) center / cover", "#14110c", "#e3c27a", "#fff6e0"], extra: { bgImage: "builtin:firstlight" } },
 	{ id: "sakura", name: "Sakura", desc: "Pink petals at dusk", tone: "dark", accent: "#ffb7d5", background: "snow", bgColor1: "#4a1d3f", bgColor2: "#1a0a1a", glass: true, liquidGlass: false, preview: ["#4a1d3f", "#2a1027", "#ffb7d5", "#fff0f6"], extra: { snowBackdrop: "color", snowColor: "#ffc4dd", snowAmount: 35, snowSpeed: 25, snowSize: 30, snowWind: true, snowRotation: true } },
 	{ id: "abyss", name: "Abyss", desc: "Glowing lights in the deep sea", tone: "dark", accent: "#2de2e6", background: "fireflies", glass: true, liquidGlass: false, preview: ["#031322", "#06203a", "#2de2e6", "#dffcff"], extra: { fxUseAccent: true, fxSpeed: 35, fxAmount: 60 } },
 	{ id: "lava", name: "Lava", desc: "Molten blobs and warm glass", tone: "dark", accent: "#ff7a18", background: "blobs", glass: true, liquidGlass: false, preview: ["#2a0a02", "#3d1206", "#ff7a18", "#fff1e6"], extra: { fxUseAccent: true, fxSpeed: 40, fxAmount: 55 } },
@@ -217,6 +219,11 @@ function applyTheme(id) {
 	if (t.bgColor1) Object.assign(patch, { bgColor1: t.bgColor1, bgColor2: t.bgColor2 });
 	// Some themes also set up their background (snow colour, scene, code colour...).
 	if (t.extra) Object.assign(patch, t.extra);
+	// A theme's own picture doesn't replace yours for good: yours comes back with the next theme.
+	const shown = THEMES.find((x) => x.id === settings.theme)?.extra?.bgImage;
+	const ownShowing = !shown || settings.bgImage !== shown;
+	if (patch.bgImage && ownShowing) patch.bgImageOwn = settings.bgImage;
+	else if (!patch.bgImage && !ownShowing) patch.bgImage = settings.bgImageOwn;
 	return updateSettings(patch);
 }
 
@@ -225,6 +232,8 @@ function applyTheme(id) {
 // Lorem Picsum at fixed addresses. The picture is saved as its address and loads through the proxy
 // like any picture link.
 const BG_GALLERY = [
+	{ builtin: "firstlight", name: "First Light", cat: "themes" },
+	{ builtin: "cyberpunk", name: "Night City", cat: "themes" },
 	{ id: 29, name: "Rocky peaks", author: "Go Wild", cat: "mountains" },
 	{ id: 235, name: "Snowy summit", author: "Paul E. Harrer", cat: "mountains" },
 	{ id: 256, name: "Alpine snow", author: "Sylwia Bartyzel", cat: "mountains" },
@@ -256,6 +265,7 @@ const BG_GALLERY = [
 	{ id: 249, name: "Skyline at night", author: "Anders Jildén", cat: "cities" },
 	{ id: 392, name: "Golden Gate", author: "Chris Brignola", cat: "cities" },
 ];
+const builtinBgUrl = (v) => BASE + "backgrounds/" + v.slice(8) + ".webp";
 const galleryUrl = (id, w = 1920, h = 1080) => `https://picsum.photos/id/${id}/${w}/${h}`;
 
 // ---------- Languages ----------
@@ -2496,9 +2506,38 @@ async function backgroundImageUrl() {
 		}
 		return uploadedBgUrl;
 	}
+	if (/^builtin:\w+$/.test(settings.bgImage)) return builtinBgUrl(settings.bgImage);
 	if (settings.bgImage) return proxiedUrl(settings.bgImage) || settings.bgImage;
 	return DEFAULT_BG;
 }
+
+// Saves an uploaded or pasted picture and shows it, switching to a background that has a picture
+// if the one in use doesn't.
+async function setBackgroundFile(file) {
+	if (!file.type.startsWith("image/")) throw new Error("That isn't a picture.");
+	if (file.size > 25 * 1024 * 1024) throw new Error("That picture is too big (25 MB at most).");
+	await JetDB.set("background", file);
+	if (uploadedBgUrl) URL.revokeObjectURL(uploadedBgUrl);
+	uploadedBgUrl = null;
+	appliedBgKey = null;
+	const patch = { bgImage: "upload" };
+	if (!usesPicture(settings)) Object.assign(patch, settings.background === "snow" ? { snowBackdrop: "picture" } : { background: "image" });
+	return updateSettings(patch);
+}
+// Pasting a picture on the start page makes it the background.
+document.addEventListener("paste", async (e) => {
+	if (els.home.hidden || e.target.closest?.("dialog")) return;
+	const file = JetPaste.fromEvent(e);
+	if (!file) return;
+	e.preventDefault();
+	try {
+		await setBackgroundFile(file);
+		if (!$("customize").hidden) fillCustomize();
+		flashTip("Background set to the picture you pasted.");
+	} catch (err) {
+		flashTip(err.message || "Couldn't save that picture.");
+	}
+});
 
 const FX_MODES = ["matrix", "stars", "aurora", "constellation", "waves", "fireflies", "blobs", "synthwave", "fireworks"];
 const usesPicture = (s) =>
@@ -3118,7 +3157,7 @@ function pageImage(url) {
 
 window.Jetstream = {
 	VERSION, DEFAULTS, LANGUAGES, WISP_SERVERS, VPN_SERVERS, LOW_END_DEVICE, THEMES, LAYOUTS,
-	applyTheme, BG_GALLERY, galleryUrl, usesPicture, backgroundImageUrl, SMARTTUBE_URL, DEFAULT_YT: DEFAULTS.ytFrontend,
+	applyTheme, BG_GALLERY, galleryUrl, builtinBgUrl, usesPicture, backgroundImageUrl, SMARTTUBE_URL, DEFAULT_YT: DEFAULTS.ytFrontend,
 	get settings() { return { ...settings }; },
 	update: updateSettings,
 	reset() {
@@ -3157,13 +3196,7 @@ window.Jetstream = {
 		if (inNew) newTab(url);
 		else navigate(activeTab, url);
 	},
-	async setBackgroundFile(file) {
-		await JetDB.set("background", file);
-		if (uploadedBgUrl) URL.revokeObjectURL(uploadedBgUrl);
-		uploadedBgUrl = null;
-		appliedBgKey = null;
-		return updateSettings({ bgImage: "upload" });
-	},
+	setBackgroundFile,
 	async clearBackgroundFile() {
 		await JetDB.del("background").catch(() => {});
 		uploadedBgUrl = null;
