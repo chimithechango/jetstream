@@ -71,6 +71,8 @@ html[data-layout="bottom"] .cloak-note { bottom: auto; top: 22px; }
    Shared by every theme other than the default
    ===================================================================== */
 html[data-theme] body { font-family: var(--font, system-ui, -apple-system, "Segoe UI", sans-serif); }
+/* These themes set their clock in their own font too (others choose one for it below). */
+html:is([data-theme="cyberpunk"], [data-theme="terminal"], [data-theme="retro"], [data-theme="paper"], [data-theme="neotokyo"], [data-theme="bubblegum"]) #clock-time { font-family: var(--font); font-variation-settings: normal; }
 html[data-theme] #chrome { background: var(--chrome); }
 html[data-theme] .glass { background: var(--glass); }
 html[data-theme] dialog { background: var(--dialog, var(--panel)); }

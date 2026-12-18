@@ -163,7 +163,7 @@ const INTERNAL_PAGES = {
 };
 
 // ---------- Themes ----------
-// Each theme sets colours (themes.css), accent and background; the layout is a separate setting and
+// Each theme sets colours and fonts (themes.css), accent and background; the layout is a separate setting and
 // stays as it is. Everything a theme sets can still be changed afterwards. "preview" colours draw its card in Settings.
 const THEMES = [
 	{ id: "jetstream", name: "[jetstream]", desc: "Floating glass over the rain", tone: "dark", accent: "#8cc4ff", background: "rain", glass: true, liquidGlass: true, preview: ["#1d2a3a", "rgba(16,19,26,.8)", "#8cc4ff", "#e8edf4"] },
@@ -216,7 +216,7 @@ const LAYOUTS = ["floating", "classic", "compact", "bottom", "sidebar"];
 function applyTheme(id) {
 	const t = THEMES.find((x) => x.id === id);
 	if (!t) return;
-	const patch = { theme: t.id, accent: t.accent, background: t.background, glass: t.glass, liquidGlass: t.liquidGlass, bgGradient: true };
+	const patch = { theme: t.id, accent: t.accent, background: t.background, glass: t.glass, liquidGlass: t.liquidGlass, bgGradient: true, font: "theme", clockFont: "theme" };
 	if (t.bgColor1) Object.assign(patch, { bgColor1: t.bgColor1, bgColor2: t.bgColor2 });
 	// Some themes also set up their background (snow colour, scene, code colour...).
 	if (t.extra) Object.assign(patch, t.extra);
