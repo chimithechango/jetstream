@@ -38,7 +38,7 @@
 		{ id: "general", name: "General", desc: "Talk about anything" },
 		{ id: "games", name: "Games", desc: "Games, high scores and recommendations" },
 		{ id: "music", name: "Music", desc: "Share what you're listening to" },
-		{ id: "help", name: "Help", desc: "Questions about Jetstream and the proxy" },
+		{ id: "help", name: "Help", desc: "Questions about [jetstream] and the proxy" },
 	];
 	const MAX_KEEP = 50; // messages kept per person per room
 	const MAX_TEXT = 1000;

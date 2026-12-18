@@ -19,7 +19,7 @@
 	<style>html, body { background: #0f1218; color-scheme: dark; }</style>
 	<link rel="preconnect" href="https://fonts.googleapis.com" />
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap" />
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Silkscreen:wght@400;700&display=swap" />
 	<link rel="stylesheet" href="./style.css" />
 	<link rel="stylesheet" href="./themes.css" />
 </head>
@@ -37,7 +37,7 @@
 	<!-- Browser chrome: tabs + toolbar -->
 	<div id="chrome">
 		<div id="tabstrip">
-			<div class="brand"><span class="brand-mark" aria-hidden="true">🌧️</span><span class="brand-name">Jetstream</span></div>
+			<div class="brand"><img class="brand-mark" src="./icons/jetstream-64.png" alt="" width="22" height="22" /><span class="brand-name">[jetstream]</span></div>
 			<div id="tabs" role="tablist"></div>
 			<button id="tab-new" class="icon-btn" title="New tab" aria-label="New tab">
 				<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
@@ -106,7 +106,7 @@
 			</div>
 
 			<footer class="home-footer">
-			<nav id="quick" class="quick" aria-label="Jetstream pages">
+			<nav id="quick" class="quick" aria-label="[jetstream] pages">
 				<button type="button" class="chip" data-page="games"><svg viewBox="0 0 24 24"><path d="M6 8h12a4 4 0 0 1 4 4v1a4 4 0 0 1-7 2.6L14 14h-4l-1 1.6A4 4 0 0 1 2 13v-1a4 4 0 0 1 4-4z" /><path d="M7 10.5v3M5.5 12h3" /></svg>games</button>
 				<button type="button" class="chip" data-page="emulators"><svg viewBox="0 0 24 24"><path d="M12 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM12 9v6" /><rect x="4" y="15" width="16" height="5" rx="2" /></svg>emulators</button>
 				<button type="button" class="chip" data-page="ai"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /></svg>ai</button>
@@ -170,7 +170,7 @@
 	<dialog id="vpn-dialog">
 		<form method="dialog">
 			<div class="vpn-head"><h2>VPN</h2><button class="icon-btn" value="close" aria-label="Close" title="Close">✕</button></div>
-			<small>Your browsing in Jetstream goes through one of these servers, so sites see its location instead of yours. It covers Jetstream tabs only, not other apps.</small>
+			<small>Your browsing in [jetstream] goes through one of these servers, so sites see its location instead of yours. It covers [jetstream] tabs only, not other apps.</small>
 			<div id="vpn-state" class="vpn-state"></div>
 			<h3>Servers</h3>
 			<div id="vpn-list" class="vpn-list"></div>
@@ -180,13 +180,13 @@
 
 	<!-- Shown when "Always open in about:blank" was blocked as a pop-up. -->
 	<div id="cloak-note" class="cloak-note glass" role="status" hidden>
-		<span id="cloak-note-text">Click anywhere or press a key to move Jetstream into an about:blank tab and hide it from history. Allow pop-ups for this site to make this instant.</span>
+		<span id="cloak-note-text">Click anywhere or press a key to move [jetstream] into an about:blank tab and hide it from history. Allow pop-ups for this site to make this instant.</span>
 	</div>
 
 	<div id="ctx" class="ctx" role="menu" hidden></div>
 	<!-- Side dock: quick buttons for Jetstream's pages, on the edge of the window (Settings > Side dock) -->
 	<div id="dock-wrap" hidden>
-		<nav id="dock" class="dock" aria-label="Jetstream pages"></nav>
+		<nav id="dock" class="dock" aria-label="[jetstream] pages"></nav>
 		<button id="dock-toggle" class="dock-toggle" type="button" aria-label="Hide the side dock" title="Hide the side dock"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" /></svg></button>
 	</div>
 	<script src="./lib/idb.js"></script>

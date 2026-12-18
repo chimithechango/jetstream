@@ -123,7 +123,6 @@ html[data-theme="midnight"] {
 }
 html[data-theme="midnight"] #chrome { border-color: rgba(255, 255, 255, 0.1); }
 html[data-theme="midnight"] #clock-time { font-weight: 200; letter-spacing: -1px; }
-html[data-theme="midnight"] .brand-mark { background: #fff; color: #000; }
 html[data-theme="midnight"] .search .go, html[data-theme="midnight"] button.primary { color: #000; }
 
 /* ---------- Terminal: green phosphor on black, square everything ---------- */
@@ -139,7 +138,6 @@ html[data-theme="terminal"] .sc .ico, html[data-theme="terminal"] button, html[d
 html[data-theme="terminal"] dialog, html[data-theme="terminal"] #viewport { border-radius: 0 !important; }
 html[data-theme="terminal"] #clock-time, html[data-theme="terminal"] #greeting { text-shadow: 0 0 14px rgba(57, 255, 20, 0.7); }
 html[data-theme="terminal"] .home-inner { text-shadow: none; }
-html[data-theme="terminal"] .brand-mark { background: none; box-shadow: none; }
 html[data-theme="terminal"] .brand-name::before { content: "> "; }
 html[data-theme="terminal"] .sc .ico { background: #000; border: 1px solid var(--line-strong); }
 html[data-theme="terminal"] .search .go, html[data-theme="terminal"] button.primary { color: #000; }
@@ -156,7 +154,6 @@ html[data-theme="neon"] #chrome { border-color: rgba(255, 62, 165, 0.6); }
 html[data-theme="neon"] .tab.active { box-shadow: inset 0 -2px 0 #00e5ff, 0 0 14px rgba(0, 229, 255, 0.35); border-color: rgba(0, 229, 255, 0.5); }
 html[data-theme="neon"] #bar-form { border-color: rgba(0, 229, 255, 0.45); }
 html[data-theme="neon"] #clock-time { text-shadow: 0 0 18px rgba(255, 62, 165, 0.9), 0 0 42px rgba(0, 229, 255, 0.45); }
-html[data-theme="neon"] .brand-mark { background: linear-gradient(135deg, #ff3ea5, #00e5ff); }
 html[data-theme="neon"] .sc:hover { box-shadow: 0 0 18px rgba(255, 62, 165, 0.45); }
 
 /* ---------- Sunset: warm glass, pill tabs, toolbar at the bottom ---------- */
@@ -166,7 +163,6 @@ html[data-theme="sunset"] {
 	--text: #fff3ea; --muted: #e6b9a4; --glass: rgba(70, 25, 40, 0.42); --radius: 22px;
 }
 html[data-theme="sunset"] .tab { border-radius: 999px; }
-html[data-theme="sunset"] .brand-mark { background: linear-gradient(135deg, #ffb36b, #ff5e62); }
 
 /* ---------- Ocean: deep teal glass ---------- */
 html[data-theme="ocean"] {
@@ -174,7 +170,6 @@ html[data-theme="ocean"] {
 	--line: rgba(94, 234, 212, 0.16); --line-strong: rgba(94, 234, 212, 0.34);
 	--text: #e6fffb; --muted: #8cc9c0; --glass: rgba(6, 40, 52, 0.4); --radius: 20px;
 }
-html[data-theme="ocean"] .brand-mark { background: linear-gradient(135deg, #5eead4, #3b82f6); }
 
 /* ---------- Forest: mossy greens, vertical tabs ---------- */
 html[data-theme="forest"] {
@@ -182,7 +177,6 @@ html[data-theme="forest"] {
 	--line: rgba(154, 230, 180, 0.14); --line-strong: rgba(154, 230, 180, 0.3);
 	--text: #eefbf1; --muted: #9fc4aa; --glass: rgba(16, 36, 24, 0.5); --radius: 14px;
 }
-html[data-theme="forest"] .brand-mark { background: linear-gradient(135deg, #9ae6b4, #2f855a); }
 
 /* ---------- Matrix: dark glass over falling green code ---------- */
 html[data-theme="matrix"] {
@@ -190,7 +184,6 @@ html[data-theme="matrix"] {
 	--line: rgba(57, 255, 20, 0.16); --line-strong: rgba(57, 255, 20, 0.34);
 	--text: #d7ffd0; --muted: #6fbf6a; --glass: rgba(0, 10, 3, 0.62); --radius: 14px;
 }
-html[data-theme="matrix"] .brand-mark { background: #000; box-shadow: inset 0 0 0 1px #39ff14; }
 html[data-theme="matrix"] #clock-time { text-shadow: 0 0 24px rgba(57, 255, 20, 0.45); }
 html[data-theme="matrix"] .search .go, html[data-theme="matrix"] button.primary { color: #000; }
 
@@ -200,7 +193,6 @@ html[data-theme="arctic"] {
 	--line: rgba(136,192,208, 0.14); --line-strong: rgba(136,192,208, 0.3);
 	--text: #e5ecf4; --muted: #9aa7b8; --glass: rgba(32,37,46, 0.5); --radius: 14px;
 }
-html[data-theme="arctic"] .brand-mark { background: linear-gradient(135deg, #88c0d0, #5e81ac); }
 
 /* ---------- Twilight: deep purple dusk ---------- */
 html[data-theme="twilight"] {
@@ -208,7 +200,6 @@ html[data-theme="twilight"] {
 	--line: rgba(196,161,255, 0.14); --line-strong: rgba(196,161,255, 0.3);
 	--text: #f1eaff; --muted: #b3a3d6; --glass: rgba(24,16,44, 0.5); --radius: 18px;
 }
-html[data-theme="twilight"] .brand-mark { background: linear-gradient(135deg, #c4a1ff, #6d28d9); }
 
 /* ---------- Espresso: warm coffee browns ---------- */
 html[data-theme="espresso"] {
@@ -216,7 +207,6 @@ html[data-theme="espresso"] {
 	--line: rgba(224,169,109, 0.14); --line-strong: rgba(224,169,109, 0.3);
 	--text: #f6ece2; --muted: #c4a891; --glass: rgba(36,26,20, 0.5); --radius: 12px;
 }
-html[data-theme="espresso"] .brand-mark { background: linear-gradient(135deg, #e0a96d, #8a5a32); }
 
 /* ---------- Crimson: black and deep red ---------- */
 html[data-theme="crimson"] {
@@ -224,7 +214,6 @@ html[data-theme="crimson"] {
 	--line: rgba(255,77,94, 0.14); --line-strong: rgba(255,77,94, 0.3);
 	--text: #ffecee; --muted: #d39aa1; --glass: rgba(24,6,10, 0.5); --radius: 12px;
 }
-html[data-theme="crimson"] .brand-mark { background: linear-gradient(135deg, #ff4d5e, #8b0d1d); }
 
 /* ---------- Solar: gold on charcoal ---------- */
 html[data-theme="solar"] {
@@ -232,7 +221,6 @@ html[data-theme="solar"] {
 	--line: rgba(251,191,36, 0.14); --line-strong: rgba(251,191,36, 0.3);
 	--text: #fdf6e3; --muted: #b8ad8f; --glass: rgba(24,24,24, 0.5); --radius: 10px;
 }
-html[data-theme="solar"] .brand-mark { background: linear-gradient(135deg, #fbbf24, #d97706); }
 
 /* ---------- Mint: fresh light greens ---------- */
 html[data-theme="mint"] {
@@ -240,7 +228,6 @@ html[data-theme="mint"] {
 	--line: rgba(15,95,70, 0.10); --line-strong: rgba(15,95,70, 0.20);
 	--text: #0d2e24; --muted: #4f7a6c; --glass: rgba(255,255,255, 0.62); --radius: 18px; --shadow: 0 10px 30px rgba(15,95,70, 0.12);
 }
-html[data-theme="mint"] .brand-mark { background: linear-gradient(135deg, #34d399, #0f9d76); }
 
 /* ---------- Lavender: soft light violet ---------- */
 html[data-theme="lavender"] {
@@ -248,7 +235,6 @@ html[data-theme="lavender"] {
 	--line: rgba(70,50,140, 0.10); --line-strong: rgba(70,50,140, 0.20);
 	--text: #221a40; --muted: #6b6290; --glass: rgba(255,255,255, 0.62); --radius: 20px; --shadow: 0 10px 30px rgba(70,50,140, 0.12);
 }
-html[data-theme="lavender"] .brand-mark { background: linear-gradient(135deg, #a78bfa, #7c5cff); }
 
 /* ---------- Winter: snow falling on a frosty night ---------- */
 html[data-theme="winter"] {
@@ -256,7 +242,6 @@ html[data-theme="winter"] {
 	--line: rgba(191,227,255, 0.14); --line-strong: rgba(191,227,255, 0.3);
 	--text: #eef6ff; --muted: #a3b6cc; --glass: rgba(14,23,38, 0.5); --radius: 18px;
 }
-html[data-theme="winter"] .brand-mark { background: linear-gradient(135deg, #e0f2ff, #7fb3e6); }
 
 /* ---------- Paper: cream pages and a serif font ---------- */
 html[data-theme="paper"] {
@@ -266,7 +251,6 @@ html[data-theme="paper"] {
 	--shadow: 0 2px 0 rgba(60, 45, 20, 0.08); --font: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
 }
 html[data-theme="paper"] #clock-time { font-weight: 400; letter-spacing: -1px; }
-html[data-theme="paper"] .brand-mark { background: #2d2a26; color: #fffaf0; }
 html[data-theme="paper"] #bar-form { background: #fffaf0; }
 
 /* ---------- Retro: a 90s desktop, grey bevels on teal ---------- */
@@ -277,7 +261,6 @@ html[data-theme="retro"] {
 }
 html[data-theme="retro"] #tabstrip { background: linear-gradient(90deg, #000080, #1084d0); }
 html[data-theme="retro"] .brand { color: #fff; }
-html[data-theme="retro"] .brand-mark { background: #c0c0c0; box-shadow: none; border-radius: 0; }
 html[data-theme="retro"] #tab-new { color: #fff; }
 html[data-theme="retro"] .tab { color: #000; background: #a8a8a8; border-radius: 0 !important; }
 html[data-theme="retro"] .tab.active { background: #c0c0c0; font-weight: 700; }
@@ -307,7 +290,6 @@ html[data-theme="bubblegum"] {
 }
 html[data-theme="bubblegum"] .tab { border-radius: 999px; }
 html[data-theme="bubblegum"] .sc .ico { border-radius: 50%; }
-html[data-theme="bubblegum"] .brand-mark { background: linear-gradient(135deg, #ff8fc1, #e83e8c); border-radius: 50%; }
 
 /* Retro: the start page's text links stay plain text, not bevelled buttons. */
 html[data-theme="retro"] .chip, html[data-theme="retro"] #home .link { background: none; border: 0; box-shadow: none; color: #fff; text-shadow: 1px 1px 0 #000; }
@@ -322,3 +304,124 @@ html[data-tone="light"] .cz-switch:not(:checked) { background: rgba(0, 0, 0, 0.1
 html[data-tone="light"] .recent-item, html[data-tone="light"] .cz-open { background: rgba(255, 255, 255, 0.6); }
 html[data-tone="light"]:is([data-bg="matrix"], [data-bg="stars"], [data-bg="aurora"], [data-bg="constellation"], [data-bg="snow"], [data-bg="waves"], [data-bg="fireflies"], [data-bg="blobs"], [data-bg="synthwave"], [data-bg="fireworks"], [data-bg="parallax"], [data-bg="fluid"]) :is(.recent-item, .cz-open) { background: rgba(10, 14, 22, 0.5); }
 html[data-tone="light"]:is([data-bg="matrix"], [data-bg="stars"], [data-bg="aurora"], [data-bg="constellation"], [data-bg="snow"], [data-bg="waves"], [data-bg="fireflies"], [data-bg="blobs"], [data-bg="synthwave"], [data-bg="fireworks"], [data-bg="parallax"], [data-bg="fluid"]) .cz-switch:not(:checked) { background: rgba(255, 255, 255, 0.2); }
+
+/* =====================================================================
+   More themes: Pixel, Game Boy, Vaporwave, Cyberpunk, Sakura, Abyss, Lava, Galaxy, Blueprint, Prism
+   ===================================================================== */
+
+/* ---------- Pixel: 8-bit blocks, hard shadows, a pixel font for big text ---------- */
+html[data-theme="pixel"] {
+	--bg: #0b1324; --chrome: #14213d; --tabstrip: #14213d; --toolbar: #14213d; --panel: #14213d; --dialog: #14213d;
+	--line: #2a3b63; --line-strong: #f4f8ff; --text: #f4f8ff; --muted: #9fb3d9; --glass: rgba(20, 33, 61, 0.94);
+	--radius: 0px; --shadow: 4px 4px 0 #000; --font: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+html[data-theme="pixel"] :is(#chrome, .tab, .icon-btn, #bar-form, .glass, .sc .ico, button, input, dialog, #viewport, .chip, .recent-item, .customize, .cz-open, #dock) { border-radius: 0 !important; }
+html[data-theme="pixel"] :is(#chrome, #home-form, .customize, dialog, #dock) { border: 3px solid #000 !important; box-shadow: 4px 4px 0 #000 !important; }
+html[data-theme="pixel"] .tab.active { background: #5ec8ff; color: #000; }
+html[data-theme="pixel"] #clock-time { font-family: "Silkscreen", ui-monospace, monospace; font-variation-settings: normal; letter-spacing: 0; }
+html[data-theme="pixel"] #clock-time { font-weight: 700; text-shadow: 5px 5px 0 #000; }
+html[data-theme="pixel"] .brand-mark { image-rendering: pixelated; }
+html[data-theme="pixel"] .sc .ico { box-shadow: 3px 3px 0 #000; }
+html[data-theme="pixel"] .search .go, html[data-theme="pixel"] button.primary { color: #000; }
+
+/* ---------- Game Boy: the four greens of the original screen ---------- */
+html[data-theme="gameboy"] {
+	--bg: #9bbc0f; --chrome: #8bac0f; --tabstrip: #8bac0f; --toolbar: #8bac0f; --panel: #8bac0f; --dialog: #8bac0f;
+	--line: rgba(15, 56, 15, 0.25); --line-strong: #0f380f; --text: #0f380f; --muted: #306230; --glass: rgba(139, 172, 15, 0.92);
+	--radius: 0px; --shadow: 3px 3px 0 #306230; --font: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+html[data-theme="gameboy"] :is(#chrome, .tab, .icon-btn, #bar-form, .glass, .sc .ico, button, input, dialog, #viewport, .chip, .recent-item, .customize, .cz-open, #dock) { border-radius: 0 !important; }
+html[data-theme="gameboy"] :is(#chrome, #home-form, .customize, dialog) { border: 3px solid #0f380f !important; }
+html[data-theme="gameboy"] .tab.active { background: #0f380f; color: #9bbc0f; }
+html[data-theme="gameboy"] #clock-time { font-family: "Silkscreen", ui-monospace, monospace; font-variation-settings: normal; letter-spacing: 0; }
+html[data-theme="gameboy"] #clock-time { color: #0f380f; text-shadow: 4px 4px 0 #8bac0f; }
+html[data-theme="gameboy"] .brand-mark { image-rendering: pixelated; filter: grayscale(1) sepia(1) hue-rotate(40deg) saturate(3) brightness(.6); }
+html[data-theme="gameboy"] .search .go, html[data-theme="gameboy"] button.primary { background: #0f380f; color: #9bbc0f; }
+
+/* ---------- Vaporwave: a neon sun over the grid ---------- */
+html[data-theme="vaporwave"] {
+	--bg: #1a0633; --chrome: rgba(45, 11, 78, 0.72); --panel: #2d0b4e; --dialog: rgba(45, 11, 78, 0.96);
+	--line: rgba(255, 113, 206, 0.25); --line-strong: rgba(1, 205, 254, 0.5); --text: #fff0fb; --muted: #c9a6e6;
+	--glass: rgba(45, 11, 78, 0.5); --radius: 4px; --shadow: 0 0 22px rgba(255, 113, 206, 0.35);
+}
+html[data-theme="vaporwave"] #clock-time { font-style: italic; background: linear-gradient(180deg, #fffb96 10%, #ff71ce 55%, #b967ff); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 16px rgba(255, 113, 206, 0.6)); }
+html[data-theme="vaporwave"] .tab.active { box-shadow: inset 0 -2px 0 #01cdfe; }
+html[data-theme="vaporwave"] #chrome { border-color: rgba(255, 113, 206, 0.55); }
+html[data-theme="vaporwave"] .search .go, html[data-theme="vaporwave"] button.primary { color: #1a0633; }
+
+/* ---------- Cyberpunk: yellow on black, cut corners ---------- */
+html[data-theme="cyberpunk"] {
+	--bg: #000; --chrome: rgba(10, 10, 10, 0.92); --panel: #0d0d0d; --dialog: #0d0d0d;
+	--line: rgba(252, 238, 10, 0.2); --line-strong: rgba(252, 238, 10, 0.65); --text: #fcee0a; --muted: #b7ad2c;
+	--glass: rgba(8, 8, 8, 0.82); --radius: 0px; --shadow: none; --font: "Bahnschrift", "Arial Narrow", ui-sans-serif, sans-serif;
+}
+html[data-theme="cyberpunk"] :is(#chrome, #home-form, .customize, dialog, #dock) {
+	border-radius: 0 !important; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+html[data-theme="cyberpunk"] :is(.tab, .icon-btn, #bar-form, .sc .ico, button, input, .chip, .recent-item, .cz-open) { border-radius: 0 !important; }
+html[data-theme="cyberpunk"] .tab.active { background: #fcee0a; color: #000; }
+html[data-theme="cyberpunk"] #clock-time { text-shadow: 3px 0 #00f0ff, -3px 0 #ff003c; }
+html[data-theme="cyberpunk"] .search .go, html[data-theme="cyberpunk"] button.primary { color: #000; }
+
+/* ---------- Sakura: pink petals falling at dusk ---------- */
+html[data-theme="sakura"] {
+	--bg: #1a0a1a; --chrome: rgba(42, 16, 39, 0.75); --panel: #2a1027; --dialog: rgba(42, 16, 39, 0.96);
+	--line: rgba(255, 183, 213, 0.16); --line-strong: rgba(255, 183, 213, 0.35); --text: #fff0f6; --muted: #d9a9c0;
+	--glass: rgba(42, 16, 39, 0.5); --radius: 22px;
+}
+html[data-theme="sakura"] #clock-time { text-shadow: 0 0 28px rgba(255, 183, 213, 0.55); }
+html[data-theme="sakura"] .search .go, html[data-theme="sakura"] button.primary { color: #3a0f2c; }
+
+/* ---------- Abyss: bioluminescent lights in deep water ---------- */
+html[data-theme="abyss"] {
+	--bg: #020b14; --chrome: rgba(3, 19, 34, 0.75); --panel: #06203a; --dialog: rgba(6, 32, 58, 0.96);
+	--line: rgba(45, 226, 230, 0.15); --line-strong: rgba(45, 226, 230, 0.35); --text: #dffcff; --muted: #84b8c4;
+	--glass: rgba(3, 19, 34, 0.5); --radius: 24px;
+}
+html[data-theme="abyss"] #clock-time { text-shadow: 0 0 24px rgba(45, 226, 230, 0.6); }
+html[data-theme="abyss"] .search .go, html[data-theme="abyss"] button.primary { color: #021018; }
+
+/* ---------- Lava: molten blobs, warm glass ---------- */
+html[data-theme="lava"] {
+	--bg: #160502; --chrome: rgba(42, 10, 2, 0.75); --panel: #3d1206; --dialog: rgba(61, 18, 6, 0.96);
+	--line: rgba(255, 122, 24, 0.18); --line-strong: rgba(255, 122, 24, 0.4); --text: #fff1e6; --muted: #e0a98a;
+	--glass: rgba(42, 10, 2, 0.5); --radius: 28px;
+}
+html[data-theme="lava"] #clock-time { text-shadow: 0 0 30px rgba(255, 90, 20, 0.6); }
+html[data-theme="lava"] .search .go, html[data-theme="lava"] button.primary { color: #2a0a02; }
+
+/* ---------- Galaxy: parallax planets and violet glass ---------- */
+html[data-theme="galaxy"] {
+	--bg: #07051a; --chrome: rgba(11, 8, 32, 0.75); --panel: #161033; --dialog: rgba(22, 16, 51, 0.96);
+	--line: rgba(167, 139, 250, 0.16); --line-strong: rgba(167, 139, 250, 0.36); --text: #efeaff; --muted: #a99fd0;
+	--glass: rgba(11, 8, 32, 0.5); --radius: 20px;
+}
+html[data-theme="galaxy"] .search .go, html[data-theme="galaxy"] button.primary { color: #0b0820; }
+
+/* ---------- Blueprint: drafting paper, white lines, monospace ---------- */
+html[data-theme="blueprint"] {
+	--bg: #163d6d; --chrome: rgba(22, 61, 109, 0.92); --panel: #1d4e89; --dialog: #1d4e89;
+	--line: rgba(255, 255, 255, 0.22); --line-strong: rgba(255, 255, 255, 0.75); --text: #ffffff; --muted: #b9d0ee;
+	--glass: rgba(29, 78, 137, 0.82); --radius: 2px; --shadow: none; --font: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+html[data-theme="blueprint"] #bg {
+	background:
+		linear-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px) 0 0 / 100px 100px,
+		linear-gradient(90deg, rgba(255, 255, 255, 0.16) 1px, transparent 1px) 0 0 / 100px 100px,
+		linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 20px 20px,
+		linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 20px 20px,
+		#1d4e89 !important;
+}
+html[data-theme="blueprint"] :is(#chrome, #home-form, .customize, dialog, .recent-item, .cz-open, .chip) { border-style: dashed !important; }
+html[data-theme="blueprint"] :is(.tab, .icon-btn, #bar-form, .sc .ico, button, input, #viewport) { border-radius: 2px !important; }
+html[data-theme="blueprint"] #clock-time { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-weight: 300; letter-spacing: -2px; }
+html[data-theme="blueprint"] .search .go, html[data-theme="blueprint"] button.primary { color: #163d6d; }
+
+/* ---------- Prism: fluid colours behind clear glass ---------- */
+html[data-theme="prism"] {
+	--bg: #000; --chrome: rgba(10, 10, 16, 0.7); --panel: #111018; --dialog: rgba(17, 16, 24, 0.96);
+	--line: rgba(255, 255, 255, 0.1); --line-strong: rgba(255, 255, 255, 0.24); --text: #f5f5ff; --muted: #a8a8c0;
+	--glass: rgba(10, 10, 16, 0.45); --radius: 20px;
+}
+html[data-theme="prism"] #clock-time { background: linear-gradient(90deg, #f472b6, #a78bfa, #38bdf8, #34d399); -webkit-background-clip: text; background-clip: text; color: transparent; }
+html[data-theme="prism"] .search .go, html[data-theme="prism"] button.primary { color: #111; }

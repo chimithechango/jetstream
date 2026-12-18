@@ -565,3 +565,84 @@ html[data-tone="light"] section.card, html[data-tone="light"] nav.side { box-sha
 }
 html[data-tone="light"] .settings-page .setting:hover { background: rgba(0, 0, 0, 0.035); }
 html[data-tone="light"] .settings-page .bg-options { background: color-mix(in srgb, var(--accent) 6%, rgba(0, 0, 0, 0.015)); }
+
+/* ---------- Lowercase interface (Settings › Lowercase text) ----------
+   Labels, buttons and headings in lowercase; what you type, history, chat messages, page
+   source and code keep their own case. */
+html.lc body, html.lc :is(button, select, option, input::placeholder, textarea::placeholder) { text-transform: lowercase; }
+html.lc :is(input, textarea, code, pre, kbd, [contenteditable], #eruda, #eruda *, .keep-case, .msg .text, .msg .who, .msg .who *, .list .item .grow, .list .item .grow *, #url) { text-transform: none; }
+
+/* More themes on the built-in pages (see themes.css) */
+html[data-theme="pixel"] {
+	--bg: #0b1324; --panel: #14213d; --panel-2: #1b2b4f; --glass: #14213d; --glass-2: rgba(94, 200, 255, 0.08);
+	--line: #2a3b63; --line-strong: #f4f8ff; --text: #f4f8ff; --muted: #9fb3d9; --radius: 0px; --shadow: 4px 4px 0 #000;
+	--font: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+html[data-theme="pixel"] *, html[data-theme="pixel"] *::before, html[data-theme="pixel"] *::after { border-radius: 0 !important; }
+html[data-theme="pixel"] :is(section.card, nav.side, .hero, .game, .theme-card) { border: 3px solid #000 !important; box-shadow: 4px 4px 0 #000 !important; }
+html[data-theme="pixel"] button.primary, html[data-theme="pixel"] a.btn-like { color: #000; }
+html[data-theme="gameboy"] {
+	--bg: #9bbc0f; --panel: #8bac0f; --panel-2: #8bac0f; --glass: #8bac0f; --glass-2: rgba(15, 56, 15, 0.08);
+	--line: rgba(15, 56, 15, 0.25); --line-strong: #0f380f; --text: #0f380f; --muted: #306230; --radius: 0px; --shadow: 3px 3px 0 #306230;
+	--font: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+html[data-theme="gameboy"] *, html[data-theme="gameboy"] *::before, html[data-theme="gameboy"] *::after { border-radius: 0 !important; }
+html[data-theme="gameboy"] :is(section.card, nav.side, .hero, .game) { border: 3px solid #0f380f !important; }
+html[data-theme="gameboy"] button.primary, html[data-theme="gameboy"] a.btn-like { background: #0f380f; border-color: #0f380f; color: #9bbc0f; }
+html[data-theme="vaporwave"] {
+	--bg: #1a0633; --panel: #2d0b4e; --panel-2: #3a1162; --glass: rgba(45, 11, 78, 0.62); --glass-2: rgba(255, 113, 206, 0.08);
+	--line: rgba(255, 113, 206, 0.25); --line-strong: rgba(1, 205, 254, 0.45); --text: #fff0fb; --muted: #c9a6e6; --radius: 4px;
+	--shadow: 0 0 22px rgba(255, 113, 206, 0.25);
+}
+html[data-theme="vaporwave"] h1 { font-style: italic; text-shadow: 0 0 16px rgba(255, 113, 206, 0.7); }
+html[data-theme="vaporwave"] button.primary, html[data-theme="vaporwave"] a.btn-like { color: #1a0633; }
+html[data-theme="cyberpunk"] {
+	--bg: #000; --panel: #0d0d0d; --panel-2: #151515; --glass: rgba(10, 10, 10, 0.88); --glass-2: rgba(252, 238, 10, 0.06);
+	--line: rgba(252, 238, 10, 0.2); --line-strong: rgba(252, 238, 10, 0.6); --text: #fcee0a; --muted: #b7ad2c; --radius: 0px; --shadow: none;
+	--font: "Bahnschrift", "Arial Narrow", ui-sans-serif, sans-serif;
+}
+html[data-theme="cyberpunk"] *, html[data-theme="cyberpunk"] *::before, html[data-theme="cyberpunk"] *::after { border-radius: 0 !important; }
+html[data-theme="cyberpunk"] :is(section.card, nav.side, .hero) { clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px)); }
+html[data-theme="cyberpunk"] h1 { text-shadow: 2px 0 #00f0ff, -2px 0 #ff003c; }
+html[data-theme="cyberpunk"] button.primary, html[data-theme="cyberpunk"] a.btn-like { color: #000; }
+html[data-theme="sakura"] {
+	--bg: #1a0a1a; --panel: #2a1027; --panel-2: #361533; --glass: rgba(42, 16, 39, 0.62); --glass-2: rgba(255, 183, 213, 0.07);
+	--line: rgba(255, 183, 213, 0.16); --line-strong: rgba(255, 183, 213, 0.34); --text: #fff0f6; --muted: #d9a9c0; --radius: 22px;
+}
+html[data-theme="sakura"] button.primary, html[data-theme="sakura"] a.btn-like { color: #3a0f2c; }
+html[data-theme="abyss"] {
+	--bg: #020b14; --panel: #06203a; --panel-2: #0a2a4a; --glass: rgba(3, 19, 34, 0.62); --glass-2: rgba(45, 226, 230, 0.06);
+	--line: rgba(45, 226, 230, 0.15); --line-strong: rgba(45, 226, 230, 0.34); --text: #dffcff; --muted: #84b8c4; --radius: 24px;
+}
+html[data-theme="abyss"] button.primary, html[data-theme="abyss"] a.btn-like { color: #021018; }
+html[data-theme="lava"] {
+	--bg: #160502; --panel: #3d1206; --panel-2: #4a170a; --glass: rgba(42, 10, 2, 0.62); --glass-2: rgba(255, 122, 24, 0.07);
+	--line: rgba(255, 122, 24, 0.18); --line-strong: rgba(255, 122, 24, 0.38); --text: #fff1e6; --muted: #e0a98a; --radius: 28px;
+}
+html[data-theme="lava"] button.primary, html[data-theme="lava"] a.btn-like { color: #2a0a02; }
+html[data-theme="galaxy"] {
+	--bg: #07051a; --panel: #161033; --panel-2: #1d1640; --glass: rgba(11, 8, 32, 0.62); --glass-2: rgba(167, 139, 250, 0.07);
+	--line: rgba(167, 139, 250, 0.16); --line-strong: rgba(167, 139, 250, 0.34); --text: #efeaff; --muted: #a99fd0; --radius: 20px;
+}
+html[data-theme="galaxy"] button.primary, html[data-theme="galaxy"] a.btn-like { color: #0b0820; }
+html[data-theme="blueprint"] {
+	--bg: #1d4e89; --panel: #1d4e89; --panel-2: #245a9a; --glass: rgba(29, 78, 137, 0.9); --glass-2: rgba(255, 255, 255, 0.07);
+	--line: rgba(255, 255, 255, 0.22); --line-strong: rgba(255, 255, 255, 0.7); --text: #fff; --muted: #b9d0ee; --radius: 2px; --shadow: none;
+	--font: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+html[data-theme="blueprint"] body::before {
+	background:
+		linear-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px) 0 0 / 100px 100px,
+		linear-gradient(90deg, rgba(255, 255, 255, 0.14) 1px, transparent 1px) 0 0 / 100px 100px,
+		linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px) 0 0 / 20px 20px,
+		linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px) 0 0 / 20px 20px, #1d4e89;
+}
+html[data-theme="blueprint"] :is(section.card, nav.side, .hero, .game) { border-style: dashed !important; }
+html[data-theme="blueprint"] button.primary, html[data-theme="blueprint"] a.btn-like { color: #163d6d; }
+html[data-theme="prism"] {
+	--bg: #000; --panel: #111018; --panel-2: #18171f; --glass: rgba(10, 10, 16, 0.62); --glass-2: rgba(255, 255, 255, 0.06);
+	--line: rgba(255, 255, 255, 0.1); --line-strong: rgba(255, 255, 255, 0.24); --text: #f5f5ff; --muted: #a8a8c0; --radius: 20px;
+}
+html[data-theme="prism"] h1 { background: linear-gradient(90deg, #f472b6, #a78bfa, #38bdf8, #34d399); -webkit-background-clip: text; background-clip: text; color: transparent; }
+html[data-theme="prism"] button.primary, html[data-theme="prism"] a.btn-like { color: #111; }
+html:is([data-theme="pixel"], [data-theme="gameboy"], [data-theme="cyberpunk"]) body::before { background: var(--bg); }

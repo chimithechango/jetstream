@@ -378,7 +378,7 @@ function render() {
 	} else if (q) {
 		// Search: Jetstream's own list first, then all of GameDistribution.
 		const own = GAMES.filter(match);
-		if (own.length) html += `<h2 class="group">In Jetstream's list</h2><div class="grid">${own.map(card).join("")}</div>`;
+		if (own.length) html += `<h2 class="group">In [jetstream]'s list</h2><div class="grid">${own.map(card).join("")}</div>`;
 		html += gdSearchHtml(q, null);
 	} else if (cat === "all") {
 		html += heroHtml();

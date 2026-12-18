@@ -81,7 +81,7 @@ $("del").addEventListener("click", () => {
 	render();
 });
 $("clear").addEventListener("click", () => {
-	if (!confirm("Delete all of your Jetstream history?")) return;
+	if (!confirm("Delete all of your [jetstream] history?")) return;
 	J.clearHistory();
 	selected.clear();
 	render();

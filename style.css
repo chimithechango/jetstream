@@ -73,7 +73,8 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 }
 #tabstrip { display: flex; align-items: center; gap: 6px; padding: 6px 8px 0; min-height: 42px; }
 .brand { display: flex; align-items: center; gap: 7px; font-weight: 700; padding: 0 8px 0 6px; white-space: nowrap; letter-spacing: -.01em; }
-.brand-mark { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; font-size: 13px; background: linear-gradient(135deg, var(--accent), #b388ff); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
+/* The [jetstream] logo: a pixel-art rain cloud. */
+.brand-mark { width: 24px; height: 24px; flex: none; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45)); }
 #tabs { display: flex; gap: 4px; min-width: 0; flex: 0 1 auto; overflow: hidden; padding: 2px; }
 .tab {
 	display: flex; align-items: center; gap: 8px; width: 200px; min-width: 64px; flex: 0 1 200px;
@@ -519,3 +520,9 @@ dialog code { background: rgba(0, 0, 0, 0.35); padding: 1px 4px; border-radius: 
 #dock-wrap.collapsed .dock { pointer-events: none; }
 html[data-tone="light"] .dock-btn:hover { background: rgba(0, 0, 0, 0.06); }
 @media (prefers-reduced-motion: reduce) { #dock-wrap, .dock-btn, .dock-toggle svg { transition: none; } }
+
+/* ---------- Lowercase interface (Settings › Lowercase text) ----------
+   Labels, buttons and headings show in lowercase. What you type, site addresses and titles,
+   and the devtools keep their own case. */
+html.lc body, html.lc :is(button, select, option, input::placeholder, textarea::placeholder) { text-transform: lowercase; }
+html.lc :is(input, textarea, code, pre, kbd, [contenteditable], #eruda, #eruda *, #status, .keep-case) { text-transform: none; }

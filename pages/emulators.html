@@ -13,68 +13,124 @@
 		nav.side .random { width: calc(100% - 8px); margin: 6px 4px 0; background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); font-weight: 600; }
 		nav.side .random:hover { background: color-mix(in srgb, var(--accent) 28%, transparent); }
 		.head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-		h2.group { font-size: 12.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-weight: 650; margin: 26px 4px 12px; }
-		.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+		h2.group { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); letter-spacing: .06em; font-weight: 650; margin: 30px 4px 12px; }
+		h2.group span { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--glass-2); border: 1px solid var(--line); letter-spacing: 0; }
+		/* "what do you want to play?": one chip per system */
+		.systems-wrap { margin: 2px 0 6px; }
+		.systems-wrap .label { font-size: 12px; color: var(--muted); margin: 0 2px 8px; }
+		.systems { display: flex; flex-wrap: wrap; gap: 6px; }
+		.systems button { padding: 5px 12px; font-size: 12.5px; font-weight: 550; }
+		.systems button.on { background: var(--accent); border-color: var(--accent); color: #0d1117; }
+
+		/* Featured emulator on a CRT */
+		.hero {
+			display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 28px; align-items: center; margin: 18px 0 8px; padding: 22px;
+			border-radius: calc(var(--radius) + 6px); border: 1px solid var(--line-strong); overflow: hidden; position: relative;
+			background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--c1) 30%, transparent), transparent 60%), var(--glass);
+			box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+		}
+		.crt {
+			cursor: pointer; padding: 16px 16px 10px; border-radius: 26px; position: relative;
+			background: linear-gradient(160deg, #3a3f4a, #1b1e25); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.12), inset 0 -6px 14px rgba(0, 0, 0, 0.5), 0 18px 40px rgba(0, 0, 0, 0.45);
+			transition: transform .2s;
+		}
+		.crt:hover { transform: translateY(-3px) rotate(-.4deg); }
+		.screen {
+			position: relative; aspect-ratio: 4 / 3; border-radius: 22px / 26px; overflow: hidden; display: grid; place-items: center; font-size: 64px;
+			background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.75), 0 0 0 3px #0b0d11;
+		}
+		.screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s; image-rendering: pixelated; }
+		.screen img.shown { opacity: 1; }
+		.screen:has(img.shown) .emoji { visibility: hidden; }
+		.scan { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px); mix-blend-mode: multiply; }
+		.glare { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 80% at 20% 0%, rgba(255, 255, 255, 0.18), transparent 55%), radial-gradient(130% 120% at 50% 50%, transparent 60%, rgba(0, 0, 0, 0.55)); }
+		.crt-foot { display: flex; align-items: center; gap: 8px; padding: 10px 6px 2px; color: #9aa3b2; font: 600 11px/1 ui-monospace, monospace; letter-spacing: .1em; }
+		.led { width: 7px; height: 7px; border-radius: 50%; background: #3b4250; display: inline-block; flex: none; }
+		.led.on, .game:hover .led { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+		.hero-body .kicker { font: 650 11.5px/1 ui-monospace, monospace; letter-spacing: .14em; color: var(--accent); }
+		.hero-body h2 { font-size: 34px; letter-spacing: -.02em; margin: 8px 0 6px; }
+		.hero-body p { color: var(--muted); margin: 0 0 16px; max-width: 46ch; }
+		.hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+		.hero-actions button { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; font-weight: 600; }
+		.hero-actions svg, .power svg { width: 15px; height: 15px; fill: currentColor; }
+		.steps { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 8px; }
+		.steps li { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+		.steps b { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; font: 700 11.5px/1 ui-monospace, monospace; color: var(--text); background: var(--glass-2); border: 1px solid var(--line-strong); }
+
+		/* Cards: a little screen with scanlines, a label and the systems it plays */
+		.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(214px, 1fr)); gap: 16px; }
 		.game {
 			position: relative; display: flex; flex-direction: column; text-align: left; overflow: hidden; padding: 0;
-			background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line-strong); border-radius: 20px;
-			color: var(--text); cursor: pointer; white-space: normal;
+			background: linear-gradient(180deg, color-mix(in srgb, var(--c1) 9%, rgba(255, 255, 255, 0.04)), rgba(255, 255, 255, 0.03));
+			border: 1px solid var(--line-strong); border-radius: 18px; color: var(--text); cursor: pointer; white-space: normal;
 			box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.07);
-			transition: transform .18s ease, border-color .15s, background .15s, box-shadow .18s;
+			transition: transform .18s ease, border-color .15s, box-shadow .18s;
 		}
-		.game:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: rgba(255, 255, 255, 0.09); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.38), 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent); }
+		.game::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, var(--c1), var(--c2)); opacity: .9; }
+		.game:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--c1) 60%, transparent); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.38), 0 0 24px color-mix(in srgb, var(--c1) 22%, transparent); }
 		.game:active { transform: translateY(-1px) scale(0.99); }
 		.game:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-		/* Picture area: the game's own picture once it loads, its emoji on a gradient until then. */
 		.art {
-			position: relative; aspect-ratio: 16 / 10; display: grid; place-items: center; font-size: 44px; margin: 6px 6px 0; border-radius: 15px; overflow: hidden;
-			background: linear-gradient(135deg, var(--c1), var(--c2));
+			position: relative; aspect-ratio: 16 / 10; display: grid; place-items: center; font-size: 44px; margin: 10px 10px 0; border-radius: 12px; overflow: hidden;
+			background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(0, 0, 0, 0.35);
 		}
-		.art img {
-			position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-			opacity: 0; transition: opacity .3s ease;
-		}
+		.art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s ease, transform .35s ease; }
 		.art img.shown { opacity: 1; }
-		/* Small square icons sit in the middle instead of being stretched. */
+		.game:hover .art img.shown:not(.icon) { transform: scale(1.05); }
 		.art img.icon { inset: 50% auto auto 50%; width: 72px; height: 72px; translate: -50% -50%; object-fit: contain; border-radius: 16px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35)); }
-		.art:has(img.shown:not(.icon)) .emoji { visibility: hidden; }
-		.art:has(img.shown.icon) .emoji { visibility: hidden; }
-		.info { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 14px; flex: 1; }
+		.art:has(img.shown) .emoji { visibility: hidden; }
+		.art .scan { opacity: .55; }
+		.power {
+			position: absolute; right: 10px; bottom: 10px; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+			background: var(--accent); color: #0d1117; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4); opacity: 0; transform: translateY(6px) scale(.9); transition: opacity .18s, transform .18s;
+		}
+		.game:hover .power, .game:focus-visible .power { opacity: 1; transform: none; }
+		.info { display: flex; flex-direction: column; gap: 5px; padding: 12px 14px 14px; flex: 1; }
 		.name { font-weight: 650; font-size: 15.5px; letter-spacing: -.01em; }
-		.desc { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
-		.tag { color: var(--muted); font-size: 11.5px; margin-top: auto; padding-top: 6px; opacity: .8; }
+		.desc { color: var(--muted); font-size: 12.5px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+		.sys { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+		.sys span { font: 600 10.5px/1 ui-monospace, monospace; padding: 4px 6px; border-radius: 6px; color: var(--text); background: var(--glass-2); border: 1px solid var(--line); }
+		.tag { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11.5px; margin-top: auto; padding-top: 8px; }
 		.fav {
-			position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; padding: 0; border-radius: 50%;
-			background: rgba(10, 14, 22, 0.45); border: 1px solid rgba(255, 255, 255, 0.25); color: #fff; font-size: 16px; line-height: 30px; z-index: 1;
+			position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; padding: 0; border-radius: 50%;
+			background: rgba(10, 14, 22, 0.5); border: 1px solid rgba(255, 255, 255, 0.25); color: #fff; font-size: 16px; line-height: 30px; z-index: 1;
 			backdrop-filter: blur(10px) saturate(150%); -webkit-backdrop-filter: blur(10px) saturate(150%);
 			opacity: 0; transition: opacity .15s;
 		}
 		.game:hover .fav, .fav.on, .fav:focus-visible { opacity: 1; }
 		.fav.on { color: #ffd34d; }
 		.empty { color: var(--muted); padding: 30px 4px; }
-		.note { color: var(--muted); font-size: 12.5px; margin-top: 30px; }
+		.note { color: var(--muted); font-size: 12.5px; margin-top: 30px; padding: 12px 14px; border-radius: 12px; border: 1px dashed var(--line-strong); }
+		html[data-tone="light"] .crt-foot { color: #c3cad6; }
+		@media (prefers-reduced-motion: reduce) { .game, .crt, .art img, .power { transition: none; } .game:hover, .crt:hover { transform: none; } }
+		@media (max-width: 900px) { .hero { grid-template-columns: 1fr; } }
 		@media (max-width: 760px) {
 			nav.side .count, nav.side .sep { display: none; }
 			nav.side .random { width: auto; margin: 0; }
+			.hero { padding: 14px; gap: 16px; }
+			.hero-body h2 { font-size: 26px; }
+			.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+			.desc { display: none; }
 		}
 	</style>
 </head>
 <body>
 <div class="layout">
 	<nav class="side" id="nav">
-		<div class="title">Emulators</div>
-		<input id="q" type="search" placeholder="Search emulators" autocomplete="off" />
+		<div class="title">emulators</div>
+		<input id="q" type="search" placeholder="search emulators" autocomplete="off" />
 		<div id="cats"></div>
 		<div class="sep"></div>
-		<button id="random" class="random">🎲 Random emulator</button>
+		<button id="random" class="random">🎲 random emulator</button>
 	</nav>
 	<main class="content">
 		<div class="head">
-			<h1 id="heading">All emulators</h1>
+			<h1 id="heading">all emulators</h1>
 		</div>
-		<p class="lead">Old consoles and computers, running in your browser through Jetstream. Click one to open it; middle-click or Ctrl+click opens it in a new tab.</p>
+		<p class="lead">old consoles and computers, running in your browser through [jetstream]. click one to open it; middle-click or ctrl+click opens it in a new tab.</p>
+		<div class="systems-wrap"><div class="label">what do you want to play?</div><div class="systems" id="systems"></div></div>
 		<div id="list"></div>
-		<p class="note">Console emulators play games you load yourself: use copies of games you own. The computers and archives come with their own software. These are made and hosted by their own developers; Jetstream only opens them.</p>
+		<p class="note">console emulators play games you load yourself: use copies of games you own. the computers and archives come with their own software. these are made and hosted by their own developers; [jetstream] only opens them.</p>
 	</main>
 </div>
 	<div class="toast" id="toast"></div>

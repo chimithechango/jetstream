@@ -71,6 +71,7 @@ const DEFAULTS = {
 	swSpeed: 30,
 	swBlur: 30,
 	swParallax: true,
+	lowercase: true, // the interface in lowercase (what you type, addresses and history keep their case)
 	showRecent: true, // "Jump back in": recently visited sites on the start page
 	showClock: true,
 	clock24: false,
@@ -160,7 +161,7 @@ const INTERNAL_PAGES = {
 // Each theme sets colours (themes.css), accent and background; the layout is a separate setting and
 // stays as it is. Everything a theme sets can still be changed afterwards. "preview" colours draw its card in Settings.
 const THEMES = [
-	{ id: "jetstream", name: "Jetstream", desc: "Floating glass over the rain", tone: "dark", accent: "#8cc4ff", background: "rain", glass: true, liquidGlass: true, preview: ["#1d2a3a", "rgba(16,19,26,.8)", "#8cc4ff", "#e8edf4"] },
+	{ id: "jetstream", name: "[jetstream]", desc: "Floating glass over the rain", tone: "dark", accent: "#8cc4ff", background: "rain", glass: true, liquidGlass: true, preview: ["#1d2a3a", "rgba(16,19,26,.8)", "#8cc4ff", "#e8edf4"] },
 	{ id: "classic", name: "Classic", desc: "A plain desktop browser", tone: "dark", accent: "#8ab4f8", background: "color", bgColor1: "#2b2c30", bgColor2: "#1b1c1f", glass: false, liquidGlass: false, preview: ["#2b2c30", "#35363a", "#8ab4f8", "#e8eaed"] },
 	{ id: "daylight", name: "Daylight", desc: "Bright, light and airy", tone: "light", accent: "#2563eb", background: "color", bgColor1: "#dbe7fb", bgColor2: "#f4f7fc", glass: true, liquidGlass: false, preview: ["#e6eefb", "#ffffff", "#2563eb", "#0f172a"] },
 	{ id: "midnight", name: "Midnight", desc: "True black, nothing extra", tone: "dark", accent: "#ffffff", background: "none", glass: false, liquidGlass: false, preview: ["#000000", "#0d0d0d", "#ffffff", "#f5f5f5"] },
@@ -180,6 +181,16 @@ const THEMES = [
 	{ id: "mint", name: "Mint", desc: "Fresh light greens", tone: "light", accent: "#0f9d76", background: "color", bgColor1: "#d4f3e6", bgColor2: "#f3fbf7", glass: true, liquidGlass: false, preview: ["#d4f3e6", "#ffffff", "#0f9d76", "#0d2e24"] },
 	{ id: "lavender", name: "Lavender", desc: "Soft light violet", tone: "light", accent: "#7c5cff", background: "color", bgColor1: "#e4ddff", bgColor2: "#f7f5ff", glass: true, liquidGlass: false, preview: ["#e4ddff", "#ffffff", "#7c5cff", "#221a40"] },
 	{ id: "winter", name: "Winter", desc: "Snow falling on a frosty night", tone: "dark", accent: "#bfe3ff", background: "snow", bgColor1: "#2b3d5c", bgColor2: "#0c1424", glass: true, liquidGlass: false, preview: ["#2b3d5c", "#172338", "#bfe3ff", "#eef6ff"] },
+	{ id: "pixel", name: "Pixel", desc: "8-bit blocks and hard shadows", tone: "dark", accent: "#5ec8ff", background: "rain", glass: false, liquidGlass: false, preview: ["#14213d", "#0b1324", "#5ec8ff", "#f4f8ff"] },
+	{ id: "gameboy", name: "Game Boy", desc: "Four shades of green", tone: "light", accent: "#306230", background: "color", bgColor1: "#9bbc0f", bgColor2: "#8bac0f", glass: false, liquidGlass: false, preview: ["#9bbc0f", "#8bac0f", "#306230", "#0f380f"], extra: { bgGradient: false } },
+	{ id: "vaporwave", name: "Vaporwave", desc: "Sunset grid, pink and cyan", tone: "dark", accent: "#ff71ce", background: "synthwave", glass: true, liquidGlass: false, preview: ["#2d0b4e", "#1a0633", "#ff71ce", "#01cdfe"], extra: { fxUseAccent: false, fxColor: "#01cdfe", fxSpeed: 45, fxAmount: 50 } },
+	{ id: "cyberpunk", name: "Cyberpunk", desc: "Yellow on black, sharp edges", tone: "dark", accent: "#fcee0a", background: "matrix", glass: false, liquidGlass: false, preview: ["#000000", "#111111", "#fcee0a", "#00f0ff"], extra: { matrixColor: "#fcee0a", matrixChars: "hex", matrixRainbow: false, matrixGlow: true } },
+	{ id: "sakura", name: "Sakura", desc: "Pink petals at dusk", tone: "dark", accent: "#ffb7d5", background: "snow", bgColor1: "#4a1d3f", bgColor2: "#1a0a1a", glass: true, liquidGlass: false, preview: ["#4a1d3f", "#2a1027", "#ffb7d5", "#fff0f6"], extra: { snowBackdrop: "color", snowColor: "#ffc4dd", snowAmount: 35, snowSpeed: 25, snowSize: 30, snowWind: true, snowRotation: true } },
+	{ id: "abyss", name: "Abyss", desc: "Glowing lights in the deep sea", tone: "dark", accent: "#2de2e6", background: "fireflies", glass: true, liquidGlass: false, preview: ["#031322", "#06203a", "#2de2e6", "#dffcff"], extra: { fxUseAccent: true, fxSpeed: 35, fxAmount: 60 } },
+	{ id: "lava", name: "Lava", desc: "Molten blobs and warm glass", tone: "dark", accent: "#ff7a18", background: "blobs", glass: true, liquidGlass: false, preview: ["#2a0a02", "#3d1206", "#ff7a18", "#fff1e6"], extra: { fxUseAccent: true, fxSpeed: 40, fxAmount: 55 } },
+	{ id: "galaxy", name: "Galaxy", desc: "Planets that move with you", tone: "dark", accent: "#a78bfa", background: "parallax", glass: true, liquidGlass: false, preview: ["#0b0820", "#161033", "#a78bfa", "#efeaff"], extra: { parallaxScene: "space", fxUseAccent: true, parallaxAmount: 55 } },
+	{ id: "blueprint", name: "Blueprint", desc: "White lines on drafting blue", tone: "dark", accent: "#ffffff", background: "color", bgColor1: "#1d4e89", bgColor2: "#163d6d", glass: false, liquidGlass: false, preview: ["#1d4e89", "#173f70", "#ffffff", "#e8f1ff"] },
+	{ id: "prism", name: "Prism", desc: "Swirling fluid colours", tone: "dark", accent: "#f472b6", background: "fluid", glass: true, liquidGlass: false, preview: ["#000000", "#111018", "#f472b6", "#f5f5ff"], extra: { fluidAuto: 60, fluidBloom: true } },
 	{ id: "bubblegum", name: "Bubblegum", desc: "Soft pink, round everything", tone: "light", accent: "#e83e8c", background: "color", bgColor1: "#ffd1e6", bgColor2: "#fff0f7", glass: true, liquidGlass: false, preview: ["#ffd9ea", "#ffffff", "#e83e8c", "#4a1030"] },
 ];
 const LAYOUTS = ["floating", "classic", "compact", "bottom", "sidebar"];
@@ -189,6 +200,8 @@ function applyTheme(id) {
 	if (!t) return;
 	const patch = { theme: t.id, accent: t.accent, background: t.background, glass: t.glass, liquidGlass: t.liquidGlass, bgGradient: true };
 	if (t.bgColor1) Object.assign(patch, { bgColor1: t.bgColor1, bgColor2: t.bgColor2 });
+	// Some themes also set up their background (snow colour, scene, code colour...).
+	if (t.extra) Object.assign(patch, t.extra);
 	return updateSettings(patch);
 }
 
@@ -2887,6 +2900,7 @@ function applyLook() {
 	else delete root.dataset.theme;
 	root.dataset.tone = theme?.tone || "dark";
 	root.dataset.layout = LAYOUTS.includes(settings.layout) ? settings.layout : "floating";
+	root.classList.toggle("lc", settings.lowercase !== false);
 	// Built-in pages (Settings, Games, AI, History) follow the theme straight away.
 	for (const t of tabs) {
 		if (!t.internal) continue;
@@ -3130,7 +3144,7 @@ window.Jetstream = {
 	comboOf,
 	exportData: () => ({ app: "jetstream", version: VERSION, settings, shortcuts }),
 	importData(data) {
-		if (!data || data.app !== "jetstream") throw new Error("This isn't a Jetstream settings file.");
+		if (!data || data.app !== "jetstream") throw new Error("This isn't a [jetstream] settings file.");
 		if (Array.isArray(data.shortcuts)) Jetstream.setShortcuts(data.shortcuts);
 		return updateSettings({ ...DEFAULTS, ...data.settings });
 	},

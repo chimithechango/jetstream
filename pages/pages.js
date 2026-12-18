@@ -37,6 +37,7 @@
 		root.dataset.tone = t?.tone || "dark";
 		if (st.accent) root.style.setProperty("--accent", st.accent);
 		root.classList.toggle("no-glow", st.pageGlow === false);
+		root.classList.toggle("lc", st.lowercase !== false);
 		// Themes without liquid glass get plain panels here too.
 		if (window.LiquidGlass && root.classList.contains("lg-on")) window.LiquidGlass.setEnabled(st.liquidGlass !== false);
 	}

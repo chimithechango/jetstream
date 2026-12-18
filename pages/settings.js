@@ -3,7 +3,7 @@
 
 const J = parent.Jetstream;
 const $ = (id) => document.getElementById(id);
-if (!J) document.body.innerHTML = "<p style='padding:30px'>Open this page from Jetstream's ⚙ button.</p>";
+if (!J) document.body.innerHTML = "<p style='padding:30px'>Open this page from [jetstream]'s ⚙ button.</p>";
 
 function toast(msg) {
 	const t = $("toast");
@@ -330,13 +330,13 @@ async function refreshStats() {
 		<div class="stat"><div class="n">${st.blocked}</div><div class="k">ads and trackers blocked this session</div></div>`;
 	try {
 		const info = await J.cacheInfo();
-		$("cache-info").textContent = `${info.entries} files saved · about ${fmtBytes(info.usage)} used by Jetstream on this device`;
+		$("cache-info").textContent = `${info.entries} files saved · about ${fmtBytes(info.usage)} used by [jetstream] on this device`;
 	} catch {
 		$("cache-info").textContent = "Unavailable in this browser.";
 	}
 	$("conn-now").textContent = st.wisp ? `Connected to ${st.wisp} using ${st.transport}.` : "Not connected yet.";
 	$("about-stats").innerHTML = `
-		<div class="stat"><div class="n">${escapeHtml(J.VERSION)}</div><div class="k">Jetstream</div></div>
+		<div class="stat"><div class="n">${escapeHtml(J.VERSION)}</div><div class="k">[jetstream]</div></div>
 		<div class="stat"><div class="n">${escapeHtml(st.scramjet || "2.x")}</div><div class="k">Scramjet</div></div>
 		<div class="stat"><div class="n">${st.lite ? "Lite" : "Full"}</div><div class="k">current performance mode</div></div>`;
 }
@@ -348,7 +348,7 @@ $("lg-note").textContent = parent.LiquidGlass?.supported ? "" : " (not this brow
 function launcherUrl() {
 	const s = J.settings;
 	const home = new URL("../", location.href).href;
-	const code = `(()=>{var w=open("about:blank","_blank");if(!w){alert("Allow pop-ups for this site to open Jetstream.");return}
+	const code = `(()=>{var w=open("about:blank","_blank");if(!w){alert("Allow pop-ups for this site to open [jetstream].");return}
 var first=w.document,t0=Date.now();try{w.location.replace("about:blank")}catch(e){}
 (function go(){var d;try{d=w.document}catch(e){return}if((d===first||d.readyState!=="complete")&&Date.now()-t0<3000)return setTimeout(go,20);
 d.title=${JSON.stringify(s.cloakTitle || "New Tab")};var l=d.createElement("link");l.rel="icon";l.href=${JSON.stringify(s.cloakIcon || "data:,")};d.head.appendChild(l);
@@ -386,12 +386,12 @@ $("open-history").addEventListener("click", (e) => {
 	J.open("jetstream://history", { newTab: true });
 });
 $("history-clear").addEventListener("click", () => {
-	if (!confirm("Delete all of your Jetstream history?")) return;
+	if (!confirm("Delete all of your [jetstream] history?")) return;
 	J.clearHistory();
 	toast("History cleared.");
 });
 $("cookies-clear").addEventListener("click", async () => {
-	if (!confirm("Sign out of every site you've used through Jetstream?")) return;
+	if (!confirm("Sign out of every site you've used through [jetstream]?")) return;
 	await J.clearCookies();
 	toast("Cookies cleared.");
 });
@@ -637,7 +637,7 @@ $("search").addEventListener("input", () => {
 
 // ---------- Start ----------
 
-$("side-foot").textContent = "Jetstream " + J.VERSION;
+$("side-foot").textContent = "[jetstream] " + J.VERSION;
 
 renderGallery(); // also fills in every setting
 paintColorPreview();
