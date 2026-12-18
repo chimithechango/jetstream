@@ -35,6 +35,7 @@ const GAMES = [
 	{ name: "Wolfenstein 3D", url: IA + "wolf3dsw", img: "https://archive.org/services/img/wolf3dsw", cat: "classics", host: "id Software, 1992", emoji: "🏰", c: ["#64748b","#0f172a"], desc: "Escape Castle Wolfenstein in the first episode, the shareware release." },
 	{ name: "Duke Nukem 3D", url: IA + "3dduke13SW", img: "https://archive.org/services/img/3dduke13SW", cat: "classics", host: "3D Realms, 1996", emoji: "💥", c: ["#f59e0b","#450a0a"], desc: "L.A. Meltdown, the shareware episode." },
 	{ name: "Heretic", url: IA + "heretic-dos", img: "https://archive.org/services/img/heretic-dos", cat: "classics", host: "Raven Software, 1994", emoji: "🧙", c: ["#16a34a","#14081f"], desc: "Dark fantasy shooting: the shareware episode." },
+	{ name: "Galactix", url: IA + "galac13", img: "https://archive.org/services/img/galac13", cat: "classics", host: "Cygnus Software, 1992", emoji: "👾", c: ["#22d3ee","#0c0a2e"], desc: "Space-invaders-style shooting: the alien fleet is coming and you're Earth's last ship. Shareware." },
 	{ name: "Commander Keen", url: IA + "commander_keen_volume_one_131", img: "https://archive.org/services/img/commander_keen_volume_one_131", cat: "classics", host: "id Software, 1990", emoji: "🚀", c: ["#22c55e","#1e3a8a"], desc: "Marooned on Mars, the free first episode." },
 	{ name: "Duke Nukem II", url: IA + "msdos_DUKE2_shareware", img: "https://archive.org/services/img/msdos_DUKE2_shareware", cat: "classics", host: "Apogee, 1993", emoji: "🔫", c: ["#ef4444","#1e1b4b"], desc: "Side-scrolling action: the shareware episode." },
 	{ name: "Jill of the Jungle", url: IA + "jill1-sw", img: "https://archive.org/services/img/jill1-sw", cat: "classics", host: "Epic MegaGames, 1992", emoji: "🌴", c: ["#84cc16","#14532d"], desc: "The free first episode of the jungle platformer." },
@@ -43,6 +44,10 @@ const GAMES = [
 	{ name: "Lemmings", url: IA + "Lemmings_1020", img: "https://archive.org/services/img/Lemmings_1020", cat: "classics", host: "Psygnosis, 1991", emoji: "🐹", c: ["#60a5fa","#14532d"], desc: "The official demo: save the lemmings from themselves." },
 	{ name: "Scorched Earth", url: IA + "msdos_SCORCH15_shareware", img: "https://archive.org/services/img/msdos_SCORCH15_shareware", cat: "classics", host: "Wendell Hicken, 1991", emoji: "🎯", c: ["#f97316","#172554"], desc: "\"The mother of all games\": artillery duels with silly weapons." },
 	{ name: "One Must Fall 2097", url: IA + "omf20_zip", img: "https://archive.org/services/img/omf20_zip", cat: "classics", host: "Diversions Entertainment, 1994", emoji: "🤖", c: ["#a855f7","#0f172a"], desc: "Giant robot fighting, the shareware release." },
+	// Free NES games made by fans (homebrew), in the Internet Archive's NES emulator.
+	{ name: "Alter Ego", url: IA + "pouet_71667", img: "https://archive.org/services/img/pouet_71667", cat: "classics", host: "NES homebrew · Shiru, 2011", emoji: "🪞", c: ["#60a5fa","#1e1b4b"], desc: "A free NES puzzle platformer: swap places with your mirror twin. Won the DiHALT game contest." },
+	{ name: "Lawn Mower", url: IA + "lawn_mower_nes_game_by_shiru", img: "https://archive.org/services/img/lawn_mower_nes_game_by_shiru", cat: "classics", host: "NES homebrew · Shiru, 2011", emoji: "🌱", c: ["#4ade80","#14532d"], desc: "A free NES arcade game: mow every lawn before the fuel runs out." },
+	{ name: "Another NES Snake", url: IA + "snake_nes", img: "https://archive.org/services/img/snake_nes", cat: "classics", host: "NES homebrew · HotCoffee, 2021", emoji: "🐍", c: ["#a3e635","#1a2e05"], desc: "Snake, made for a real NES." },
 	// Action & arcade
 	{ name: "Subway Surfers", url: "https://poki.com/en/g/subway-surfers", cat: "action", emoji: "🏄", c: ["#ff9a3c", "#e2463f"], desc: "Dodge trains and grab coins in the endless runner." },
 	{ name: "Temple Run 2", url: "https://poki.com/en/g/temple-run-2", cat: "action", emoji: "🏃", c: ["#e0a43a", "#7a4a1d"], desc: "Run, jump and slide away from the temple guardian." },
@@ -506,7 +511,7 @@ function genresHtml() {
 
 // The Classics look: an arcade marquee over a scanlined screen.
 const RETRO_BANNER = `<div class="retro-banner" aria-hidden="true"><span class="coin">INSERT COIN</span><b>CLASSICS</b><span class="hi">HI-SCORE 999990</span></div>`;
-const RETRO_NOTE = "The DOS games are shareware episodes and official demos, which their publishers let anyone share, running in the Internet Archive's emulator: click the picture to switch it on. Nintendo and other console games aren't free to share; play cartridges you own in chimiNES or on the Emulators page.";
+const RETRO_NOTE = "The DOS games are shareware episodes and official demos, which their publishers let anyone share, running in the Internet Archive's emulator: click the picture to switch it on. The NES games are free homebrew made by fans. Nintendo's own games (Super Mario and the rest) and Space Invaders aren't free to share; play cartridges you own in chimiNES or on the Emulators page.";
 
 // A row of games that scrolls sideways, with "See all" for the whole category.
 function shelf(label, list, catId, style = "") {
