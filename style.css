@@ -75,7 +75,8 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .brand { display: flex; align-items: center; gap: 7px; font-weight: 700; padding: 0 8px 0 6px; white-space: nowrap; letter-spacing: -.01em; }
 /* The [jetstream] logo: a pixel-art rain cloud. */
 .brand-mark { width: 24px; height: 24px; flex: none; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45)); }
-#tabs { display: flex; gap: 4px; min-width: 0; flex: 0 1 auto; overflow: hidden; padding: 2px; }
+#tabs { display: flex; gap: 4px; min-width: 0; flex: 0 1 auto; overflow: auto hidden; scrollbar-width: none; padding: 2px; }
+#tabs::-webkit-scrollbar { display: none; }
 .tab {
 	display: flex; align-items: center; gap: 8px; width: 200px; min-width: 64px; flex: 0 1 200px;
 	padding: 6px 6px 6px 12px; border-radius: 10px; cursor: pointer; color: var(--muted);
@@ -91,6 +92,47 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .tab .close:hover { background: rgba(255, 255, 255, 0.12); opacity: 1; }
 .tab.loading .fav { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.tab { position: relative; }
+
+/* Pinned tabs: just the icon, always at the start. */
+.pins { display: flex; gap: 4px; flex: none; }
+#tabs .tab.pinned { flex: none; width: 38px; min-width: 0; height: 100%; justify-content: center; gap: 0; padding: 6px 0; }
+.tab.pinned .title { display: none; }
+
+/* Tab islands: tabs that belong together, on a strip of their own colour. --n: tabs showing, --h: least room for the handle. */
+.island {
+	display: flex; gap: 2px; flex: 0 1 auto; min-width: calc(var(--n) * 66px + var(--h, 22px)); border-radius: min(var(--radius), 12px);
+	background: color-mix(in srgb, var(--ic) 20%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ic) 55%, transparent);
+}
+.island .tab { flex-shrink: 10; } /* tabs give up room before the name does */
+.island.collapsed { min-width: max-content; }
+.island.collapsed .island-h { flex: none; }
+.island.collapsed .tab { flex: 0 0 150px; width: 150px; }
+.island-h {
+	display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; max-width: 150px; overflow: hidden; padding: 0 8px; border: 0; background: none; cursor: pointer;
+	border-radius: min(var(--radius), 12px); color: var(--text); font-size: 12px; font-weight: 650; box-shadow: none;
+}
+.island-h:hover { background: color-mix(in srgb, var(--ic) 28%, transparent); }
+.island-h i { width: 4px; height: 16px; border-radius: 2px; background: var(--ic); flex: none; transition: height .15s, width .15s; }
+.island.collapsed .island-h i { width: 8px; height: 8px; border-radius: 50%; }
+.island-h b { font-weight: 650; opacity: .75; font-variant-numeric: tabular-nums; }
+.island-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.island-h .mini, .island-h svg { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+.island-colors { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+#island-dialog .island-colors label { margin: 0; display: block; }
+#island-dialog .island-colors input {
+	appearance: none; -webkit-appearance: none; display: block; width: 28px; height: 28px; margin: 0; padding: 0; border: 0; cursor: pointer;
+	border-radius: 50% !important; background: var(--ic) !important; box-shadow: none;
+}
+#island-dialog .island-colors input:checked { box-shadow: 0 0 0 3px var(--dialog, #161b24), 0 0 0 5px var(--ic); }
+#island-dialog .island-colors input:focus-visible { outline: 2px solid var(--text); outline-offset: 6px; }
+.ctx .dot { display: block; width: 10px; height: 10px; border-radius: 50%; margin: auto; }
+
+/* Dragging tabs */
+#drop-mark { position: fixed; z-index: 9999; border-radius: 2px; background: var(--accent); box-shadow: 0 0 8px var(--accent); pointer-events: none; }
+#drop-mark[hidden] { display: none; }
+#tabs .tab.drop-onto { outline: 2px dashed var(--accent); outline-offset: -2px; }
+.dragging-tab #viewport iframe { pointer-events: none; }
 
 .icon-btn { background: none; border: 1px solid transparent; padding: 0; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
 .icon-btn:hover { background: rgba(255, 255, 255, 0.1); border-color: transparent; color: var(--text); }

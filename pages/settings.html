@@ -59,8 +59,12 @@
 				<div class="control"><select data-key="lang" id="lang"></select></div>
 			</div>
 			<div class="setting">
-				<div class="label"><b>Reopen tabs on startup</b><small>Open the tabs you had last time.</small></div>
+				<div class="label"><b>Reopen tabs on startup</b><small>Open the tabs you had last time. Pinned tabs always come back.</small></div>
 				<div class="control"><input type="checkbox" class="switch" data-key="restoreTabs" /></div>
+			</div>
+			<div class="setting">
+				<div class="label"><b>Make tab islands automatically</b><small>A link you open in a new tab is grouped with the page it came from. You can always make islands yourself: drag a tab onto another, or right-click it.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="autoIslands" /></div>
 			</div>
 			<div class="setting">
 				<div class="label"><b>Open shortcuts in a new tab</b></div>
@@ -634,6 +638,7 @@
 				<kbd>Alt + D</kbd><span>Add or remove the page from shortcuts</span>
 				<kbd>Alt + Y</kbd><span>History</span>
 				<kbd>Alt + P</kbd><span>Games</span>
+				<kbd>Alt + Shift + P</kbd><span>Pin or unpin the tab</span>
 				<kbd>Alt + I</kbd><span>AI</span>
 				<kbd>Alt + Shift + I</kbd><span>Devtools for this page (or right-click → Inspect)</span>
 				<kbd>Alt + G</kbd><span>Liquid glass on / off</span>

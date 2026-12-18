@@ -166,6 +166,19 @@
 		</form>
 	</dialog>
 
+	<!-- Name and colour of a tab island -->
+	<dialog id="island-dialog">
+		<form method="dialog">
+			<h2>Tab island</h2>
+			<label>Name <input id="island-name" type="text" maxlength="24" placeholder="Optional" autocomplete="off" /></label>
+			<div id="island-colors" class="island-colors" role="radiogroup" aria-label="Colour"></div>
+			<div class="row">
+				<button value="cancel" formnovalidate>Cancel</button>
+				<button value="save" class="primary">Save</button>
+			</div>
+		</form>
+	</dialog>
+
 	<!-- VPN: pick the relay server sites see you coming from -->
 	<dialog id="vpn-dialog">
 		<form method="dialog">

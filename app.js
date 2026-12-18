@@ -10,6 +10,7 @@ const DEFAULTS = {
 	customSearch: "",
 	lang: "auto",
 	restoreTabs: false,
+	autoIslands: true, // links opened in a new tab share an island with the page they came from
 	saveHistory: true,
 	shortcutsNewTab: false,
 	confirmLeave: false,
@@ -1058,12 +1059,14 @@ let tabs = [];
 let activeTab = null;
 let nextTabId = 1;
 
-function newTab(input, { background = false } = {}) {
+// opener: the tab a link was opened from; the new tab goes next to it, in its island.
+// near: goes next to that tab (a duplicate). pinned, island: where a restored tab belongs.
+function newTab(input, { background = false, opener = null, near = null, pinned = false, island = null } = {}) {
 	const iframe = document.createElement("iframe");
 	iframe.hidden = true;
 	iframe.setAttribute("allow", "fullscreen; autoplay; clipboard-read; clipboard-write; encrypted-media; picture-in-picture");
 	els.viewport.appendChild(iframe);
-	const tab = { id: nextTabId++, iframe, frame: null, url: null, internal: null, title: "New Tab", icon: null, iconTried: new Set(), loading: false };
+	const tab = { id: nextTabId++, iframe, frame: null, url: null, internal: null, title: "New Tab", icon: null, iconTried: new Set(), loading: false, pinned, island };
 	iframe.addEventListener("load", () => {
 		tab.loading = false;
 		if (tab.pending) checkLoaded(tab);
@@ -1074,7 +1077,7 @@ function newTab(input, { background = false } = {}) {
 		syncTab(tab);
 		checkPagesCase(tab);
 	});
-	tabs.push(tab);
+	placeTab(tab, opener, near);
 	if (!background || !activeTab) selectTab(tab);
 	else renderTabs();
 	if (input) navigate(tab, input);
@@ -1085,6 +1088,9 @@ function newTab(input, { background = false } = {}) {
 function closeTab(tab) {
 	const i = tabs.indexOf(tab);
 	if (i < 0) return;
+	// The tab shown next: the one after it, or the one before when only that is in the same island.
+	const after = tabs[i + 1], before = tabs[i - 1];
+	const next = tab.island && after?.island !== tab.island && before?.island === tab.island ? before : after || before;
 	// Closing either side of a split ends the split; the other tab stays open.
 	if (splitPair?.includes(tab)) {
 		const other = splitPair.find((t) => t !== tab);
@@ -1095,9 +1101,15 @@ function closeTab(tab) {
 	tab.iframe.remove();
 	tabs.splice(i, 1);
 	if (!tabs.length) return newTab();
-	if (activeTab === tab) selectTab(tabs[Math.min(i, tabs.length - 1)]);
+	if (activeTab === tab) selectTab(next);
 	else renderTabs();
 	saveOpenTabs();
+}
+
+// Closing by keyboard or middle-click skips pinned tabs, which are easy to lose that way.
+function closeTabUnlessPinned(tab) {
+	if (tab?.pinned) return flashTip("This tab is pinned. Right-click it to unpin or close it.");
+	closeTab(tab);
 }
 
 function selectTab(tab) {
@@ -1145,11 +1157,15 @@ async function navigate(tab, input) {
 		return;
 	}
 
+	tab.opening = url; // still saved with the open tabs if the proxy is slow to start, or can't
+	saveOpenTabs();
 	try {
 		await ensureBooted();
 	} catch {
 		return;
 	}
+	tab.opening = null;
+	if (!tabs.includes(tab)) return; // closed meanwhile
 	if (!tab.frame) tab.frame = createFrame(tab.iframe);
 	tab.internal = null;
 	tab.direct = false;
@@ -1312,6 +1328,7 @@ function openInternal(name) {
 }
 
 function goHome(tab) {
+	tab.opening = null;
 	tab.greeting = null;
 	tab.url = null;
 	tab.internal = null;
@@ -1434,31 +1451,281 @@ function update() {
 	saveOpenTabs();
 }
 
+// Saved as { url, pinned, island }. Pinned tabs always come back; the rest only with "Reopen tabs".
 function saveOpenTabs() {
-	const urls = tabs.map((t) => t.url).filter((u) => u && !u.startsWith("jetstream://"));
-	localStorage.setItem("jetstream:tabs", JSON.stringify(urls));
+	const list = tabs.filter((t) => (t.url || t.opening) && t.internal !== "source" && (t.pinned || !t.internal)).map((t) => {
+		const i = islands.get(t.island);
+		return { url: t.opening || t.url, pinned: t.pinned || undefined, island: i && { id: i.id, name: i.name, color: i.color, collapsed: i.collapsed, auto: i.auto } };
+	});
+	localStorage.setItem("jetstream:tabs", JSON.stringify(list));
 }
 
+// ---------- Pinned tabs and tab islands ----------
+// Pinned tabs sit first, as icons only. An island is a run of tabs that belong together, with a
+// colour, an optional name, and a handle that folds it up. tab.island holds the island's id.
+const ISLAND_COLORS = ["#4f9cff", "#34c77b", "#f5a524", "#f0568c", "#a275ff", "#22c3d6", "#ff7a45", "#a3b1c2"];
+const islands = new Map(); // id -> { id, name, color, collapsed, auto }
+const inIsland = (id) => tabs.filter((t) => t.island === id);
+
+function createIsland(props = {}) {
+	const id = props.id && !islands.has(props.id) ? props.id : "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+	// The least used colour, so neighbouring islands look different.
+	const used = [...islands.values()].map((i) => i.color);
+	const color = ISLAND_COLORS.slice().sort((a, b) => used.filter((c) => c === a).length - used.filter((c) => c === b).length)[0];
+	const island = { name: "", color, collapsed: false, auto: false, ...props, id };
+	islands.set(id, island);
+	return island;
+}
+
+function placeTab(tab, opener, near) {
+	if (opener && !opener.pinned && settings.autoIslands && tabs.includes(opener)) {
+		opener.island ||= createIsland({ auto: true }).id;
+		tab.island = opener.island;
+		return tabs.splice(tabs.lastIndexOf(inIsland(opener.island).pop()) + 1, 0, tab);
+	}
+	if (near && !near.pinned && tabs.includes(near)) {
+		tab.island = near.island;
+		return tabs.splice(tabs.indexOf(near) + 1, 0, tab);
+	}
+	tabs.push(tab);
+}
+
+// Keeps the order right: pinned tabs first, each island's tabs together. Empty islands go, and so
+// do automatic ones down to a single tab.
+function tidyTabs() {
+	for (const t of tabs) if (t.pinned || !islands.has(t.island)) t.island = null;
+	for (const i of [...islands.values()]) {
+		const members = inIsland(i.id);
+		if (members.length > (i.auto && !i.name ? 1 : 0)) continue;
+		for (const t of members) t.island = null;
+		islands.delete(i.id);
+	}
+	const list = tabs.filter((t) => t.pinned);
+	for (const t of tabs) {
+		if (list.includes(t)) continue;
+		list.push(...(t.island ? inIsland(t.island) : [t]));
+	}
+	if (list.some((t, i) => t !== tabs[i])) tabs = list;
+}
+function tabsChanged() {
+	renderTabs();
+	saveOpenTabs();
+}
+
+function pinTab(tab, on = !tab.pinned) {
+	if (on && !tab.url) return flashTip("Open a page first, then pin its tab.");
+	tab.pinned = on;
+	tab.island = null;
+	tabsChanged();
+}
+function groupTabs(list, id) {
+	id ||= createIsland().id;
+	for (const t of list) {
+		t.pinned = false;
+		t.island = id;
+	}
+	tabsChanged();
+	return islands.get(id);
+}
+function leaveIsland(tab) {
+	// Goes just after its old island.
+	const last = inIsland(tab.island).filter((t) => t !== tab).pop();
+	tab.island = null;
+	if (last) moveTabs([tab], last, true);
+	tabsChanged();
+}
+function ungroup(id) {
+	for (const t of inIsland(id)) t.island = null;
+	tabsChanged();
+}
+function foldIsland(id) {
+	const i = islands.get(id);
+	if (!i) return;
+	i.collapsed = !i.collapsed;
+	tabsChanged();
+}
+const islandLabel = (i) => i.name || `Island with ${clip(inIsland(i.id)[0]?.title || "tabs", 22)}`;
+
+let editingIsland = null;
+function editIsland(id) {
+	const i = islands.get(id);
+	if (!i) return;
+	editingIsland = id;
+	$("island-name").value = i.name;
+	$("island-colors").innerHTML = ISLAND_COLORS.map((c, n) =>
+		`<label style="--ic:${c}"><input type="radio" name="island-color" value="${c}" aria-label="Colour ${n + 1}"${c === i.color ? " checked" : ""} /></label>`).join("");
+	$("island-dialog").returnValue = "";
+	$("island-dialog").showModal();
+	$("island-name").select();
+}
+$("island-dialog").addEventListener("close", () => {
+	const i = islands.get(editingIsland);
+	if (!i || $("island-dialog").returnValue !== "save") return;
+	i.name = $("island-name").value.trim();
+	i.color = $("island-colors").querySelector("input:checked")?.value || i.color;
+	tabsChanged();
+});
+
+// Moves tabs to just before or after another one.
+function moveTabs(list, ref, after) {
+	if (list.includes(ref)) return;
+	const rest = tabs.filter((t) => !list.includes(t));
+	rest.splice(ref ? rest.indexOf(ref) + (after ? 1 : 0) : rest.length, 0, ...list);
+	tabs = rest;
+}
+
+// Dragging: a tab between others moves it there (joining their island, or the pinned tabs), a tab
+// onto the middle of another makes an island of the two, and a handle moves the whole island.
+let dragged = null; // { tab } or { island }
+const dropMark = document.createElement("div");
+dropMark.id = "drop-mark";
+dropMark.hidden = true;
+document.body.appendChild(dropMark);
+function dropSpot(e) {
+	const el = e.target.closest?.(".tab, .island-h");
+	const upright = getComputedStyle(els.tabs).flexDirection === "column";
+	if (!el) {
+		// Past the last tab means the end; in a gap between tabs, keep the last spot.
+		const end = els.tabs.lastElementChild.getBoundingClientRect();
+		return (upright ? e.clientY > end.bottom : e.clientX > end.right) ? { end: true } : dragged.spot || null;
+	}
+	const r = el.getBoundingClientRect();
+	const at = upright ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width;
+	if (el.matches(".island-h")) return { el, r, upright, island: el.dataset.island, after: false };
+	const tab = tabFromEl(el);
+	const upright2 = upright && !tab.pinned; // pinned tabs run left to right even in the sidebar
+	const pos = upright && tab.pinned ? (e.clientX - r.left) / r.width : at;
+	const canJoin = dragged.tab && dragged.tab !== tab && !tab.pinned && !tab.island;
+	return { el, r, upright: upright2, tab, after: pos > 0.5, onto: canJoin && pos > 0.3 && pos < 0.7 };
+}
+function showDropMark(s) {
+	els.tabs.querySelector(".drop-onto")?.classList.remove("drop-onto");
+	if (s?.onto) s.el.classList.add("drop-onto");
+	dropMark.hidden = !s || s.end || s.onto;
+	if (dropMark.hidden) return;
+	const { r } = s;
+	Object.assign(dropMark.style, s.upright
+		? { left: r.left + "px", top: (s.after ? r.bottom : r.top) - 1 + "px", width: r.width + "px", height: "3px" }
+		: { left: (s.after ? r.right : r.left) - 1 + "px", top: r.top + "px", width: "3px", height: r.height + "px" });
+}
+function dropAt(s) {
+	if (dragged.island) {
+		const list = inIsland(dragged.island);
+		if (s.end) moveTabs(list, null);
+		else {
+			// Whole islands go around other islands and after the pinned tabs, never inside them.
+			const id = s.island || s.tab.island;
+			if (id === dragged.island) return;
+			const group = id ? inIsland(id) : [s.tab];
+			moveTabs(list, s.after ? group.at(-1) : group[0], s.after);
+		}
+		return;
+	}
+	const { tab } = dragged;
+	if (s.tab === tab) return;
+	if (s.end) {
+		tab.pinned = false;
+		tab.island = null;
+		return moveTabs([tab], null);
+	}
+	if (s.onto) {
+		moveTabs([tab], s.tab, true);
+		return void groupTabs([s.tab, tab]);
+	}
+	const ref = s.tab || inIsland(s.island).find((t) => t !== tab);
+	if (!ref) return;
+	if (ref.pinned && !tab.url) return flashTip("Open a page first, then pin its tab.");
+	moveTabs([tab], ref, s.after);
+	tab.pinned = ref.pinned;
+	tab.island = ref.island;
+}
+function endDrag() {
+	dragged = null;
+	showDropMark(null);
+	document.documentElement.classList.remove("dragging-tab");
+}
+els.tabs.addEventListener("dragstart", (e) => {
+	const el = e.target.closest?.(".tab, .island-h");
+	if (!el) return;
+	dragged = el.matches(".tab") ? { tab: tabFromEl(el) } : { island: el.dataset.island };
+	e.dataTransfer.effectAllowed = "move";
+	e.dataTransfer.setData("text/plain", (dragged.tab && pageAddress(dragged.tab)) || "[jetstream]");
+	document.documentElement.classList.add("dragging-tab");
+});
+$("tabstrip").addEventListener("dragover", (e) => {
+	if (!dragged) return;
+	e.preventDefault();
+	e.dataTransfer.dropEffect = "move";
+	showDropMark((dragged.spot = dropSpot(e)));
+});
+$("tabstrip").addEventListener("dragleave", (e) => {
+	if (dragged && !$("tabstrip").contains(e.relatedTarget)) showDropMark(null);
+});
+$("tabstrip").addEventListener("drop", (e) => {
+	if (!dragged) return;
+	e.preventDefault();
+	const spot = dropSpot(e);
+	if (spot) dropAt(spot);
+	endDrag();
+	tabsChanged();
+});
+els.tabs.addEventListener("dragend", () => {
+	if (!dragged) return;
+	endDrag();
+	renderTabs(); // anything that changed while dragging
+});
+// More tabs than fit: the wheel scrolls them sideways.
+els.tabs.addEventListener("wheel", (e) => {
+	if (els.tabs.scrollWidth <= els.tabs.clientWidth || e.deltaX) return;
+	els.tabs.scrollLeft += e.deltaY;
+	e.preventDefault();
+}, { passive: false });
+
 const TAB_GLASS = { bezel: 10, refract: false, specular: 0.6, tint: "rgba(255, 255, 255, 0.06)" };
-let lastTabsHtml = null;
+let lastTabsHtml = null, lastShownTab = null;
 function renderTabs() {
-	const html = tabs.map((t) => {
+	if (dragged) return; // redrawing would drop the tab being dragged; dragend does it
+	tidyTabs();
+	const iconOf = (t, cls) => {
 		const page = t.internal && INTERNAL_PAGES[t.internal];
-		const icon = page ? ICONS[page.icon] : t.icon ? `<img class="fav" alt="" src="${t.icon}" />` : ICONS.globe;
+		return page ? ICONS[page.icon] : t.icon ? `<img class="${cls}" alt="" draggable="false" src="${t.icon}" />` : ICONS.globe;
+	};
+	const tabHtml = (t) => {
+		const icon = iconOf(t, "fav");
 		const title = escapeHtml(t.title);
 		const inSplit = splitPair?.includes(t) ? (t === splitPair[0] ? " split split-l" : " split split-r") : "";
-		return `<div class="tab${t === activeTab ? " active" : ""}${t.loading ? " loading" : ""}${inSplit}" role="tab" data-id="${t.id}" title="${title}">
+		return `<div class="tab${t === activeTab ? " active" : ""}${t.loading ? " loading" : ""}${t.pinned ? " pinned" : ""}${inSplit}" role="tab" aria-selected="${t === activeTab}" draggable="true" data-id="${t.id}" title="${title}${t.pinned ? " (pinned)" : ""}">
 			${icon}<span class="title">${title}</span>
-			<button class="close" aria-label="Close tab">${ICONS.close}</button>
+			${t.pinned ? "" : `<button class="close" aria-label="Close tab">${ICONS.close}</button>`}
 		</div>`;
-	}).join("");
+	};
+	const islandHtml = (i) => {
+		const members = inIsland(i.id);
+		// A folded island still shows the tab you're on.
+		const shown = i.collapsed ? members.filter((t) => t === activeTab) : members;
+		const name = escapeHtml(i.name), label = `${name || "Tab island"}, ${members.length} tab${members.length === 1 ? "" : "s"}`;
+		const icons = i.collapsed && !name ? members.filter((t) => t !== activeTab).slice(0, 3).map((t) => iconOf(t, "mini")).join("") : "";
+		return `<div class="island${i.collapsed ? " collapsed" : ""}" role="group" aria-label="${label}" style="--ic:${escapeHtml(i.color)};--n:${shown.length}${name ? ";--h:72px" : ""}">
+			<button class="island-h" type="button" draggable="true" data-island="${escapeHtml(i.id)}" aria-expanded="${!i.collapsed}" aria-label="${label}" title="${label}. Click to ${i.collapsed ? "open" : "fold"}, right-click for more">
+				<i></i>${name ? `<span class="island-name">${name}</span>` : icons}${i.collapsed ? `<b>${members.length}</b>` : ""}
+			</button>${shown.map(tabHtml).join("")}</div>`;
+	};
+	const pins = tabs.filter((t) => t.pinned);
+	let html = pins.length ? `<div class="pins">${pins.map(tabHtml).join("")}</div>` : "";
+	const done = new Set();
+	for (const t of tabs) {
+		if (t.pinned || done.has(t.island)) continue;
+		if (t.island) done.add(t.island);
+		html += t.island ? islandHtml(islands.get(t.island)) : tabHtml(t);
+	}
 	// Compared with what was last drawn (the glass adds classes and styles to the live elements).
 	if (lastTabsHtml !== html) {
 		lastTabsHtml = html;
-		for (const el of els.tabs.children) LiquidGlass.detach(el);
+		for (const el of els.tabs.querySelectorAll(".tab")) LiquidGlass.detach(el);
 		els.tabs.innerHTML = html;
 		// Liquid glass rim on each tab (no per-frame filter, so any number of tabs stays cheap).
-		for (const el of els.tabs.children) LiquidGlass.attach(el, TAB_GLASS);
+		for (const el of els.tabs.querySelectorAll(".tab")) LiquidGlass.attach(el, TAB_GLASS);
+		els.tabs.querySelectorAll("img.mini").forEach((img) => img.addEventListener("error", () => img.remove()));
 		els.tabs.querySelectorAll("img.fav").forEach((img) => {
 			const t = tabFromEl(img.closest(".tab"));
 			img.addEventListener("load", () => t?.url && rememberIcon(t.url, img.getAttribute("src"), true));
@@ -1473,10 +1740,16 @@ function renderTabs() {
 			});
 		});
 	}
+	if (lastShownTab !== activeTab) {
+		lastShownTab = activeTab;
+		els.tabs.querySelector(".tab.active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+	}
 }
 
 const tabFromEl = (el) => tabs.find((t) => t.id === +el.dataset.id);
 els.tabs.addEventListener("click", (e) => {
+	const handle = e.target.closest(".island-h");
+	if (handle) return foldIsland(handle.dataset.island);
 	const el = e.target.closest(".tab");
 	if (!el) return;
 	if (e.target.closest(".close")) closeTab(tabFromEl(el));
@@ -1484,14 +1757,14 @@ els.tabs.addEventListener("click", (e) => {
 });
 els.tabs.addEventListener("auxclick", (e) => {
 	const el = e.target.closest(".tab");
-	if (e.button === 1 && el) closeTab(tabFromEl(el));
+	if (e.button === 1 && el) closeTabUnlessPinned(tabFromEl(el));
 });
 els.tabs.addEventListener("dblclick", (e) => {
 	const el = e.target.closest(".tab");
 	if (el) duplicateTab(tabFromEl(el));
 });
 function duplicateTab(tab) {
-	if (tab?.url) newTab(tab.url);
+	if (tab?.url) newTab(tab.url, { near: tab });
 }
 
 // ---------- Side dock ----------
@@ -1854,7 +2127,7 @@ function fillCloak(w, d) {
 	const f = d.createElement("iframe");
 	// Open tabs come back by themselves when "Reopen tabs" is on; otherwise carry over the current page.
 	// A link opened straight into Jetstream (…/jetstream/#https://site) comes along too.
-	const carry = initial || (!settings.restoreTabs && activeTab?.url && !activeTab.internal ? activeTab.url : null);
+	const carry = initial || (!settings.restoreTabs && activeTab?.url && !activeTab.internal && !activeTab.pinned ? activeTab.url : null);
 	f.src = location.href.split("#")[0] + (carry ? "#" + encodeURIComponent(carry) : "");
 	f.allow = "fullscreen; autoplay; clipboard-read; clipboard-write; encrypted-media; picture-in-picture; gamepad";
 	f.setAttribute("allowfullscreen", "");
@@ -1948,7 +2221,7 @@ function onKey(e) {
 	const key = e.key.toLowerCase();
 	const actions = {
 		t: () => newTab(),
-		w: () => closeTab(activeTab),
+		w: () => closeTabUnlessPinned(activeTab),
 		l: () => els.barInput.focus(),
 		r: reloadActive,
 		h: () => goHome(activeTab),
@@ -1957,7 +2230,7 @@ function onKey(e) {
 		s: () => toggleSplit(),
 		",": () => openInternal("settings"),
 		y: () => openInternal("history"),
-		p: () => openInternal("games"),
+		p: () => (e.shiftKey ? pinTab(activeTab) : openInternal("games")),
 		i: () => (e.shiftKey ? toggleDevtools() : openInternal("ai")),
 		c: () => openInternal("chat"),
 		e: () => openInternal("emulators"),
@@ -2032,14 +2305,14 @@ function hookFrameLinks(tab) {
 		if (!wantsNew) return;
 		e.preventDefault();
 		e.stopPropagation();
-		newTab(hit.url, { background: e.ctrlKey || e.metaKey });
+		newTab(hit.url, { background: e.ctrlKey || e.metaKey, opener: tab });
 	}, true);
 	w.document.addEventListener("auxclick", (e) => {
 		if (e.button !== 1) return;
 		const hit = linkFrom(e);
 		if (!hit) return;
 		e.preventDefault();
-		newTab(hit.url, { background: true });
+		newTab(hit.url, { background: true, opener: tab });
 	}, true);
 }
 
@@ -2067,6 +2340,8 @@ const CTX_ICON = {
 	close: '<path d="M6 6l12 12M18 6L6 18" />',
 	dup: '<rect x="8" y="8" width="12" height="12" rx="2" /><path d="M4 16V6a2 2 0 0 1 2-2h10" />',
 	split: '<rect x="3" y="4" width="18" height="16" rx="2" /><path d="M12 4v16" />',
+	pin: '<path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z" /><path d="M12 15v5" />',
+	island: '<rect x="2.5" y="7" width="19" height="10" rx="5" /><path d="M9 12h.01M15 12h.01" />',
 	moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />',
 	check: '<path d="M5 12.5l4.5 4.5L19 7.5" />',
 };
@@ -2094,7 +2369,7 @@ function showContextMenu(items, x, y) {
 		.map((it, i) => it === "-"
 			? "<hr />"
 			: `<button type="button" role="menuitem" data-i="${i}"${it.disabled ? " disabled" : ""}>` +
-				`<span class="ic">${it.icon || it.checked ? `<svg viewBox="0 0 24 24">${CTX_ICON[it.checked ? "check" : it.icon] || ""}</svg>` : ""}</span>` +
+				`<span class="ic">${it.color ? `<i class="dot" style="background:${escapeHtml(it.color)}"></i>` : ""}${it.icon || it.checked ? `<svg viewBox="0 0 24 24">${CTX_ICON[it.checked ? "check" : it.icon] || ""}</svg>` : ""}</span>` +
 				`<span class="lb">${escapeHtml(it.label)}</span>${it.kbd ? `<span class="kb">${escapeHtml(it.kbd)}</span>` : ""}</button>`)
 		.join("");
 	ctxEl.hidden = false;
@@ -2386,8 +2661,8 @@ function menuFor(tab, e, doc) {
 		const href = proxied ? unproxy(a.href) : a.href;
 		if (/^https?:/i.test(href)) {
 			items.push(
-				{ label: "Open link in new tab", icon: "tab", run: () => newTab(href, { background: true }) },
-				{ label: "Open link in split view", icon: "split", run: () => splitWith(newTab(href, { background: true })) },
+				{ label: "Open link in new tab", icon: "tab", run: () => newTab(href, { background: true, opener: tab }) },
+				{ label: "Open link in split view", icon: "split", run: () => splitWith(newTab(href, { background: true, opener: tab })) },
 				{ label: "Copy link address", icon: "link", run: () => copyText(href) },
 				"-",
 			);
@@ -2421,6 +2696,18 @@ function menuFor(tab, e, doc) {
 	return pageItems(tab, doc, t);
 }
 
+function islandMenu(id) {
+	const i = islands.get(id);
+	return [
+		{ label: "New tab in this island", icon: "tab", run: () => newTab(null, { near: inIsland(id).pop() }) },
+		{ label: i.collapsed ? "Open island" : "Fold island", icon: "island", run: () => foldIsland(id) },
+		{ label: "Name and colour…", run: () => editIsland(id) },
+		"-",
+		{ label: "Ungroup tabs", run: () => ungroup(id) },
+		{ label: "Close island", icon: "close", run: () => inIsland(id).forEach(closeTab) },
+	];
+}
+
 function tabStripMenu(tab) {
 	return [
 		{ label: "New tab", icon: "tab", kbd: "Alt+T", run: () => newTab() },
@@ -2432,8 +2719,15 @@ function tabStripMenu(tab) {
 			: { label: tab === activeTab ? "Split view" : "Open in split view", icon: "split", kbd: tab === activeTab ? "Alt+S" : "", run: () => splitWith(tab) },
 		{ label: "Copy page address", icon: "link", disabled: !pageAddress(tab), run: () => copyText(pageAddress(tab)) },
 		"-",
+		{ label: tab.pinned ? "Unpin tab" : "Pin tab", icon: "pin", kbd: tab === activeTab ? "Alt+Shift+P" : "", disabled: !tab.pinned && !tab.url, run: () => pinTab(tab) },
+		...(tab.pinned ? [] : [
+			{ label: "Move to a new island", icon: "island", run: () => editIsland(groupTabs([tab]).id) },
+			...[...islands.values()].filter((i) => i.id !== tab.island).slice(0, 6).map((i) => ({ label: `Move to ${i.name ? `“${clip(i.name, 22)}”` : islandLabel(i).toLowerCase()}`, color: i.color, run: () => groupTabs([tab], i.id) })),
+			tab.island && { label: "Take out of island", run: () => leaveIsland(tab) },
+		]),
+		"-",
 		{ label: "Close tab", icon: "close", kbd: "Alt+W", run: () => closeTab(tab) },
-		{ label: "Close other tabs", disabled: tabs.length < 2, run: () => tabs.filter((t) => t !== tab).forEach(closeTab) },
+		{ label: "Close other tabs", disabled: !tabs.some((t) => t !== tab && !t.pinned), run: () => tabs.filter((t) => t !== tab && !t.pinned).forEach(closeTab) },
 	];
 }
 
@@ -2445,6 +2739,11 @@ function wantsOwnMenu(e) {
 window.addEventListener("contextmenu", (e) => {
 	if (ctxEl.contains(e.target)) return e.preventDefault();
 	if (wantsOwnMenu(e)) return;
+	const handle = e.target.closest?.(".island-h");
+	if (handle) {
+		e.preventDefault();
+		return showContextMenu(islandMenu(handle.dataset.island), e.clientX, e.clientY);
+	}
 	const tabEl = e.target.closest?.(".tab");
 	if (tabEl) {
 		e.preventDefault();
@@ -3290,9 +3589,21 @@ renderShortcuts();
 
 // Deep links: https://you.github.io/repo/#https://example.com
 const initial = location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : null;
-const restore = settings.restoreTabs && !initial ? loadJSON("jetstream:tabs", []) : [];
-newTab(initial || restore[0]);
-for (const url of restore.slice(1)) newTab(url, { background: true });
+// Pinned tabs always come back; the others when "Reopen tabs" is on. (Older versions saved plain addresses.)
+const savedTabs = [loadJSON("jetstream:tabs", [])].flat().map((t) => (typeof t === "string" ? { url: t } : t)).filter((t) => t && typeof t.url === "string" && t.url);
+const restore = settings.restoreTabs && !initial ? savedTabs.filter((t) => !t.pinned) : [];
+const firstTab = newTab(initial || restore[0]?.url);
+const reopened = [[firstTab, restore[0]], ...restore.slice(1).map((t) => [newTab(t.url, { background: true }), t])];
+for (const t of savedTabs.filter((t) => t.pinned)) newTab(t.url, { background: true, pinned: true });
+// Islands are put back once all their tabs are open (a lone tab would leave an automatic one).
+for (const [tab, saved] of reopened) {
+	const i = saved?.island;
+	if (!i?.id) continue;
+	const id = String(i.id);
+	if (!islands.has(id)) createIsland({ id, name: String(i.name || "").slice(0, 24), color: ISLAND_COLORS.includes(i.color) ? i.color : ISLAND_COLORS[0], collapsed: !!i.collapsed, auto: !!i.auto });
+	tab.island = id;
+}
+tabsChanged();
 window.addEventListener("hashchange", () => {
 	if (location.hash.length > 1) newTab(decodeURIComponent(location.hash.slice(1)));
 });
