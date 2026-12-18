@@ -724,7 +724,7 @@ function createFrame(iframe) {
 			const list = [...original(...args), args[3](shims)];
 			if (settings.adblock) list.push(args[3](adhide));
 			// Invidious: Jetstream's look (with liquid glass) and Shorts support.
-			if (settings.ytFrontend) list.push(args[3](glass), args[3](invidious));
+			if (settings.ytFrontend && !/smarttube/i.test(settings.ytFrontend)) list.push(args[3](glass), args[3](invidious));
 			return list;
 		};
 		iface.__jetShims = true;
@@ -899,6 +899,51 @@ function toUrl(input) {
 // any Invidious or Piped site): it fetches the video on its own server. "local=true" makes Invidious
 // stream the video through itself too; other front-ends ignore it. Returns the front-end address
 // for a YouTube URL, or null if the URL isn't YouTube or the setting is off.
+// SmartTube Web is a one-page app whose screens live after "#": #/watch?v=, #/search?q=,
+// #/playlist/ID, #/channel/UC…, #/shorts, #/browse/trending. It plays videos in YouTube's own
+// embedded player, so YouTube players inside other pages stay as they are (redirecting them would
+// also catch SmartTube's own player).
+const SMARTTUBE_URL = "https://chimithechango.github.io/SmartTubeWeb/";
+const isSmartTube = (fe) => /smarttube/i.test(fe.hostname + fe.pathname);
+function smartTubeAlt(u, host, root, time) {
+	const q = u.searchParams;
+	const app = root + "/";
+	const at = (hash, params = {}) => {
+		const p = new URLSearchParams();
+		for (const [k, v] of Object.entries(params)) if (v) p.set(k, v);
+		const qs = p.toString();
+		return app + "#" + hash + (qs ? "?" + qs : "");
+	};
+	// SmartTube wants plain seconds; YouTube also writes times like "1h2m30s".
+	let seconds = "";
+	if (time) {
+		const hms = String(time).match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/);
+		const n = hms ? (+hms[1] || 0) * 3600 + (+hms[2] || 0) * 60 + (+hms[3] || 0) : 0;
+		if (n) seconds = String(n);
+	}
+	if (host === "youtu.be") {
+		const id = u.pathname.slice(1).split("/")[0];
+		return id ? at("/watch", { v: id, t: seconds }) : at("/");
+	}
+	if (host !== "youtube.com" && host !== "youtube-nocookie.com") return null;
+	const path = u.pathname.replace(/\/+$/, "") || "/";
+	let m;
+	if (path.startsWith("/embed/")) return null;
+	if (path === "/watch") return q.get("v") ? at("/watch", { v: q.get("v"), t: seconds, list: q.get("list") }) : at("/");
+	if ((m = path.match(/^\/(?:shorts|live|v)\/([\w-]+)/))) return at("/watch", { v: m[1], t: seconds });
+	if (path === "/shorts") return at("/shorts");
+	if (path === "/results") return at("/search", { q: q.get("search_query") || q.get("q") });
+	if (path === "/playlist") return q.get("list") ? at("/playlist/" + encodeURIComponent(q.get("list"))) : at("/");
+	if (path === "/feed/trending") return at("/browse/trending");
+	if (path === "/feed/subscriptions") return at("/subscriptions");
+	if (path === "/feed/history") return at("/history");
+	if ((m = path.match(/^\/channel\/(UC[\w-]+)/))) return at("/channel/" + m[1]);
+	// @handles and old channel names have no SmartTube address: search for the channel instead.
+	if ((m = path.match(/^\/(@[^/]+|c\/[^/]+|user\/[^/]+)/))) return at("/search", { q: decodeURIComponent(m[1].replace(/^(c|user)\//, "")), type: "channel" });
+	if (path === "/") return at("/");
+	return null;
+}
+
 function youtubeAlt(url) {
 	const base = String(settings.ytFrontend || "").trim().replace(/\/+$/, "");
 	if (!base) return null;
@@ -920,6 +965,7 @@ function youtubeAlt(url) {
 		return o.href;
 	};
 	const time = q.get("t") || q.get("start");
+	if (isSmartTube(fe)) return smartTubeAlt(u, host, root, time);
 	if (host === "youtu.be") {
 		const id = u.pathname.slice(1).split("/")[0];
 		return id ? out("/watch", { v: id, t: time }) : out("/", {}, false);
@@ -3072,7 +3118,7 @@ function pageImage(url) {
 
 window.Jetstream = {
 	VERSION, DEFAULTS, LANGUAGES, WISP_SERVERS, VPN_SERVERS, LOW_END_DEVICE, THEMES, LAYOUTS,
-	applyTheme, BG_GALLERY, galleryUrl, usesPicture, backgroundImageUrl,
+	applyTheme, BG_GALLERY, galleryUrl, usesPicture, backgroundImageUrl, SMARTTUBE_URL, DEFAULT_YT: DEFAULTS.ytFrontend,
 	get settings() { return { ...settings }; },
 	update: updateSettings,
 	reset() {

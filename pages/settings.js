@@ -62,6 +62,7 @@ function fill() {
 	showCloakIcon(s);
 	renderThemeCards(s.layout);
 	paintFonts(s);
+	paintYtPreset(s.ytFrontend);
 	for (const c of document.querySelectorAll(".theme-card")) c.classList.toggle("active", c.dataset.theme === s.theme);
 	for (const b of document.querySelectorAll(".gallery button")) b.classList.toggle("active", b.dataset.url === s.bgImage);
 	if (J.BG_GALLERY.some((p) => J.galleryUrl(p.id) === s.bgImage)) $("bg-source").textContent = "Gallery: " + J.BG_GALLERY.find((p) => J.galleryUrl(p.id) === s.bgImage).name;
@@ -176,6 +177,25 @@ $("theme-grid").addEventListener("click", async (e) => {
 	await J.applyTheme(card.dataset.theme);
 	fill();
 	toast(`Theme: ${card.querySelector("b").textContent}.`);
+});
+
+// ---------- YouTube front-end ----------
+// The picker writes the address into ytFrontend; "Custom address" shows the address field.
+const ytNorm = (u) => String(u || "").trim().replace(/\/+$/, "").toLowerCase();
+let ytCustomPicked = false;
+function paintYtPreset(url) {
+	const v = ytNorm(url);
+	const preset = !v ? "off" : v === ytNorm(J.DEFAULT_YT) ? "invidious" : v === ytNorm(J.SMARTTUBE_URL) ? "smarttube" : "custom";
+	$("yt-preset").value = ytCustomPicked ? "custom" : preset;
+	$("yt-custom").hidden = $("yt-preset").value !== "custom";
+}
+$("yt-preset").addEventListener("change", async () => {
+	const v = $("yt-preset").value;
+	ytCustomPicked = v === "custom";
+	if (v !== "custom") await J.update({ ytFrontend: { invidious: J.DEFAULT_YT, smarttube: J.SMARTTUBE_URL, off: "" }[v] });
+	fill();
+	if (v === "custom") $("yt-custom").focus();
+	toast("YouTube front-end: " + $("yt-preset").selectedOptions[0].textContent + ".");
 });
 
 // ---------- Background gallery ----------

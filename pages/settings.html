@@ -71,8 +71,16 @@
 				<div class="control"><input type="checkbox" class="switch" data-key="confirmLeave" /></div>
 			</div>
 			<div class="setting">
-				<div class="label"><b>YouTube front-end</b><small>YouTube blocks the shared relay servers, so YouTube links open on this site instead, which fetches the video for you. The default is Invidious at inv.nadeko.net; if a video won't start, pick another server from its "Switch Proxy" list, or try another Invidious or Piped address. Leave empty to open YouTube itself.</small></div>
-				<div class="control"><input type="url" data-key="ytFrontend" data-lazy spellcheck="false" placeholder="Off (open YouTube itself)" /></div>
+				<div class="label"><b>YouTube front-end</b><small>YouTube blocks the shared relay servers, so YouTube links open on this site instead. Invidious (the default, inv.nadeko.net) fetches the video for you; if one won't start, pick another server from its "Switch Proxy" list. SmartTube Web is a TV-style YouTube app: it needs a video source set up in its own Settings, and its YouTube player usually shows the "not a bot" message here. A custom address can be any Invidious or Piped site.</small></div>
+				<div class="control">
+					<select id="yt-preset">
+						<option value="invidious">Invidious (inv.nadeko.net)</option>
+						<option value="smarttube">SmartTube Web</option>
+						<option value="custom">Custom address</option>
+						<option value="off">Off (open YouTube itself)</option>
+					</select>
+					<input type="url" id="yt-custom" data-key="ytFrontend" data-lazy spellcheck="false" placeholder="https://…" hidden />
+				</div>
 			</div>
 		</section>
 

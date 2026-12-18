@@ -58,7 +58,10 @@ It works at a subfolder (`/repo/`) or at a root domain (`<you>.github.io`) with 
   addresses (typed ones, the shortcut, `youtu.be` links, Shorts, links and embedded players on other pages) open the
   same video, search, channel or playlist on the front-end, which fetches and streams the video through its own
   servers. If a video won't start on Invidious, pick another server from its **Switch Proxy** list. Change the
-  front-end or turn it off in Settings → General → *YouTube front-end*; any Invidious or Piped address works.
+  front-end or turn it off in Settings → General → *YouTube front-end*: Invidious, [SmartTube Web](https://chimithechango.github.io/SmartTubeWeb/),
+  any other Invidious or Piped address, or off. SmartTube Web gets YouTube links in its own form (watch, search,
+  playlists, channels, Shorts, trending); it needs a video source set up in its own settings, and its YouTube player
+  usually meets the "not a bot" check through the relays, so Invidious stays the default.
   Running your own Wisp server at home is the other fix (see below).
 * **Shorts on Invidious:** Shorts links and channel Shorts tabs open on Invidious, and YouTube's Shorts feed opens a
   search for Shorts. A vertical video gets a tall player that fits the window and loops. When you open a Short from
