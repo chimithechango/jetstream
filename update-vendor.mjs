@@ -12,7 +12,9 @@ const pkgs = [
 	"@mercuryworkshop/epoxy-transport",
 	"eruda", // devtools inside proxied pages (Inspect)
 	"magic-snowflakes", // the Snow background (github.com/hcodes/snowflakes)
+	"parallax-js", // the Parallax background (github.com/wagerfield/parallax)
 ];
+// vendor/fluid is not on npm: it is PavelDoGreat/WebGL-Fluid-Simulation, adapted by hand (see its header).
 const tmp = mkdtempSync(join(tmpdir(), "jetstream-"));
 execSync(`npm init -y && npm i --ignore-scripts ${pkgs.join(" ")}`, { cwd: tmp, stdio: "inherit" });
 
@@ -28,6 +30,8 @@ const copies = {
 	"eruda/eruda.js": "vendor/eruda/eruda.js",
 	"magic-snowflakes/dist/snowflakes.min.js": "vendor/snowflakes/snowflakes.min.js",
 	"magic-snowflakes/LICENSE": "vendor/snowflakes/LICENSE",
+	"parallax-js/dist/parallax.min.js": "vendor/parallax/parallax.min.js",
+	"parallax-js/LICENSE": "vendor/parallax/LICENSE",
 };
 for (const [from, to] of Object.entries(copies)) {
 	mkdirSync(join(to, ".."), { recursive: true });

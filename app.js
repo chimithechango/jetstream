@@ -57,6 +57,20 @@ const DEFAULTS = {
 	fxColor: "#8cc4ff",
 	fxSpeed: 50,
 	fxAmount: 50,
+	// Parallax (lib/parallax-bg.js, using Parallax.js)
+	parallaxScene: "mountains", // mountains | city | space | pentagons | picture
+	parallaxAmount: 50,
+	parallaxInvert: false,
+	// Fluid (vendor/fluid, from Lively's "Fluids")
+	fluidAuto: 50, // how often it splashes on its own
+	fluidSize: 40, // splash size
+	fluidFade: 30, // how quickly colour fades
+	fluidBloom: true,
+	// Snowy window (snow/, Lively's "Snowy Window"); the flakes use snowColor
+	swAmount: 25,
+	swSpeed: 30,
+	swBlur: 30,
+	swParallax: true,
 	showRecent: true, // "Jump back in": recently visited sites on the start page
 	showClock: true,
 	clock24: false,
@@ -297,7 +311,7 @@ const TRANSPORTS = {
 const $ = (id) => document.getElementById(id);
 const els = {
 	progress: $("progress"), home: $("home"), viewport: $("viewport"), loader: $("loader"), loaderText: $("loader-text"), status: $("status"),
-	rain: $("rain"), fx: $("fx"), snow: $("snow"), bg: $("bg"), bgDim: $("bg-dim"), tabs: $("tabs"), star: $("btn-star"),
+	rain: $("rain"), fx: $("fx"), snow: $("snow"), parallax: $("parallax"), fluid: $("fluid"), snowglass: $("snowglass"), bg: $("bg"), bgDim: $("bg-dim"), tabs: $("tabs"), star: $("btn-star"),
 	homeForm: $("home-form"), homeInput: $("home-input"),
 	barForm: $("bar-form"), barInput: $("bar-input"),
 	scGrid: $("sc-grid"), scSection: document.querySelector(".shortcuts"),
@@ -458,7 +472,7 @@ async function applyGlassEngine() {
 		}
 		// It ignores CSS opacity, so the (usually see-through) dimming layer would come out solid black,
 		// and it can't read the WebGL rain, so the glass shows the still picture under it.
-		window.LiquidGlassGL.except = "#bg-dim, #rain, #fx, #snow";
+		window.LiquidGlassGL.except = "#bg-dim, #rain, #fx, #snow, #parallax, #fluid, #snowglass";
 		if (settings.glassEngine !== "webgl") return; // changed again while loading
 	}
 	if (wantGL !== glOn) {
@@ -1321,6 +1335,7 @@ function update() {
 		if (!hide) restoreScroll(t);
 	}
 	els.home.hidden = !shown.some((t) => !t.url);
+	syncDevClose();
 	if (!els.home.hidden) renderRecent();
 	else closeCustomize(false);
 	layoutSplit(pair);
@@ -2127,9 +2142,35 @@ async function devtoolsIn(w) {
 	if (!w.__jetEruda) {
 		w.eruda.init({ defaults: { theme: "Dark", displaySize: 45, transparency: 1 } });
 		w.__jetEruda = true;
+		// Eruda's own gear button hides the panel but stays on the page. Hiding it that way
+		// closes the devtools completely, like the Close devtools button.
+		try {
+			w.eruda._devTools.on("hide", () => w.__jetDevOpen && setTimeout(() => closeDevtools(w)));
+		} catch {}
 	}
 	return w.eruda;
 }
+// Take the devtools off the page entirely (panel and gear button), and forget them, so the
+// page is back to how it was. They're added again the next time you open them.
+function closeDevtools(w = tabWindow(activeTab)) {
+	try {
+		w.eruda?.destroy();
+	} catch {}
+	w.__jetEruda = false;
+	w.__jetDevOpen = false;
+	syncDevClose();
+}
+// The "Close devtools" button over the page, shown while the devtools are open in this tab.
+function syncDevClose() {
+	let w;
+	try {
+		w = tabWindow(activeTab);
+		$("dev-close").hidden = !w?.__jetDevOpen;
+	} catch {
+		$("dev-close").hidden = true;
+	}
+}
+$("dev-close").addEventListener("click", () => closeDevtools());
 // The window a tab shows: the site's frame, or Jetstream itself on the home page.
 const tabWindow = (tab) => (tab?.url ? tab.iframe.contentWindow : window);
 async function inspect(tab, el) {
@@ -2138,6 +2179,7 @@ async function inspect(tab, el) {
 	eruda.show();
 	eruda.show("elements");
 	w.__jetDevOpen = true;
+	syncDevClose();
 	if (el) {
 		// The Elements panel needs a moment to draw before it can select a node.
 		setTimeout(() => {
@@ -2149,14 +2191,11 @@ async function inspect(tab, el) {
 }
 async function toggleDevtools() {
 	const w = tabWindow(activeTab);
-	if (w.__jetDevOpen) {
-		w.eruda?.hide();
-		w.__jetDevOpen = false;
-		return;
-	}
+	if (w.__jetDevOpen) return closeDevtools(w);
 	const eruda = await devtoolsIn(w);
 	eruda.show();
 	w.__jetDevOpen = true;
+	syncDevClose();
 }
 
 // ---------- Force dark page ----------
@@ -2243,7 +2282,9 @@ function pageItems(tab, doc, target) {
 		{ label: "Force dark page", icon: "moon", checked: darkSites.has(siteOf(tab)), disabled: !siteOf(tab), run: () => toggleDark(tab) },
 		"-",
 		{ label: "View page source", icon: "code", disabled: !tab.url || tab.internal === "source", run: () => viewSource(tab) },
-		{ label: "Inspect", icon: "inspect", kbd: "Alt+Shift+I", run: () => inspect(tab, target) },
+		tabWindow(tab).__jetDevOpen
+			? { label: "Close devtools", icon: "inspect", kbd: "Alt+Shift+I", run: () => closeDevtools(tabWindow(tab)) }
+			: { label: "Inspect", icon: "inspect", kbd: "Alt+Shift+I", run: () => inspect(tab, target) },
 	];
 }
 
@@ -2285,7 +2326,9 @@ function menuFor(tab, e, doc) {
 	}
 	if (a || img || sel) {
 		// Like Chrome: a short menu for the thing you clicked, then Inspect.
-		items.push({ label: "Inspect", icon: "inspect", kbd: "Alt+Shift+I", run: () => inspect(tab, t) });
+		items.push(tabWindow(tab).__jetDevOpen
+			? { label: "Close devtools", icon: "inspect", kbd: "Alt+Shift+I", run: () => closeDevtools(tabWindow(tab)) }
+			: { label: "Inspect", icon: "inspect", kbd: "Alt+Shift+I", run: () => inspect(tab, t) });
 		return items;
 	}
 	return pageItems(tab, doc, t);
@@ -2384,7 +2427,88 @@ async function backgroundImageUrl() {
 }
 
 const FX_MODES = ["matrix", "stars", "aurora", "constellation", "waves", "fireflies", "blobs", "synthwave", "fireworks"];
-const usesPicture = (s) => s.background === "rain" || s.background === "image" || (s.background === "snow" && s.snowBackdrop !== "color");
+const usesPicture = (s) =>
+	s.background === "rain" || s.background === "image" || s.background === "snowglass" ||
+	(s.background === "snow" && s.snowBackdrop !== "color") || (s.background === "parallax" && s.parallaxScene === "picture");
+
+// ---------- Lively Wallpaper backgrounds: Parallax, Fluid and Snowy window ----------
+function loadVendorScript(src, global) {
+	return new Promise((resolve, reject) => {
+		if (window[global]) return resolve(window[global]);
+		const sc = document.createElement("script");
+		sc.src = BASE + src;
+		sc.onload = () => (window[global] ? resolve(window[global]) : reject(new Error(src + " didn't load")));
+		sc.onerror = () => reject(new Error(src + " didn't load"));
+		document.head.appendChild(sc);
+	});
+}
+const hexRgb = (c) => {
+	const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(c || "");
+	return m ? [1, 2, 3].map((i) => parseInt(m[i], 16) / 255) : [1, 1, 1];
+};
+function applyParallax(s, want, imgUrl) {
+	els.parallax.classList.toggle("off", !want);
+	if (s.background !== "parallax") return ParallaxBackground.pause();
+	ParallaxBackground.init(els.parallax, BASE);
+	ParallaxBackground.set({
+		scene: s.parallaxScene, amount: s.parallaxAmount, invert: !!s.parallaxInvert,
+		color: s.fxUseAccent ? s.accent || DEFAULTS.accent : s.fxColor, image: imgUrl,
+	});
+	if (want) ParallaxBackground.play();
+	else ParallaxBackground.pause();
+}
+let fluid = null, fluidLoading = null;
+function fluidOptions(s) {
+	return { auto: s.fluidAuto / 100 };
+}
+async function applyFluid(s, want) {
+	els.fluid.classList.toggle("off", !want);
+	if (!want) return fluid?.pause();
+	try {
+		fluidLoading ||= loadVendorScript("vendor/fluid/fluid.js", "FluidBackground").then((F) => F.start(els.fluid, BASE, fluidOptions(settings)));
+		fluid = await fluidLoading;
+	} catch (e) {
+		els.fluid.classList.add("off");
+		return console.warn("Fluid background disabled:", e);
+	}
+	if (settings.background !== "fluid" || els.home.hidden) return fluid.pause(); // changed while it loaded
+	fluid.set(fluidOptions(s));
+	const c = fluid.config;
+	c.SPLAT_RADIUS = 0.05 + (s.fluidSize / 100) * 0.6;
+	c.DENSITY_DISSIPATION = 0.2 + (s.fluidFade / 100) * 3;
+	const lite = isLite();
+	const bloom = !!s.fluidBloom && !lite;
+	if (c.BLOOM !== bloom || c.SUNRAYS !== bloom) {
+		c.BLOOM = c.SUNRAYS = bloom;
+		fluid.updateKeywords();
+	}
+	if (matchMedia("(prefers-reduced-motion: reduce)").matches) fluid.pause();
+	else fluid.play();
+}
+let snowGlassReady = null;
+function applySnowGlass(s, want, imgUrl) {
+	els.snowglass.classList.toggle("off", !want);
+	if (!want) return SnowWindow.pause();
+	SnowWindow.set({
+		layers: Math.round((s.swAmount / 100) * 200), speed: 0.1 + (s.swSpeed / 100) * 2.5, blur: (s.swBlur / 100) * 1,
+		color: hexRgb(s.snowColor), parallax: s.swParallax ? 1 : 0,
+	});
+	if (!snowGlassReady) {
+		snowGlassReady = SnowWindow.init(els.snowglass, BASE, { image: imgUrl, lowPower: isLite() }).then(() => (snowGlassReady.image = imgUrl));
+		snowGlassReady.catch((e) => {
+			els.snowglass.classList.add("off");
+			console.warn("Snowy window disabled:", e);
+		});
+	}
+	snowGlassReady.then(() => {
+		if (imgUrl && snowGlassReady.image !== imgUrl) {
+			snowGlassReady.image = imgUrl;
+			SnowWindow.setImage(imgUrl).catch(() => {});
+		}
+		if (settings.background === "snowglass" && !els.home.hidden) SnowWindow.play();
+		else SnowWindow.pause();
+	}).catch(() => {});
+}
 
 // ---------- Snow background: hcodes/snowflakes (MIT), loaded the first time it's needed ----------
 let snowLib = null, snow = null;
@@ -2474,7 +2598,7 @@ async function applyBackground(s = settings) {
 		if (imgUrl) els.bg.style.background = `#1b2430 url("${imgUrl}") center / cover no-repeat`;
 		else if (mode === "color") els.bg.style.background = s.bgGradient === false ? s.bgColor1 : `linear-gradient(160deg, ${s.bgColor1}, ${s.bgColor2})`;
 		else if (mode === "snow") els.bg.style.background = `linear-gradient(180deg, ${s.bgColor1}, ${s.bgColor2})`;
-		else if (FX_MODES.includes(mode)) els.bg.style.background = "#000";
+		else if (FX_MODES.includes(mode) || mode === "fluid" || mode === "parallax") els.bg.style.background = "#000";
 		else els.bg.style.background = "var(--bg)";
 		if (mode === "rain" && RainBackground.ready) RainBackground.setImage(imgUrl).catch(() => {});
 	}
@@ -2489,6 +2613,9 @@ async function applyBackground(s = settings) {
 	if (wantFx) FxBackground.play();
 	else FxBackground.pause();
 	applySnow(s, mode === "snow" && onHome);
+	applyParallax(s, mode === "parallax" && onHome, imgUrl);
+	applyFluid(s, mode === "fluid" && onHome);
+	applySnowGlass(s, mode === "snowglass" && onHome, imgUrl);
 
 	const wantRain = mode === "rain" && onHome;
 	els.rain.classList.toggle("off", !wantRain);
@@ -2501,6 +2628,13 @@ async function applyBackground(s = settings) {
 	}
 	rainReady.then(() => (settings.background === "rain" && !els.home.hidden ? RainBackground.play() : RainBackground.pause())).catch(() => {});
 }
+
+const BG_CREDITS = {
+	rain: ["Rain by rocksdanister", "https://github.com/rocksdanister/rain"],
+	snowglass: ["Snowy window by rocksdanister", "https://github.com/rocksdanister/snow"],
+	fluid: ["Fluid by Pavel Dobryakov", "https://github.com/PavelDoGreat/WebGL-Fluid-Simulation"],
+	parallax: ["Parallax.js", "https://github.com/wagerfield/parallax"],
+};
 
 function tickClock() {
 	const now = new Date();
@@ -2643,7 +2777,8 @@ function renderRecent() {
 const CZ_BACKGROUNDS = [
 	["rain", "Rain"], ["image", "Picture"], ["color", "Colour"], ["matrix", "Matrix"], ["stars", "Starfield"],
 	["aurora", "Aurora"], ["constellation", "Constellation"], ["snow", "Snow"], ["waves", "Waves"], ["fireflies", "Fireflies"],
-	["blobs", "Lava lamp"], ["synthwave", "Synthwave"], ["fireworks", "Fireworks"], ["none", "Off"],
+	["blobs", "Lava lamp"], ["synthwave", "Synthwave"], ["fireworks", "Fireworks"], ["parallax", "Parallax"], ["fluid", "Fluid"],
+	["snowglass", "Snowy window"], ["none", "Off"],
 ];
 const CZ_MATRIX_COLORS = ["#39ff14", "#00e5ff", "#ff3ea5", "#ffb000", "#a78bfa", "#ff4040", "#ffffff"];
 $("cz-bgs").innerHTML = CZ_BACKGROUNDS.map(([id, name]) =>
@@ -2665,8 +2800,8 @@ function fillCustomize() {
 	}
 	for (const el of document.querySelectorAll("[data-cz]")) el.checked = !!settings[el.dataset.cz];
 	// The picture tiles show the picture in use.
-	const pic = $("cz-bgs").querySelector('[data-bg="image"]');
-	backgroundImageUrl().then((u) => (pic.style.backgroundImage = `url("${u}")`)).catch(() => {});
+	const pics = $("cz-bgs").querySelectorAll('[data-bg="image"], [data-bg="snowglass"]');
+	backgroundImageUrl().then((u) => pics.forEach((p) => (p.style.backgroundImage = `url("${u}")`))).catch(() => {});
 	$("cz-bgs").querySelector('[data-bg="color"]').style.background = settings.bgGradient === false ? settings.bgColor1 : `linear-gradient(160deg, ${settings.bgColor1}, ${settings.bgColor2})`;
 }
 // The panel opens just above the Customize button, which keeps it clear of the side dock.
@@ -2769,10 +2904,14 @@ function applyLook() {
 	root.style.setProperty("--accent", settings.accent || DEFAULTS.accent);
 	const engine = { duckduckgo: "DuckDuckGo", google: "Google", bing: "Bing", brave: "Brave" }[settings.search];
 	els.homeInput.placeholder = engine ? `Search ${engine} or type a URL` : "Search the web or type a URL";
-	$("rain-credit").hidden = settings.background !== "rain";
+	// Credit for the backgrounds that ask for it.
+	const credit = BG_CREDITS[settings.background];
+	$("rain-credit").hidden = !credit;
+	if (credit) [$("rain-credit").textContent, $("rain-credit").href] = credit;
 	if (!$("customize").hidden) fillCustomize();
 	RainBackground.setLowPower(isLite());
 	FxBackground.setLowPower(isLite());
+	if (SnowWindow.ready) SnowWindow.setLowPower(isLite());
 }
 
 // Tab disguise: the tab always shows a fake title and icon (forced on; see enforceCloak).

@@ -120,6 +120,9 @@
 				<button class="bg-mode pv-blobs" data-mode="blobs"><span>Lava lamp</span></button>
 				<button class="bg-mode pv-synthwave" data-mode="synthwave"><span>Synthwave</span></button>
 				<button class="bg-mode pv-fireworks" data-mode="fireworks"><span>Fireworks</span></button>
+				<button class="bg-mode pv-parallax" data-mode="parallax"><span>Parallax</span></button>
+				<button class="bg-mode pv-fluid" data-mode="fluid"><span>Fluid</span></button>
+				<button class="bg-mode" data-mode="snowglass" id="mode-snowglass"><span>Snowy window</span></button>
 				<button class="bg-mode" data-mode="none" style="background: #0f1218"><span>Off</span></button>
 			</div>
 			<div class="bg-options" id="bg-options">
@@ -146,7 +149,7 @@
 				</div>
 			</div>
 			<div class="setting wide" data-show-if="usesPicture=true">
-				<div class="label"><b>Gallery</b><small>Pick a photo for the Rain, Picture or Snow background. Photos from <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a>; point at one to see who took it.</small></div>
+				<div class="label"><b>Gallery</b><small>Pick a photo for the backgrounds that show one. Photos from <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a>; point at one to see who took it.</small></div>
 				<div class="gallery-cats" id="gallery-cats"></div>
 				<div class="gallery" id="gallery"></div>
 			</div>
@@ -235,11 +238,31 @@
 				<div class="label"><b>Glow</b><small>A soft glow around each leading character. Turn it off on slow computers.</small></div>
 				<div class="control"><input type="checkbox" class="switch" data-key="matrixGlow" /></div>
 			</div>
-			<div class="setting" data-show-if="background=stars|aurora|constellation|waves|fireflies|blobs|synthwave|fireworks">
+			<div class="setting" data-show-if="background=parallax">
+				<div class="label"><b>Scene</b><small>Layers that move with your pointer, or with the tilt of a phone. From Lively Wallpaper's Parallax.js wallpaper.</small></div>
+				<div class="control">
+					<select data-key="parallaxScene">
+						<option value="mountains">Mountains at dusk</option>
+						<option value="city">City at night</option>
+						<option value="space">Space</option>
+						<option value="pentagons">Pentagons (the Parallax.js demo)</option>
+						<option value="picture">My picture, with drifting lights</option>
+					</select>
+				</div>
+			</div>
+			<div class="setting" data-show-if="background=parallax">
+				<div class="label"><b>How far it moves</b></div>
+				<div class="control"><input type="range" min="0" max="100" data-key="parallaxAmount" /><span class="value" data-value-for="parallaxAmount"></span></div>
+			</div>
+			<div class="setting" data-show-if="background=parallax">
+				<div class="label"><b>Move the other way</b><small>Layers follow the pointer instead of moving away from it.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="parallaxInvert" /></div>
+			</div>
+			<div class="setting" data-show-if="background=stars|aurora|constellation|waves|fireflies|blobs|synthwave|fireworks|parallax">
 				<div class="label"><b>Use accent colour</b><small>Colour the effect with your accent colour. Off: pick a colour of its own.</small></div>
 				<div class="control"><input type="checkbox" class="switch" data-key="fxUseAccent" /></div>
 			</div>
-			<div class="setting" data-show-if="background=stars|aurora|constellation|waves|fireflies|blobs|synthwave|fireworks&amp;fxUseAccent=false">
+			<div class="setting" data-show-if="background=stars|aurora|constellation|waves|fireflies|blobs|synthwave|fireworks|parallax&amp;fxUseAccent=false">
 				<div class="label"><b>Effect colour</b></div>
 				<div class="control"><input type="color" data-key="fxColor" /></div>
 			</div>
@@ -255,7 +278,39 @@
 				<div class="label"><b>Backdrop colours</b><small>The gradient behind the dots.</small></div>
 				<div class="control"><input type="color" data-key="bgColor1" /><input type="color" data-key="bgColor2" /></div>
 			</div>
-			<div class="setting" data-show-if="background=snow">
+			<div class="setting" data-show-if="background=fluid">
+				<div class="label"><b>Splashes on its own</b><small>Move your pointer over the start page to stir the colours. This adds splashes now and then by itself; 0 turns them off. From Lively Wallpaper's Fluids wallpaper.</small></div>
+				<div class="control"><input type="range" min="0" max="100" data-key="fluidAuto" /><span class="value" data-value-for="fluidAuto"></span></div>
+			</div>
+			<div class="setting" data-show-if="background=fluid">
+				<div class="label"><b>Splash size</b></div>
+				<div class="control"><input type="range" min="0" max="100" data-key="fluidSize" /><span class="value" data-value-for="fluidSize"></span></div>
+			</div>
+			<div class="setting" data-show-if="background=fluid">
+				<div class="label"><b>Fade speed</b><small>How quickly the colours fade away.</small></div>
+				<div class="control"><input type="range" min="0" max="100" data-key="fluidFade" /><span class="value" data-value-for="fluidFade"></span></div>
+			</div>
+			<div class="setting" data-show-if="background=fluid">
+				<div class="label"><b>Glow</b><small>Bloom and light rays. Off on slow computers (Lite mode).</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="fluidBloom" /></div>
+			</div>
+			<div class="setting" data-show-if="background=snowglass">
+				<div class="label"><b>Amount</b><small>Snow falling past a window, with your picture behind it. From Lively Wallpaper's Snowy Window wallpaper.</small></div>
+				<div class="control"><input type="range" min="0" max="100" data-key="swAmount" /><span class="value" data-value-for="swAmount"></span></div>
+			</div>
+			<div class="setting" data-show-if="background=snowglass">
+				<div class="label"><b>Speed</b></div>
+				<div class="control"><input type="range" min="0" max="100" data-key="swSpeed" /><span class="value" data-value-for="swSpeed"></span></div>
+			</div>
+			<div class="setting" data-show-if="background=snowglass">
+				<div class="label"><b>Picture blur</b></div>
+				<div class="control"><input type="range" min="0" max="100" data-key="swBlur" /><span class="value" data-value-for="swBlur"></span></div>
+			</div>
+			<div class="setting" data-show-if="background=snowglass">
+				<div class="label"><b>Move with the pointer</b></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="swParallax" /></div>
+			</div>
+			<div class="setting" data-show-if="background=snow|snowglass">
 				<div class="label"><b>Snowflake colour</b></div>
 				<div class="control"><div class="presets" id="snow-presets"></div><input type="color" data-key="snowColor" /></div>
 			</div>
@@ -279,7 +334,7 @@
 				<div class="label"><b>Spin</b><small>Flakes turn slowly as they fall.</small></div>
 				<div class="control"><input type="checkbox" class="switch" data-key="snowRotation" /></div>
 			</div>
-			<div class="setting" data-show-if="background=rain|image|color|matrix|stars|aurora|constellation|snow|waves|fireflies|blobs|synthwave|fireworks">
+			<div class="setting" data-show-if="background=rain|image|color|matrix|stars|aurora|constellation|snow|waves|fireflies|blobs|synthwave|fireworks|parallax|fluid|snowglass">
 				<div class="label"><b>Dim background</b><small>Darken the background so text stands out.</small></div>
 				<div class="control"><input type="range" min="0" max="80" data-key="bgDim" /><span class="value" data-value-for="bgDim"></span></div>
 			</div>
@@ -573,6 +628,8 @@
 				The rain is <a href="https://github.com/rocksdanister/rain" target="_blank" rel="noopener">Rain by rocksdanister</a>,
 				based on "Heartfelt" by Martijn Steinrucken (CC BY-NC-SA 3.0).
 				The snow is <a href="https://github.com/hcodes/snowflakes" target="_blank" rel="noopener">Snowflakes by Denis Seleznev</a> (MIT).
+				Snowy window is <a href="https://github.com/rocksdanister/snow" target="_blank" rel="noopener">Snowy Window by rocksdanister</a>, based on Andrew Baldwin's shader (CC BY-NC-SA 3.0).
+				Fluid is <a href="https://github.com/PavelDoGreat/WebGL-Fluid-Simulation" target="_blank" rel="noopener">WebGL Fluid Simulation by Pavel Dobryakov</a> (MIT), and Parallax uses <a href="https://github.com/wagerfield/parallax" target="_blank" rel="noopener">Parallax.js by Matthew Wagerfield</a> (MIT). Both, like Rain and Snowy window, are among <a href="https://github.com/rocksdanister/lively" target="_blank" rel="noopener">Lively Wallpaper</a>'s wallpapers.
 			</p>
 		</section>
 	</main>

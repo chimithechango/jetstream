@@ -50,6 +50,17 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 #snow { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; transition: opacity .4s; }
 #snow.off { opacity: 0; visibility: hidden; }
 #fx { transition: opacity .4s; pointer-events: none; }
+/* Lively Wallpaper backgrounds: Parallax (layers moved by Parallax.js), Fluid and Snowy window. */
+#parallax, #fluid, #snowglass { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; transition: opacity .4s; }
+#parallax.off, #fluid.off, #snowglass.off { opacity: 0; visibility: hidden; }
+#parallax { overflow: hidden; background: #000; }
+#parallax .plx-scene { position: absolute; inset: 0; }
+#parallax .plx-layer { width: 100%; height: 100%; }
+/* Each layer is a little bigger than the screen, so its edges never show as it moves. */
+#parallax .plx-layer > * { position: absolute; left: -6%; top: -6%; width: 112%; height: 112%; display: block; }
+#parallax svg { fill: #000; stroke: none; stroke-width: 1; } /* not the icon style every other svg gets */
+#parallax .plx-photo { background: #1b2430 center / cover no-repeat; }
+#snowglass { transform: scale(1.06); transition: opacity .4s, transform .25s ease-out; }
 #bg-dim { background: #000; opacity: 0; pointer-events: none; }
 [data-bg="none"] #bg { background: var(--bg) !important; }
 
@@ -111,6 +122,15 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 /* Pages sit in a rounded card; the start page stays open to the background. */
 #viewport:has(> iframe:not([hidden])) { box-shadow: var(--shadow), 0 0 0 1px var(--line); }
 #viewport iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+/* Shown while the devtools (Eruda) are open in the tab: one click takes them off the page. */
+.dev-close {
+	position: absolute; top: 10px; right: 10px; z-index: 5; display: inline-flex; align-items: center; gap: 6px;
+	padding: 7px 14px 7px 10px; border-radius: 999px; border: 1px solid var(--line-strong); cursor: pointer;
+	background: rgba(20, 24, 32, 0.92); color: #fff; font: 600 13px/1 system-ui, sans-serif; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+.dev-close:hover { background: #c0392b; border-color: #c0392b; }
+.dev-close svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.dev-close[hidden] { display: none; }
 #viewport iframe[hidden] { display: none; }
 /* A page that's still starting: invisible (the loading screen shows), then fades in. */
 #viewport iframe { transition: opacity .25s ease; }
@@ -271,6 +291,9 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .pv-blobs { background: radial-gradient(circle at 25% 35%, rgba(255, 62, 165, 0.75), transparent 45%), radial-gradient(circle at 75% 40%, rgba(124, 58, 237, 0.8), transparent 45%), radial-gradient(circle at 50% 85%, rgba(140, 196, 255, 0.7), transparent 50%), #0b0a18 !important; }
 .pv-synthwave { background: repeating-linear-gradient(90deg, transparent 0 13px, rgba(0, 229, 255, 0.7) 13px 14px) 0 60% / 100% 40% no-repeat, repeating-linear-gradient(transparent 0 7px, rgba(0, 229, 255, 0.7) 7px 8px) 0 100% / 100% 40% no-repeat, radial-gradient(circle at 50% 55%, #ffd36b, #ff3ea5 22%, transparent 23%), linear-gradient(#07021a, #5a1040 60%, #12042a 60%) !important; }
 .pv-fireworks { background: radial-gradient(circle at 30% 35%, transparent 12%, rgba(255, 90, 140, 0.9) 13%, transparent 16%), radial-gradient(circle at 70% 30%, transparent 9%, rgba(255, 220, 110, 0.9) 10%, transparent 13%), radial-gradient(circle at 55% 62%, transparent 7%, rgba(120, 200, 255, 0.9) 8%, transparent 11%), #04050a !important; }
+.pv-parallax { background: linear-gradient(transparent 62%, #0d1420 62%), linear-gradient(160deg, transparent 50%, rgba(30, 44, 70, 0.95) 50%) 0 0 / 60% 100% no-repeat, linear-gradient(200deg, transparent 52%, rgba(48, 66, 100, 0.95) 52%) 100% 0 / 60% 100% no-repeat, radial-gradient(circle at 72% 32%, #dfeeff 6%, transparent 7%), linear-gradient(#0a1220, #4a6a9a) !important; }
+.pv-fluid { background: radial-gradient(ellipse 40% 30% at 30% 40%, rgba(255, 60, 140, 0.9), transparent), radial-gradient(ellipse 35% 40% at 65% 55%, rgba(40, 200, 255, 0.85), transparent), radial-gradient(ellipse 30% 25% at 50% 80%, rgba(140, 255, 90, 0.7), transparent), #000 !important; }
+.cz-bg.pv-snowglass { background: #1b2430 url("rain/background.webp") center / cover; }
 .cz-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
 .cz-swatches button { width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.2); }
 .cz-swatches button.on { outline: 2px solid var(--text); outline-offset: 2px; }

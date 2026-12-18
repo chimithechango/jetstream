@@ -28,6 +28,9 @@
 	<div id="bg"></div>
 	<canvas id="rain"></canvas>
 	<canvas id="fx" class="off"></canvas>
+	<div id="parallax" class="off" aria-hidden="true"></div>
+	<canvas id="fluid" class="off"></canvas>
+	<canvas id="snowglass" class="off"></canvas>
 	<div id="bg-dim"></div>
 	<div id="snow" class="off" aria-hidden="true"></div>
 
@@ -66,6 +69,7 @@
 
 	<!-- Page area: the start page, or the active tab's proxied page -->
 	<div id="viewport">
+		<button id="dev-close" class="dev-close" type="button" hidden title="Close the devtools (Alt+Shift+I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>Close devtools</button>
 		<!-- Covers a page while it starts loading (no white flash) -->
 		<div id="split-divider" role="separator" aria-orientation="vertical" title="Drag to resize. Double-click to make both halves equal." hidden></div>
 		<div id="loader" aria-live="polite">
@@ -191,6 +195,8 @@
 	<script src="./lib/liquid-glass.js"></script>
 	<script src="./rain/rain.js"></script>
 	<script src="./lib/fx.js"></script>
+	<script src="./lib/parallax-bg.js"></script>
+	<script src="./snow/snow.js"></script>
 	<script src="./vendor/scramjet/scramjet.js"></script>
 	<script src="./vendor/controller/controller.api.js"></script>
 	<script src="./app.js"></script>

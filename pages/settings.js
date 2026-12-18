@@ -161,7 +161,7 @@ const BG_NAMES = Object.fromEntries([...document.querySelectorAll(".bg-mode")].m
 function paintColorPreview() {
 	const s = J.settings;
 	$("mode-color").style.background = s.bgGradient === false ? s.bgColor1 : `linear-gradient(160deg, ${s.bgColor1}, ${s.bgColor2})`;
-	for (const id of ["mode-rain", "mode-image"]) $(id).style.backgroundImage = `url("${pictureUrl}")`;
+	for (const id of ["mode-rain", "mode-image", "mode-snowglass"]) $(id).style.backgroundImage = `url("${pictureUrl}")`;
 	paintHero(s);
 }
 async function refreshPicture() {
