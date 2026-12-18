@@ -1312,6 +1312,7 @@ function openInternal(name) {
 }
 
 function goHome(tab) {
+	tab.greeting = null;
 	tab.url = null;
 	tab.internal = null;
 	tab.title = "New Tab";
@@ -1422,7 +1423,7 @@ function update() {
 	}
 	els.home.hidden = !shown.some((t) => !t.url);
 	syncDevClose();
-	if (!els.home.hidden) renderRecent();
+	if (!els.home.hidden) renderRecent(), tickClock();
 	else closeCustomize(false);
 	layoutSplit(pair);
 	markDock();
@@ -2752,6 +2753,30 @@ const BG_CREDITS = {
 	parallax: ["Parallax.js", "https://github.com/wagerfield/parallax"],
 };
 
+// Game themes have their own greetings (lib/greetings.js). Each start page keeps the one it got
+// until you open another, so it doesn't change while you read it.
+const greetingDecks = {};
+function nextGreeting(theme) {
+	let deck = greetingDecks[theme];
+	if (!deck?.length) {
+		deck = greetingDecks[theme] = JetGreetings[theme].slice();
+		for (let i = deck.length - 1; i > 0; i--) {
+			const j = Math.floor(Math.random() * (i + 1));
+			[deck[i], deck[j]] = [deck[j], deck[i]];
+		}
+	}
+	return deck.pop();
+}
+function greetingText(h) {
+	const theme = settings.theme;
+	const tab = activeTab && !activeTab.url ? activeTab : tabs.find((t) => !t.url);
+	if (tab && Object.hasOwn(JetGreetings, theme)) {
+		if (tab.greeting?.theme !== theme) tab.greeting = { theme, text: nextGreeting(theme) };
+		return tab.greeting.text;
+	}
+	return h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+}
+
 function tickClock() {
 	const now = new Date();
 	const locale = currentLanguage().tag;
@@ -2759,7 +2784,7 @@ function tickClock() {
 	$("greeting").hidden = !settings.showGreeting;
 	$("clock-time").hidden = !settings.showClock;
 	$("clock-date").hidden = !settings.showDate;
-	$("greeting").textContent = h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+	$("greeting").textContent = greetingText(h);
 	// The time in large type; AM/PM (or the locale's word for it) set smaller beside it.
 	const parts = new Intl.DateTimeFormat(locale, {
 		hour: "numeric",
