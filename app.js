@@ -199,6 +199,7 @@ const THEMES = [
 	{ id: "portal", name: "Portal", desc: "Overgrown Aperture, blue and orange", tone: "dark", accent: "#45b4ff", background: "image", glass: true, liquidGlass: false, preview: ["#0e1317 url(../backgrounds/portal.webp) 62% 40% / 160%", "#0e1317", "#45b4ff", "#ff9a2e"], extra: { bgImage: "builtin:portal" } },
 	{ id: "doom", name: "Doom", desc: "Hellfire red, molten logo-style clock", tone: "dark", accent: "#ff5a1f", background: "image", glass: true, liquidGlass: false, preview: ["#1c0503 url(../backgrounds/doom.webp) 52% 60% / 230%", "#1c0503", "#ff5a1f", "#ffc23d"], extra: { bgImage: "builtin:doom" } },
 	{ id: "minecraft", name: "Minecraft", desc: "Savanna sunrise, blocky buttons, pixel font", tone: "dark", accent: "#7ccf4a", background: "image", glass: true, liquidGlass: false, preview: ["#1d1f1a url(../backgrounds/minecraft.webp) 55% 50% / 130%", "#1d1f1a", "#7ccf4a", "#ffff55"], extra: { bgImage: "builtin:minecraft" } },
+	{ id: "mw4", name: "Modern Warfare 4", desc: "Black and gold, two pictures in turn", tone: "dark", accent: "#e8c02c", background: "image", glass: true, liquidGlass: false, preview: ["#0a0907 url(../backgrounds/mw4mask.webp) 50% 35% / 165%", "#0a0907", "#e8c02c", "#f3f1ea"], extra: { bgImage: "builtin:mw4" } },
 	{ id: "sakura", name: "Sakura", desc: "Pink petals at dusk", tone: "dark", accent: "#ffb7d5", background: "snow", bgColor1: "#4a1d3f", bgColor2: "#1a0a1a", glass: true, liquidGlass: false, preview: ["#4a1d3f", "#2a1027", "#ffb7d5", "#fff0f6"], extra: { snowBackdrop: "color", snowColor: "#ffc4dd", snowAmount: 35, snowSpeed: 25, snowSize: 30, snowWind: true, snowRotation: true } },
 	{ id: "abyss", name: "Abyss", desc: "Glowing lights in the deep sea", tone: "dark", accent: "#2de2e6", background: "fireflies", glass: true, liquidGlass: false, preview: ["#031322", "#06203a", "#2de2e6", "#dffcff"], extra: { fxUseAccent: true, fxSpeed: 35, fxAmount: 60 } },
 	{ id: "lava", name: "Lava", desc: "Molten blobs and warm glass", tone: "dark", accent: "#ff7a18", background: "blobs", glass: true, liquidGlass: false, preview: ["#2a0a02", "#3d1206", "#ff7a18", "#fff1e6"], extra: { fxUseAccent: true, fxSpeed: 40, fxAmount: 55 } },
@@ -248,6 +249,9 @@ const BG_GALLERY = [
 	{ builtin: "portal", name: "Aperture Science", cat: "themes" },
 	{ builtin: "doom", name: "Hell", cat: "themes" },
 	{ builtin: "minecraft", name: "Savanna", cat: "themes" },
+	{ builtin: "mw4", name: "MW4: both in turn", cat: "themes" },
+	{ builtin: "mw4mask", name: "MW4: the mask", cat: "themes" },
+	{ builtin: "mw4squad", name: "MW4: the squad", cat: "themes" },
 	{ id: 29, name: "Rocky peaks", author: "Go Wild", cat: "mountains" },
 	{ id: 235, name: "Snowy summit", author: "Paul E. Harrer", cat: "mountains" },
 	{ id: 256, name: "Alpine snow", author: "Sylwia Bartyzel", cat: "mountains" },
@@ -279,7 +283,24 @@ const BG_GALLERY = [
 	{ id: 249, name: "Skyline at night", author: "Anders Jildén", cat: "cities" },
 	{ id: 392, name: "Golden Gate", author: "Chris Brignola", cat: "cities" },
 ];
-const builtinBgUrl = (v) => BASE + "backgrounds/" + v.slice(8) + ".webp";
+// A name here stands for several pictures: each new start page gets the next one.
+const PICTURE_SETS = { mw4: ["mw4mask", "mw4squad"] };
+let pictureTurn = Math.floor(Math.random() * 2);
+let pictureShown = 0;
+function builtinName(v) {
+	const name = v.slice(8);
+	const set = Object.hasOwn(PICTURE_SETS, name) && PICTURE_SETS[name];
+	if (!set) return name;
+	// Over a website the last one stays, as it only shows around the edges.
+	if (activeTab && !activeTab.url) pictureShown = activeTab.pictureTurn ??= pictureTurn++;
+	return set[pictureShown % set.length];
+}
+// Loaded ahead, so the next one appears at once.
+const preloaded = {};
+function preloadPictures(v) {
+	for (const name of PICTURE_SETS[v.slice(8)] || []) preloaded[name] ||= Object.assign(new Image(), { src: BASE + "backgrounds/" + name + ".webp" });
+}
+const builtinBgUrl = (v) => BASE + "backgrounds/" + builtinName(v) + ".webp";
 const galleryUrl = (id, w = 1920, h = 1080) => `https://picsum.photos/id/${id}/${w}/${h}`;
 
 // ---------- Languages ----------
@@ -1375,6 +1396,7 @@ function openInternal(name) {
 function goHome(tab) {
 	tab.opening = null;
 	tab.greeting = null;
+	tab.pictureTurn = null;
 	tab.url = null;
 	tab.internal = null;
 	tab.title = "New Tab";
@@ -3288,7 +3310,8 @@ async function applyBackground(s = settings) {
 	const onHome = !els.home.hidden;
 	const mode = s.background;
 	document.documentElement.dataset.bg = mode;
-	document.documentElement.dataset.picture = mode === "image" && s.bgImage.startsWith("builtin:") ? s.bgImage.slice(8) : ""; // framed in themes.css
+	document.documentElement.dataset.picture = mode === "image" && s.bgImage.startsWith("builtin:") ? builtinName(s.bgImage) : ""; // framed in themes.css
+	if (usesPicture(s)) preloadPictures(s.bgImage);
 	els.bgDim.style.opacity = s.bgDim / 100;
 
 	RainBackground.set({
