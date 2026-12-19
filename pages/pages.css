@@ -820,6 +820,15 @@ html[data-theme="deathstranding"] {
 html[data-theme="deathstranding"] h1 { font-weight: 300; text-transform: uppercase; letter-spacing: .16em; }
 html[data-theme="deathstranding"]:not(.uf) h1 { font-family: "Montserrat", "Hind", sans-serif; }
 html[data-theme="deathstranding"] button.primary, html[data-theme="deathstranding"] a.btn-like { background: #f2c530; color: #1a1503; }
+@font-face { font-family: "Jetstream Frontier"; src: url("../lib/frontier.woff2") format("woff2"); font-display: swap; }
+html[data-theme="rdr2"] {
+	--bg: #120a0b; --panel: #211415; --panel-2: #2e1c1c; --glass: rgba(33, 20, 21, 0.82); --glass-2: rgba(247, 226, 200, 0.06);
+	--line: rgba(247, 226, 200, 0.15); --line-strong: rgba(247, 226, 200, 0.34); --text: #f9eedc; --muted: #d6bfae; --radius: 4px;
+	--font: "Zilla Slab", "Rockwell", Georgia, serif;
+}
+html[data-theme="rdr2"] h1 { color: #f5503f; }
+html[data-theme="rdr2"]:not(.uf) h1 { font-family: "Jetstream Frontier", Rockwell, Impact, sans-serif; font-weight: 400; letter-spacing: .01em; }
+html[data-theme="rdr2"] button.primary, html[data-theme="rdr2"] a.btn-like { background: #c41a1c; color: #fff3e2; }
 html[data-theme="hitman"] {
 	--bg: #08090a; --panel: #121316; --panel-2: #1a1b1f; --glass: rgba(16, 17, 20, 0.8); --glass-2: rgba(255, 255, 255, 0.05);
 	--line: rgba(255, 255, 255, 0.12); --line-strong: rgba(255, 255, 255, 0.28); --text: #f4f4f5; --muted: #a5a8ae; --radius: 0px;

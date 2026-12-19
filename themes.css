@@ -111,7 +111,7 @@ html[data-tone="light"] .cc, html[data-tone="light"] .ping, html[data-tone="ligh
    Rajdhani and Arya), or the closest free one: Inter Tight for Hitman's Neue Haas Grotesk, Passion One
    for GTA's Pricedown, DIN faces for Half-Life, Archivo for Portal's Univers-like signs, Saira for
    Call of Duty's Hitmarker, Hind and DM Mono for Death Stranding's SST and BO CD Mono. Doom,
-   Minecraft and 007 have lettering drawn for them (make-doom-font.py, make-blocks-font.py, make-firstlight-font.py).
+   Minecraft, Red Dead Redemption 2 and 007 have lettering drawn for them (the make-*-font.py scripts).
    ===================================================================== */
 
 /* ---------- Classic: a plain dark-grey desktop browser ---------- */
@@ -761,6 +761,30 @@ html[data-picture="deathstranding"] #bg { transform: scale(1.4); transform-origi
 @media (max-aspect-ratio: 1/1) {
 	html[data-picture="deathstranding"] #bg { transform: none; background-position: 60% center !important; }
 	html[data-theme="deathstranding"] #home::before { background: linear-gradient(rgba(7, 12, 16, 0.6), rgba(7, 12, 16, 0.42) 50%, rgba(7, 12, 16, 0.15) 85%); }
+}
+
+/* ---------- Red Dead Redemption 2: dusk, red and parchment, worn print lettering (make-frontier-font.py) ---------- */
+@font-face { font-family: "Jetstream Frontier"; src: url("lib/frontier.woff2") format("woff2"); font-display: swap; }
+html[data-theme="rdr2"] {
+	--bg: #120a0b; --chrome: rgba(24, 13, 14, 0.8); --panel: #211415; --dialog: rgba(27, 16, 16, 0.97);
+	--line: rgba(247, 226, 200, 0.17); --line-strong: rgba(247, 226, 200, 0.38); --text: #f9eedc; --muted: #d6bfae;
+	--glass: rgba(26, 13, 14, 0.68); --radius: 4px; --shadow: 0 14px 40px rgba(20, 6, 8, 0.55); --font: "Zilla Slab", "Rockwell", Georgia, serif;
+	--blood: #c41a1c;
+}
+html[data-theme="rdr2"] #home::before { background: radial-gradient(ellipse 54% 62% at 45% 45%, rgba(26, 9, 14, 0.66), rgba(26, 9, 14, 0.42) 60%, rgba(26, 9, 14, 0.1)); }
+html[data-theme="rdr2"] #clock-time {
+	font-family: "Jetstream Frontier", Rockwell, Impact, sans-serif; font-weight: 400; font-variation-settings: normal; letter-spacing: 0; line-height: 1.1; font-size: clamp(76px, 14vw, 174px);
+	color: #fbeed8; text-shadow: 0 3px 18px rgba(24, 6, 10, 0.7);
+}
+html[data-theme="rdr2"] #clock-time .period { letter-spacing: .02em; opacity: 1; color: #ff5a48; }
+html[data-theme="rdr2"] .hero-line { font-size: 17px; }
+html[data-theme="rdr2"] .tab.active { box-shadow: inset 0 -2px 0 var(--blood); }
+html[data-theme="rdr2"] :is(.search .go, button.primary) { background: var(--blood); color: #fff3e2; }
+/* Its picture is enlarged and moved over so the rider and the sun are beside the search box. */
+html[data-picture="rdr2"] #bg { transform: scale(1.65); transform-origin: 0 80%; }
+@media (max-aspect-ratio: 1/1) {
+	html[data-picture="rdr2"] #bg { transform: none; background-position: 48% center !important; }
+	html[data-theme="rdr2"] #home::before { background: linear-gradient(rgba(26, 9, 14, 0.6), rgba(26, 9, 14, 0.42) 50%, rgba(26, 9, 14, 0.15) 85%); }
 }
 
 /* ---------- Hitman: black suit, red tie; a barcode beside the time ---------- */
