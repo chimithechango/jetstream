@@ -64,7 +64,11 @@ function fill() {
 	paintFonts(s);
 	paintYtPreset(s.ytFrontend);
 	for (const c of document.querySelectorAll(".theme-card")) c.classList.toggle("active", c.dataset.theme === s.theme);
-	for (const b of document.querySelectorAll(".gallery button")) b.classList.toggle("active", b.dataset.url === s.bgImage);
+	const pictures = J.themePictureButtons("");
+	$("theme-pictures-row").hidden = !pictures;
+	if ($("theme-pictures").dataset.theme !== s.theme) ($("theme-pictures").dataset.theme = s.theme), ($("theme-pictures").innerHTML = pictures);
+	for (const b of $("theme-pictures").children) b.classList.toggle("active", s.background === "image" && b.dataset.picture === s.bgImage);
+	for (const b of document.querySelectorAll("#gallery button")) b.classList.toggle("active", b.dataset.url === s.bgImage);
 	const photo = J.BG_GALLERY.find((p) => galleryValue(p) === s.bgImage);
 	if (photo) $("bg-source").textContent = "Gallery: " + photo.name;
 	refreshConditions(s);
@@ -172,6 +176,13 @@ const themeCard = (t, layout) => {
 		`<b>${escapeHtml(t.name)}</b><small>${escapeHtml(t.desc)}</small></button>`;
 };
 renderThemeCards(J.settings.layout);
+$("theme-pictures").addEventListener("click", async (e) => {
+	const b = e.target.closest("button");
+	if (!b) return;
+	await J.update({ background: "image", bgImage: b.dataset.picture });
+	fill();
+	toast("Theme picture: " + b.title + ".");
+});
 $("theme-grid").addEventListener("click", async (e) => {
 	const card = e.target.closest(".theme-card");
 	if (!card) return;

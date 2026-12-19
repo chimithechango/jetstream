@@ -230,7 +230,7 @@ function applyTheme(id) {
 	if (t.extra) Object.assign(patch, t.extra);
 	// A theme's own picture doesn't replace yours for good: yours comes back with the next theme.
 	const shown = THEMES.find((x) => x.id === settings.theme)?.extra?.bgImage;
-	const ownShowing = !shown || settings.bgImage !== shown;
+	const ownShowing = !shown || (settings.bgImage !== shown && !themePictures().some((p) => p.value === settings.bgImage));
 	if (patch.bgImage && ownShowing) patch.bgImageOwn = settings.bgImage;
 	else if (!patch.bgImage && !ownShowing) patch.bgImage = settings.bgImageOwn;
 	return updateSettings(patch);
@@ -295,6 +295,19 @@ function builtinName(v) {
 	if (activeTab && !activeTab.url) pictureShown = activeTab.pictureTurn ??= pictureTurn++;
 	return set[pictureShown % set.length];
 }
+// The pictures to choose from for a theme that has several: [{ value (for bgImage), name, urls }].
+function themePictures(id = settings.theme) {
+	const own = THEMES.find((t) => t.id === id)?.extra?.bgImage?.slice(8);
+	if (!own || !Object.hasOwn(PICTURE_SETS, own)) return [];
+	return [own, ...PICTURE_SETS[own]].map((name) => ({
+		value: "builtin:" + name,
+		name: BG_GALLERY.find((p) => p.builtin === name).name.replace(/^.*: (.)/, (_, c) => c.toUpperCase()),
+		urls: (name === own ? PICTURE_SETS[own] : [name]).map((n) => BASE + "backgrounds/" + n + ".webp"),
+	}));
+}
+// Buttons for them, shared by Settings and Customize. The "in turn" one shows half of each picture.
+const themePictureButtons = (cls) => themePictures().map((p) => `<button type="button" class="${cls}" data-picture="${p.value}" title="${p.name}">` +
+	`<i>${p.urls.map((u) => `<i style="background-image:url('${u}')"></i>`).join("")}</i><span>${p.name}</span></button>`).join("");
 // Loaded ahead, so the next one appears at once.
 const preloaded = {};
 function preloadPictures(v) {
@@ -3550,6 +3563,14 @@ function fillCustomize() {
 		b.classList.toggle("on", on);
 		b.setAttribute("aria-pressed", on);
 	}
+	const pictures = themePictureButtons("cz-bg");
+	$("cz-theme").hidden = !pictures;
+	if ($("cz-pictures").dataset.theme !== settings.theme) ($("cz-pictures").dataset.theme = settings.theme), ($("cz-pictures").innerHTML = pictures);
+	for (const b of $("cz-pictures").children) {
+		const on = settings.background === "image" && b.dataset.picture === settings.bgImage;
+		b.classList.toggle("on", on);
+		b.setAttribute("aria-pressed", on);
+	}
 	$("cz-matrix").hidden = settings.background !== "matrix";
 	$("cz-snow").hidden = settings.background !== "snow";
 	$("cz-snow-pic").checked = settings.snowBackdrop !== "color";
@@ -3568,7 +3589,10 @@ function placeCustomize() {
 	// On narrow screens it spans the width instead.
 	panel.style.right = (innerWidth < 640 ? 12 : Math.max(12, innerWidth - btn.right)) + "px";
 	panel.style.bottom = Math.max(12, innerHeight - btn.top + 10) + "px";
-	panel.style.maxHeight = Math.max(200, btn.top - 22) + "px";
+	// It stops below the toolbar, when that is at the top.
+	const bar = $("chrome").getBoundingClientRect();
+	const top = bar.top < 40 && bar.bottom < innerHeight / 2 ? bar.bottom : 0;
+	panel.style.maxHeight = Math.max(200, btn.top - top - 22) + "px";
 }
 addEventListener("resize", () => $("customize").hidden || placeCustomize());
 function openCustomize() {
@@ -3590,6 +3614,12 @@ $("cz-bgs").addEventListener("click", async (e) => {
 	const b = e.target.closest("[data-bg]");
 	if (!b) return;
 	await updateSettings({ background: b.dataset.bg });
+	fillCustomize();
+});
+$("cz-pictures").addEventListener("click", async (e) => {
+	const b = e.target.closest("button");
+	if (!b) return;
+	await updateSettings({ background: "image", bgImage: b.dataset.picture });
 	fillCustomize();
 });
 $("cz-swatches").addEventListener("click", async (e) => {
@@ -3802,7 +3832,7 @@ function pageImage(url) {
 
 window.Jetstream = {
 	VERSION, DEFAULTS, LANGUAGES, WISP_SERVERS, VPN_SERVERS, LOW_END_DEVICE, THEMES, LAYOUTS,
-	applyTheme, BG_GALLERY, galleryUrl, builtinBgUrl, usesPicture, backgroundImageUrl, SMARTTUBE_URL, DEFAULT_YT: DEFAULTS.ytFrontend,
+	applyTheme, themePictures, themePictureButtons, BG_GALLERY, galleryUrl, builtinBgUrl, usesPicture, backgroundImageUrl, SMARTTUBE_URL, DEFAULT_YT: DEFAULTS.ytFrontend,
 	get settings() { return { ...settings }; },
 	update: updateSettings,
 	reset() {

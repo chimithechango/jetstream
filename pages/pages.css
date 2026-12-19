@@ -825,3 +825,8 @@ html:is([data-theme="cyberpunk"], [data-theme="firstlight"]) body { font-weight:
 html:is([data-theme="cyberpunk"], [data-theme="firstlight"]):not(.uf) body { font-size-adjust: .52; }
 html[data-theme="gta6"]:not(.uf) h1 { font-family: "Passion One", Impact, sans-serif; font-weight: 700; letter-spacing: 0; }
 html[data-theme="firstlight"]:not(.uf) h1 { font-family: "Arya", "Rajdhani", sans-serif; font-style: normal; font-weight: 700; }
+
+/* A theme's own pictures: one, or half of each for "in turn". */
+#theme-pictures button > i { position: absolute; inset: 0; display: flex; }
+#theme-pictures button > i > i { flex: 1; background: center / cover; }
+#theme-pictures button > span { z-index: 1; }
