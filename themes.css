@@ -111,7 +111,7 @@ html[data-tone="light"] .cc, html[data-tone="light"] .ping, html[data-tone="ligh
    Rajdhani and Arya), or the closest free one: Inter Tight for Hitman's Neue Haas Grotesk, Passion One
    for GTA's Pricedown, DIN faces for Half-Life, Archivo for Portal's Univers-like signs, Saira for
    Call of Duty's Hitmarker, Hind and DM Mono for Death Stranding's SST and BO CD Mono. Doom,
-   Minecraft, Red Dead Redemption 2 and 007 have lettering drawn for them (the make-*-font.py scripts).
+   Cyberpunk, Minecraft, Red Dead Redemption 2 and 007 have lettering drawn for them (the make-*-font.py scripts).
    ===================================================================== */
 
 /* ---------- Classic: a plain dark-grey desktop browser ---------- */
@@ -364,7 +364,8 @@ html[data-theme="vaporwave"] .tab.active { box-shadow: inset 0 -2px 0 #01cdfe; }
 html[data-theme="vaporwave"] #chrome { border-color: rgba(255, 113, 206, 0.55); }
 html[data-theme="vaporwave"] .search .go, html[data-theme="vaporwave"] button.primary { color: #1a0633; }
 
-/* ---------- Cyberpunk: yellow on black, cut corners ---------- */
+/* ---------- Cyberpunk: yellow on black, cut corners; the clock is in lettering drawn after the logo (make-cyberpunk-font.py) ---------- */
+@font-face { font-family: "Jetstream Cyberpunk"; src: url("lib/cyberpunk.woff2") format("woff2"); font-display: swap; }
 html[data-theme="cyberpunk"] {
 	--bg: #000; --chrome: rgba(10, 10, 10, 0.92); --panel: #0d0d0d; --dialog: #0d0d0d;
 	--line: rgba(252, 238, 10, 0.2); --line-strong: rgba(252, 238, 10, 0.65); --text: #fcee0a; --muted: #b7ad2c;
@@ -376,7 +377,12 @@ html[data-theme="cyberpunk"] :is(#chrome, #home-form, .customize, dialog, #dock)
 html[data-theme="cyberpunk"] :is(.tab, .icon-btn, #bar-form, .sc .ico, button, input, .chip, .recent-item, .cz-open) { border-radius: 0 !important; }
 html[data-theme="cyberpunk"] #home::before { background: radial-gradient(ellipse 62% 60% at 50% 50%, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.45) 60%, rgba(0, 0, 0, 0.12)); }
 html[data-theme="cyberpunk"] .tab.active { background: #fcee0a; color: #000; }
-html[data-theme="cyberpunk"] #clock-time { text-shadow: 3px 0 #00f0ff, -3px 0 #ff003c; }
+/* Like the logo: a thin cyan line set off below and to the right, with a dark gap before it. */
+html[data-theme="cyberpunk"] #clock-time {
+	font-family: "Jetstream Cyberpunk", "Rajdhani", "Bahnschrift", sans-serif; font-weight: 400; letter-spacing: 0; line-height: 1.15; font-size: clamp(64px, 11.5vw, 142px);
+	color: #fcee0a; text-shadow: .02em .03em 0 #0a0a0c, .036em .05em 0 #00f0ff;
+}
+html[data-theme="cyberpunk"] #clock-time .period { font-size: .42em; font-weight: 400; letter-spacing: 0; opacity: 1; margin-left: .1em; }
 html[data-theme="cyberpunk"] .search .go, html[data-theme="cyberpunk"] button.primary { color: #000; }
 
 /* ---------- Sakura: pink petals falling at dusk ---------- */
