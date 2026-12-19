@@ -1,0 +1,91 @@
+<!doctype html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<title>Jellyfish</title>
+	<style>
+		html, body { margin: 0; height: 100%; overflow: hidden; background: #0a060e; }
+		#container, canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+		#container-graphs { display: none; }
+	</style>
+</head>
+<body>
+	<!-- The Jellyfish start page background: Medusae by Ash Weeks, without its buttons and sound.
+	     app.js shows this page in a frame and talks to window.Jellyfish. -->
+	<div id="container"></div>
+	<div id="container-graphs"></div>
+	<script src="./three.min.js"></script>
+	<script src="./medusae.min.js"></script>
+	<script>
+		"use strict";
+		window.Jellyfish = (() => {
+			const opts = { size: 0.5, turn: true, side: true, low: false, still: false };
+			let playing = false, pointer = 0, lean = 0, last = 0, ratio = 0;
+			const scene = App.MainScene.create();
+			// The original draws at 1.5 times the screen or more, which is heavy for a background.
+			function fit() {
+				const next = opts.low ? 0.6 : Math.min(Math.max(devicePixelRatio || 1, 1), 1.5);
+				if (next === ratio) return;
+				ratio = scene.pxRatio = next;
+				scene.renderer.setPixelRatio(next);
+				scene.onWindowResize();
+			}
+			fit();
+			scene.initItems();
+			scene.initForces();
+			scene.appendRenderer();
+
+			const distance = () => (innerHeight / 1000) * (820 - opts.size * 560);
+			function orbit(now) {
+				if (!playing) return;
+				const dt = Math.min(0.1, (now - last) / 1000);
+				last = now;
+				const target = pointer * 0.5, step = (target - lean) * (1 - Math.exp(-dt * 2));
+				lean += step;
+				const angle = step + (opts.turn ? dt * 0.05 : 0), c = scene.camera.position;
+				const x = c.x * Math.cos(angle) - c.z * Math.sin(angle);
+				c.z = c.x * Math.sin(angle) + c.z * Math.cos(angle);
+				c.x = x;
+				requestAnimationFrame(orbit);
+			}
+			function place() {
+				const w = innerWidth, h = innerHeight, cam = scene.camera;
+				cam.position.setLength(distance());
+				// "side" moves the picture right, so the jellyfish is beside the search box.
+				cam.setViewOffset(w, h, opts.side && w / h > 1.3 ? -w * 0.32 : 0, 0, w, h);
+			}
+			addEventListener("resize", place);
+			place();
+			return {
+				set(next) {
+					const { size, side } = opts;
+					Object.assign(opts, next);
+					fit();
+					if (size !== opts.size || side !== opts.side) place();
+				},
+				play() {
+					if (playing) return;
+					playing = true;
+					last = performance.now();
+					scene.loop.start();
+					requestAnimationFrame(orbit);
+					// "Reduce motion": let it take its shape, then hold still.
+					if (opts.still) setTimeout(() => this.pause(), 1500);
+				},
+				pause() {
+					playing = false;
+					scene.loop.stop();
+				},
+				// The pointer turns the view a little; a click gives the jellyfish a nudge.
+				move(x) { pointer = x; },
+				nudge(x, y) {
+					scene.mouse.x = x;
+					scene.mouse.y = y;
+					scene.nudgeMedusae();
+				},
+				get playing() { return playing; },
+			};
+		})();
+	</script>
+</body>
+</html>

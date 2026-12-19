@@ -74,6 +74,17 @@ const DEFAULTS = {
 	swSpeed: 30,
 	swBlur: 30,
 	swParallax: true,
+	// Clouds, Windy fog and Tunnel (lively/) and Jellyfish (vendor/medusae)
+	lvSpeed: 50,
+	lvFollow: true, // the view follows the pointer
+	cloudMood: "shift", // shift | bright | dark
+	cloudSize: 50,
+	fogAmount: 50,
+	fogColor: "#a9b8c8",
+	tunnelSquare: false,
+	jellySize: 50,
+	jellyTurn: true,
+	jellySide: true, // beside the search box on wide screens; false: in the middle
 	lowercase: true, // the interface in lowercase (what you type, addresses and history keep their case)
 	font: "theme", // interface font: "theme" (the theme's own), an id in lib/fonts.js, or "custom"
 	clockFont: "theme", // the start page clock, same values
@@ -403,7 +414,7 @@ const TRANSPORTS = {
 const $ = (id) => document.getElementById(id);
 const els = {
 	progress: $("progress"), home: $("home"), viewport: $("viewport"), loader: $("loader"), loaderText: $("loader-text"), status: $("status"),
-	rain: $("rain"), fx: $("fx"), snow: $("snow"), parallax: $("parallax"), fluid: $("fluid"), snowglass: $("snowglass"), bg: $("bg"), bgDim: $("bg-dim"), tabs: $("tabs"), star: $("btn-star"),
+	rain: $("rain"), fx: $("fx"), snow: $("snow"), parallax: $("parallax"), fluid: $("fluid"), snowglass: $("snowglass"), lively: $("lively"), jellyfish: $("jellyfish"), bg: $("bg"), bgDim: $("bg-dim"), tabs: $("tabs"), star: $("btn-star"),
 	homeForm: $("home-form"), homeInput: $("home-input"),
 	barForm: $("bar-form"), barInput: $("bar-input"),
 	scGrid: $("sc-grid"), scSection: document.querySelector(".shortcuts"),
@@ -566,7 +577,7 @@ async function applyGlassEngine() {
 		}
 		// It ignores CSS opacity, so the (usually see-through) dimming layer would come out solid black,
 		// and it can't read the WebGL rain, so the glass shows the still picture under it.
-		window.LiquidGlassGL.except = "#bg-dim, #rain, #fx, #snow, #parallax, #fluid, #snowglass";
+		window.LiquidGlassGL.except = "#bg-dim, #rain, #fx, #snow, #parallax, #fluid, #snowglass, #lively, #jellyfish";
 		if (settings.glassEngine !== "webgl") return; // changed again while loading
 	}
 	if (wantGL !== glOn) {
@@ -3179,10 +3190,10 @@ document.addEventListener("paste", async (e) => {
 
 const FX_MODES = ["matrix", "stars", "aurora", "constellation", "waves", "fireflies", "blobs", "synthwave", "fireworks"];
 const usesPicture = (s) =>
-	s.background === "rain" || s.background === "image" || s.background === "snowglass" ||
+	s.background === "rain" || s.background === "image" || s.background === "snowglass" || s.background === "wind" || s.background === "tunnel" ||
 	(s.background === "snow" && s.snowBackdrop !== "color") || (s.background === "parallax" && s.parallaxScene === "picture");
 
-// ---------- Lively Wallpaper backgrounds: Parallax, Fluid and Snowy window ----------
+// ---------- Lively Wallpaper backgrounds: Parallax, Fluid, Snowy window, Clouds, Windy fog, Tunnel and Jellyfish ----------
 function loadVendorScript(src, global) {
 	return new Promise((resolve, reject) => {
 		if (window[global]) return resolve(window[global]);
@@ -3308,6 +3319,42 @@ async function applySnow(s, want) {
 	if (matchMedia("(prefers-reduced-motion: reduce)").matches) snow.stop();
 	else snow.start();
 }
+const LIVELY_SHADERS = ["clouds", "wind", "tunnel"];
+function applyLively(s, want, imgUrl) {
+	els.lively.classList.toggle("off", !want);
+	if (!want) return LivelyShaders.pause();
+	LivelyShaders.init(els.lively, BASE);
+	LivelyShaders.setLowPower(isLite());
+	LivelyShaders.show(s.background, {
+		speed: 0.1 + (s.lvSpeed / 100) * 1.8, follow: s.lvFollow ? 1 : 0, still: matchMedia("(prefers-reduced-motion: reduce)").matches,
+		mood: s.cloudMood, scale: 0.95 - (s.cloudSize / 100) * 0.68,
+		amount: 0.2 + (s.fogAmount / 100) * 0.6, color: hexRgb(s.fogColor),
+		square: !!s.tunnelSquare, image: imgUrl,
+	}).catch((e) => {
+		els.lively.classList.add("off"); // the picture or colour under it stays
+		console.warn("Background disabled:", e);
+	});
+}
+// Medusae runs in its own frame, because it brings an old version of three.js.
+let jellyReady = null;
+async function applyJellyfish(s, want) {
+	els.jellyfish.classList.toggle("off", !want);
+	if (!want) return els.jellyfish.contentWindow?.Jellyfish?.pause();
+	jellyReady ||= new Promise((resolve) => {
+		els.jellyfish.onload = () => resolve(els.jellyfish.contentWindow.Jellyfish);
+		els.jellyfish.src = BASE + "vendor/medusae/index.html";
+	});
+	const jelly = await jellyReady;
+	if (!jelly) return els.jellyfish.classList.add("off"); // no WebGL
+	if (settings.background !== "jellyfish" || els.home.hidden) return jelly.pause(); // changed while it loaded
+	jelly.set({ size: settings.jellySize / 100, turn: !!settings.jellyTurn, side: !!settings.jellySide, low: isLite(), still: matchMedia("(prefers-reduced-motion: reduce)").matches });
+	jelly.play();
+}
+const jellyOn = () => (settings.background === "jellyfish" && !els.home.hidden ? els.jellyfish.contentWindow?.Jellyfish : null);
+addEventListener("pointermove", (e) => jellyOn()?.move(settings.lvFollow ? (e.clientX / innerWidth) * 2 - 1 : 0), { passive: true });
+els.home.addEventListener("click", (e) => {
+	if (!e.target.closest("button, a, input, form")) jellyOn()?.nudge((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+});
 function fxOptions(s) {
 	if (s.background === "matrix") {
 		return {
@@ -3351,7 +3398,7 @@ async function applyBackground(s = settings) {
 		if (imgUrl) els.bg.style.background = `#1b2430 url("${imgUrl}") center / cover no-repeat`;
 		else if (mode === "color") els.bg.style.background = s.bgGradient === false ? s.bgColor1 : `linear-gradient(160deg, ${s.bgColor1}, ${s.bgColor2})`;
 		else if (mode === "snow") els.bg.style.background = `linear-gradient(180deg, ${s.bgColor1}, ${s.bgColor2})`;
-		else if (FX_MODES.includes(mode) || mode === "fluid" || mode === "parallax") els.bg.style.background = "#000";
+		else if (FX_MODES.includes(mode) || mode === "fluid" || mode === "parallax" || mode === "clouds" || mode === "jellyfish") els.bg.style.background = "#000";
 		else els.bg.style.background = "var(--bg)";
 		if (mode === "rain" && RainBackground.ready) RainBackground.setImage(imgUrl).catch(() => {});
 	}
@@ -3369,6 +3416,8 @@ async function applyBackground(s = settings) {
 	applyParallax(s, mode === "parallax" && onHome, imgUrl);
 	applyFluid(s, mode === "fluid" && onHome);
 	applySnowGlass(s, mode === "snowglass" && onHome, imgUrl);
+	applyLively(s, LIVELY_SHADERS.includes(mode) && onHome, imgUrl);
+	applyJellyfish(s, mode === "jellyfish" && onHome);
 
 	const wantRain = mode === "rain" && onHome;
 	els.rain.classList.toggle("off", !wantRain);
@@ -3387,6 +3436,10 @@ const BG_CREDITS = {
 	snowglass: ["Snowy window by rocksdanister", "https://github.com/rocksdanister/snow"],
 	fluid: ["Fluid by Pavel Dobryakov", "https://github.com/PavelDoGreat/WebGL-Fluid-Simulation"],
 	parallax: ["Parallax.js", "https://github.com/wagerfield/parallax"],
+	clouds: ["Clouds by nimitz", "https://www.shadertoy.com/view/3l23Rh"],
+	wind: ["Wind of Change by FatumR", "https://www.shadertoy.com/view/ldBSDd"],
+	tunnel: ["Tunnel by Inigo Quilez", "https://www.shadertoy.com/view/Ms2SWW"],
+	jellyfish: ["Medusae by Ash Weeks", "https://github.com/milcktoast/particulate-medusae"],
 };
 
 // Game themes have their own greetings (lib/greetings.js). Each start page keeps the one it got
@@ -3555,7 +3608,7 @@ const CZ_BACKGROUNDS = [
 	["rain", "Rain"], ["image", "Picture"], ["color", "Colour"], ["matrix", "Matrix"], ["stars", "Starfield"],
 	["aurora", "Aurora"], ["constellation", "Constellation"], ["snow", "Snow"], ["waves", "Waves"], ["fireflies", "Fireflies"],
 	["blobs", "Lava lamp"], ["synthwave", "Synthwave"], ["fireworks", "Fireworks"], ["parallax", "Parallax"], ["fluid", "Fluid"],
-	["snowglass", "Snowy window"], ["none", "Off"],
+	["snowglass", "Snowy window"], ["clouds", "Clouds"], ["wind", "Windy fog"], ["tunnel", "Tunnel"], ["jellyfish", "Jellyfish"], ["none", "Off"],
 ];
 const CZ_MATRIX_COLORS = ["#39ff14", "#00e5ff", "#ff3ea5", "#ffb000", "#a78bfa", "#ff4040", "#ffffff"];
 $("cz-bgs").innerHTML = CZ_BACKGROUNDS.map(([id, name]) =>
@@ -3585,7 +3638,7 @@ function fillCustomize() {
 	}
 	for (const el of document.querySelectorAll("[data-cz]")) el.checked = !!settings[el.dataset.cz];
 	// The picture tiles show the picture in use.
-	const pics = $("cz-bgs").querySelectorAll('[data-bg="image"], [data-bg="snowglass"]');
+	const pics = $("cz-bgs").querySelectorAll('[data-bg="image"], [data-bg="snowglass"], [data-bg="wind"]');
 	backgroundImageUrl().then((u) => pics.forEach((p) => (p.style.backgroundImage = `url("${u}")`))).catch(() => {});
 	$("cz-bgs").querySelector('[data-bg="color"]').style.background = settings.bgGradient === false ? settings.bgColor1 : `linear-gradient(160deg, ${settings.bgColor1}, ${settings.bgColor2})`;
 }
@@ -3708,6 +3761,7 @@ function applyLook() {
 	RainBackground.setLowPower(isLite());
 	FxBackground.setLowPower(isLite());
 	if (SnowWindow.ready) SnowWindow.setLowPower(isLite());
+	LivelyShaders.setLowPower(isLite());
 }
 
 // Tab disguise: the tab always shows a fake title and icon (forced on; see enforceCloak).

@@ -144,6 +144,10 @@
 				<button class="bg-mode pv-parallax" data-mode="parallax"><span>Parallax</span></button>
 				<button class="bg-mode pv-fluid" data-mode="fluid"><span>Fluid</span></button>
 				<button class="bg-mode" data-mode="snowglass" id="mode-snowglass"><span>Snowy window</span></button>
+				<button class="bg-mode pv-clouds" data-mode="clouds"><span>Clouds</span></button>
+				<button class="bg-mode" data-mode="wind" id="mode-wind"><span>Windy fog</span></button>
+				<button class="bg-mode pv-tunnel" data-mode="tunnel"><span>Tunnel</span></button>
+				<button class="bg-mode pv-jellyfish" data-mode="jellyfish"><span>Jellyfish</span></button>
 				<button class="bg-mode" data-mode="none" style="background: #0f1218"><span>Off</span></button>
 			</div>
 			<div class="bg-options" id="bg-options">
@@ -332,6 +336,46 @@
 				<div class="label"><b>Move with the pointer</b></div>
 				<div class="control"><input type="checkbox" class="switch" data-key="swParallax" /></div>
 			</div>
+			<div class="setting" data-show-if="background=clouds">
+				<div class="label"><b>Light</b><small>A slow flight through coloured clouds.</small></div>
+				<div class="control"><select data-key="cloudMood"><option value="shift">Changes slowly</option><option value="bright">Bright</option><option value="dark">Dark</option></select></div>
+			</div>
+			<div class="setting" data-show-if="background=clouds">
+				<div class="label"><b>Cloud size</b></div>
+				<div class="control"><input type="range" min="0" max="100" data-key="cloudSize" /><span class="value" data-value-for="cloudSize"></span></div>
+			</div>
+			<div class="setting" data-show-if="background=wind">
+				<div class="label"><b>Amount</b><small>Fog blown across your picture.</small></div>
+				<div class="control"><input type="range" min="0" max="100" data-key="fogAmount" /><span class="value" data-value-for="fogAmount"></span></div>
+			</div>
+			<div class="setting" data-show-if="background=wind">
+				<div class="label"><b>Fog colour</b></div>
+				<div class="control"><input type="color" data-key="fogColor" /></div>
+			</div>
+			<div class="setting" data-show-if="background=tunnel">
+				<div class="label"><b>Square tunnel</b><small>An endless flight through your picture. Off: a round tunnel.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="tunnelSquare" /></div>
+			</div>
+			<div class="setting" data-show-if="background=clouds|wind|tunnel">
+				<div class="label"><b>Speed</b></div>
+				<div class="control"><input type="range" min="0" max="100" data-key="lvSpeed" /><span class="value" data-value-for="lvSpeed"></span></div>
+			</div>
+			<div class="setting" data-show-if="background=jellyfish">
+				<div class="label"><b>Size</b><small>A jellyfish that swims on its own. Click it to give it a nudge.</small></div>
+				<div class="control"><input type="range" min="0" max="100" data-key="jellySize" /><span class="value" data-value-for="jellySize"></span></div>
+			</div>
+			<div class="setting" data-show-if="background=jellyfish">
+				<div class="label"><b>Turn slowly</b></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="jellyTurn" /></div>
+			</div>
+			<div class="setting" data-show-if="background=jellyfish">
+				<div class="label"><b>Beside the search box</b><small>On wide screens. Off: in the middle, behind the clock.</small></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="jellySide" /></div>
+			</div>
+			<div class="setting" data-show-if="background=clouds|tunnel|jellyfish">
+				<div class="label"><b>Move with the pointer</b></div>
+				<div class="control"><input type="checkbox" class="switch" data-key="lvFollow" /></div>
+			</div>
 			<div class="setting" data-show-if="background=snow|snowglass">
 				<div class="label"><b>Snowflake colour</b></div>
 				<div class="control"><div class="presets" id="snow-presets"></div><input type="color" data-key="snowColor" /></div>
@@ -356,7 +400,7 @@
 				<div class="label"><b>Spin</b><small>Flakes turn slowly as they fall.</small></div>
 				<div class="control"><input type="checkbox" class="switch" data-key="snowRotation" /></div>
 			</div>
-			<div class="setting" data-show-if="background=rain|image|color|matrix|stars|aurora|constellation|snow|waves|fireflies|blobs|synthwave|fireworks|parallax|fluid|snowglass">
+			<div class="setting" data-show-if="background=rain|image|color|matrix|stars|aurora|constellation|snow|waves|fireflies|blobs|synthwave|fireworks|parallax|fluid|snowglass|clouds|wind|tunnel|jellyfish">
 				<div class="label"><b>Dim background</b><small>Darken the background so text stands out.</small></div>
 				<div class="control"><input type="range" min="0" max="80" data-key="bgDim" /><span class="value" data-value-for="bgDim"></span></div>
 			</div>
@@ -691,6 +735,8 @@
 				The snow is <a href="https://github.com/hcodes/snowflakes" target="_blank" rel="noopener">Snowflakes by Denis Seleznev</a> (MIT).
 				Snowy window is <a href="https://github.com/rocksdanister/snow" target="_blank" rel="noopener">Snowy Window by rocksdanister</a>, based on Andrew Baldwin's shader (CC BY-NC-SA 3.0).
 				Fluid is <a href="https://github.com/PavelDoGreat/WebGL-Fluid-Simulation" target="_blank" rel="noopener">WebGL Fluid Simulation by Pavel Dobryakov</a> (MIT), and Parallax uses <a href="https://github.com/wagerfield/parallax" target="_blank" rel="noopener">Parallax.js by Matthew Wagerfield</a> (MIT). Both, like Rain and Snowy window, are among <a href="https://github.com/rocksdanister/lively" target="_blank" rel="noopener">Lively Wallpaper</a>'s wallpapers.
+				Clouds is "Protean clouds" by <a href="https://www.shadertoy.com/view/3l23Rh" target="_blank" rel="noopener">nimitz</a> (CC BY-NC-SA 3.0), Windy fog is "Wind of Change" by <a href="https://www.shadertoy.com/view/ldBSDd" target="_blank" rel="noopener">Roman Bobniev</a> (Apache 2.0) and Tunnel is by <a href="https://www.shadertoy.com/view/Ms2SWW" target="_blank" rel="noopener">Inigo Quilez</a> (MIT), all from the <a href="https://github.com/rocksdanister/weather" target="_blank" rel="noopener">weather app</a> by Lively's author.
+				Jellyfish is <a href="https://github.com/milcktoast/particulate-medusae" target="_blank" rel="noopener">Medusae by Ash Weeks</a> (Artistic License 2.0).
 			</p>
 		</section>
 	</main>
