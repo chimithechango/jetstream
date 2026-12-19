@@ -377,11 +377,18 @@ html[data-theme="cyberpunk"] :is(#chrome, #home-form, .customize, dialog, #dock)
 html[data-theme="cyberpunk"] :is(.tab, .icon-btn, #bar-form, .sc .ico, button, input, .chip, .recent-item, .cz-open) { border-radius: 0 !important; }
 html[data-theme="cyberpunk"] #home::before { background: radial-gradient(ellipse 62% 60% at 50% 50%, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.45) 60%, rgba(0, 0, 0, 0.12)); }
 html[data-theme="cyberpunk"] .tab.active { background: #fcee0a; color: #000; }
-/* Like the logo: a thin cyan line set off below and to the right, with a dark gap before it. */
+/* Like the logo: a thin cyan line set off below and to the right, with a dark gap before it. (The unseen background loads the paint ahead of time.) */
 html[data-theme="cyberpunk"] #clock-time {
 	font-family: "Jetstream Cyberpunk", "Rajdhani", "Bahnschrift", sans-serif; font-weight: 400; letter-spacing: 0; line-height: 1.15; font-size: clamp(64px, 11.5vw, 142px);
-	color: #fcee0a; text-shadow: .02em .03em 0 #0a0a0c, .036em .05em 0 #00f0ff;
+	color: #fcee0a; text-shadow: .02em .03em 0 #0a0a0c, .036em .05em 0 #00f0ff; background: url("backgrounds/glitch-paint.svg") 0 0 / 0 0 no-repeat; --garble: 1;
 }
+/* Now and then lib/garble.js breaks it up for a moment: shards of cyan and green-gold, torn into slices with pieces thrown clear. */
+html[data-theme="cyberpunk"] #clock-time[data-garble] {
+	background: url("backgrounds/glitch-paint.svg") center / 100% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none;
+	filter: url("backgrounds/glitch-slices.svg#tear-1") drop-shadow(.008em .01em 0 #d9efa0) drop-shadow(.016em .02em 0 #063038) drop-shadow(0 0 .08em rgba(57, 230, 242, .45));
+}
+html[data-theme="cyberpunk"] #clock-time[data-garble="2"] { background-size: 130% 120%; filter: url("backgrounds/glitch-slices.svg#tear-2") drop-shadow(.008em .01em 0 #d9efa0) drop-shadow(.016em .02em 0 #063038) drop-shadow(0 0 .08em rgba(57, 230, 242, .45)); }
+html[data-theme="cyberpunk"] #clock-time[data-garble="3"] { background-size: 160% 110%; background-position: 80% 60%; filter: url("backgrounds/glitch-slices.svg#tear-3") drop-shadow(.008em .01em 0 #d9efa0) drop-shadow(.016em .02em 0 #063038) drop-shadow(0 0 .08em rgba(57, 230, 242, .45)); }
 html[data-theme="cyberpunk"] #clock-time .period { font-size: .42em; font-weight: 400; letter-spacing: 0; opacity: 1; margin-left: .1em; }
 html[data-theme="cyberpunk"] .search .go, html[data-theme="cyberpunk"] button.primary { color: #000; }
 

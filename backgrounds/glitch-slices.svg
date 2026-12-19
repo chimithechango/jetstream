@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<!-- Break up the Cyberpunk theme's clock like a torn video frame: slices pushed sideways, bars left behind, loose pieces.
+     Measured in parts of the clock's own size, so they fit any time. lib/garble.js switches between them. -->
+<filter id="tear-1" x="-.25" y="-.2" width="1.5" height="1.4" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+	<feFlood flood-color="#d3ea72" result="c0"/><feOffset in="SourceAlpha" dx="0.13" dy="0" x="0.5" y="0.215" width="0.62" height="0.05" result="o0"/><feComposite in="c0" in2="o0" operator="in" result="g0"/>
+	<feFlood flood-color="#39e6f2" result="c1"/><feOffset in="SourceAlpha" dx="-0.085" dy="0" x="-0.2" y="0.3" width="0.75" height="0.03" result="o1"/><feComposite in="c1" in2="o1" operator="in" result="g1"/>
+	<feFlood flood-color="#39e6f2" result="c2"/><feOffset in="SourceAlpha" dx="0.1" dy="0" x="0.35" y="0.46" width="0.8" height="0.022" result="o2"/><feComposite in="c2" in2="o2" operator="in" result="g2"/>
+	<feFlood flood-color="#7fae6a" result="c3"/><feOffset in="SourceAlpha" dx="-0.12" dy="0" x="-0.2" y="0.64" width="0.8" height="0.028" result="o3"/><feComposite in="c3" in2="o3" operator="in" result="g3"/>
+	<feFlood flood-color="#8a7a3c" result="c4"/><feOffset in="SourceAlpha" dx="0.15" dy="0" x="0.3" y="0.765" width="0.9" height="0.018" result="o4"/><feComposite in="c4" in2="o4" operator="in" result="g4"/>
+	<feFlood flood-color="#0d5a66" result="c5"/><feOffset in="SourceAlpha" dx="0.09" dy="0" x="0.4" y="0.7" width="0.8" height="0.02" result="o5"/><feComposite in="c5" in2="o5" operator="in" result="g5"/>
+	<feOffset in="SourceGraphic" dx="0.012" dy="0" x="-.2" y="-0.1" width="1.4" height="0.3" result="s0"/>
+	<feOffset in="SourceGraphic" dx="0.075" dy="0" x="-.2" y="0.2" width="1.4" height="0.07" result="s1"/>
+	<feOffset in="SourceGraphic" dx="-0.035" dy="0" x="-.2" y="0.27" width="1.4" height="0.06" result="s2"/>
+	<feOffset in="SourceGraphic" dx="0" dy="0" x="-.2" y="0.33" width="1.4" height="0.12" result="s3"/>
+	<feOffset in="SourceGraphic" dx="0.028" dy="0" x="-.2" y="0.45" width="1.4" height="0.03" result="s4"/>
+	<feOffset in="SourceGraphic" dx="-0.006" dy="0" x="-.2" y="0.48" width="1.4" height="0.14" result="s5"/>
+	<feOffset in="SourceGraphic" dx="-0.045" dy="0" x="-.2" y="0.62" width="1.4" height="0.035" result="s6"/>
+	<feOffset in="SourceGraphic" dx="0.004" dy="0" x="-.2" y="0.655" width="1.4" height="0.095" result="s7"/>
+	<feOffset in="SourceGraphic" dx="0.05" dy="0" x="-.2" y="0.75" width="1.4" height="0.04" result="s8"/>
+	<feOffset in="SourceGraphic" dx="-0.012" dy="0" x="-.2" y="0.79" width="1.4" height="0.41" result="s9"/>
+	<feOffset in="SourceGraphic" dx="0.05" dy="-0.2" x="0.35" y="0" width="0.07" height="0.07" result="b0"/>
+	<feOffset in="SourceGraphic" dx="0.2" dy="-0.12" x="1" y="0.18" width="0.05" height="0.06" result="b1"/>
+	<feOffset in="SourceGraphic" dx="0.34" dy="-0.2" x="1.06" y="0.3" width="0.04" height="0.04" result="b2"/>
+	<feOffset in="SourceGraphic" dx="-0.09" dy="0.2" x="0.06" y="0.86" width="0.06" height="0.05" result="b3"/>
+	<feOffset in="SourceGraphic" dx="0.03" dy="0.22" x="0.58" y="0.9" width="0.05" height="0.06" result="b4"/>
+	<feMerge><feMergeNode in="g0"/><feMergeNode in="g1"/><feMergeNode in="g2"/><feMergeNode in="g3"/><feMergeNode in="g4"/><feMergeNode in="g5"/><feMergeNode in="s0"/><feMergeNode in="s1"/><feMergeNode in="s2"/><feMergeNode in="s3"/><feMergeNode in="s4"/><feMergeNode in="s5"/><feMergeNode in="s6"/><feMergeNode in="s7"/><feMergeNode in="s8"/><feMergeNode in="s9"/><feMergeNode in="b0"/><feMergeNode in="b1"/><feMergeNode in="b2"/><feMergeNode in="b3"/><feMergeNode in="b4"/></feMerge>
+</filter>
+<filter id="tear-2" x="-.25" y="-.2" width="1.5" height="1.4" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+	<feFlood flood-color="#d3ea72" result="c0"/><feOffset in="SourceAlpha" dx="0.1" dy="0" x="0.8" y="0.2" width="0.45" height="0.05" result="o0"/><feComposite in="c0" in2="o0" operator="in" result="g0"/>
+	<feFlood flood-color="#39e6f2" result="c1"/><feOffset in="SourceAlpha" dx="0.15" dy="0" x="0.82" y="0.262" width="0.45" height="0.022" result="o1"/><feComposite in="c1" in2="o1" operator="in" result="g1"/>
+	<feFlood flood-color="#7fae6a" result="c2"/><feOffset in="SourceAlpha" dx="-0.07" dy="0" x="-0.25" y="0.3" width="0.33" height="0.028" result="o2"/><feComposite in="c2" in2="o2" operator="in" result="g2"/>
+	<feFlood flood-color="#39e6f2" result="c3"/><feOffset in="SourceAlpha" dx="-0.11" dy="0" x="-0.25" y="0.5" width="0.33" height="0.016" result="o3"/><feComposite in="c3" in2="o3" operator="in" result="g3"/>
+	<feFlood flood-color="#d3ea72" result="c4"/><feOffset in="SourceAlpha" dx="-0.06" dy="0" x="-0.25" y="0.645" width="0.3" height="0.026" result="o4"/><feComposite in="c4" in2="o4" operator="in" result="g4"/>
+	<feFlood flood-color="#8a7a3c" result="c5"/><feOffset in="SourceAlpha" dx="0.09" dy="0" x="0.93" y="0.765" width="0.3" height="0.014" result="o5"/><feComposite in="c5" in2="o5" operator="in" result="g5"/>
+	<feOffset in="SourceGraphic" dx="0.004" dy="0" x="-.2" y="-0.1" width="1.4" height="0.3" result="s0"/>
+	<feOffset in="SourceGraphic" dx="0.03" dy="0" x="-.2" y="0.2" width="1.4" height="0.062" result="s1"/>
+	<feOffset in="SourceGraphic" dx="-0.014" dy="0" x="-.2" y="0.262" width="1.4" height="0.038" result="s2"/>
+	<feOffset in="SourceGraphic" dx="0" dy="0" x="-.2" y="0.3" width="1.4" height="0.16" result="s3"/>
+	<feOffset in="SourceGraphic" dx="0.016" dy="0" x="-.2" y="0.46" width="1.4" height="0.025" result="s4"/>
+	<feOffset in="SourceGraphic" dx="0" dy="0" x="-.2" y="0.485" width="1.4" height="0.155" result="s5"/>
+	<feOffset in="SourceGraphic" dx="-0.022" dy="0" x="-.2" y="0.64" width="1.4" height="0.032" result="s6"/>
+	<feOffset in="SourceGraphic" dx="0" dy="0" x="-.2" y="0.672" width="1.4" height="0.083" result="s7"/>
+	<feOffset in="SourceGraphic" dx="0.018" dy="0" x="-.2" y="0.755" width="1.4" height="0.03" result="s8"/>
+	<feOffset in="SourceGraphic" dx="-0.004" dy="0" x="-.2" y="0.785" width="1.4" height="0.415" result="s9"/>
+	<feOffset in="SourceGraphic" dx="0.05" dy="-0.2" x="0.35" y="0" width="0.06" height="0.06" result="b0"/>
+	<feOffset in="SourceGraphic" dx="0.38" dy="-0.16" x="1" y="0.14" width="0.05" height="0.06" result="b1"/>
+	<feOffset in="SourceGraphic" dx="-0.12" dy="0.2" x="0.03" y="0.86" width="0.05" height="0.045" result="b2"/>
+	<feOffset in="SourceGraphic" dx="0.08" dy="0.24" x="0.53" y="0.92" width="0.045" height="0.05" result="b3"/>
+	<feMerge><feMergeNode in="g0"/><feMergeNode in="g1"/><feMergeNode in="g2"/><feMergeNode in="g3"/><feMergeNode in="g4"/><feMergeNode in="g5"/><feMergeNode in="s0"/><feMergeNode in="s1"/><feMergeNode in="s2"/><feMergeNode in="s3"/><feMergeNode in="s4"/><feMergeNode in="s5"/><feMergeNode in="s6"/><feMergeNode in="s7"/><feMergeNode in="s8"/><feMergeNode in="s9"/><feMergeNode in="b0"/><feMergeNode in="b1"/><feMergeNode in="b2"/><feMergeNode in="b3"/></feMerge>
+</filter>
+<filter id="tear-3" x="-.25" y="-.2" width="1.5" height="1.4" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+	<feFlood flood-color="#d3ea72" result="c0"/><feOffset in="SourceAlpha" dx="-0.11" dy="0" x="-0.25" y="0.18" width="0.6" height="0.04" result="o0"/><feComposite in="c0" in2="o0" operator="in" result="g0"/>
+	<feFlood flood-color="#39e6f2" result="c1"/><feOffset in="SourceAlpha" dx="0.12" dy="0" x="0.45" y="0.37" width="0.8" height="0.03" result="o1"/><feComposite in="c1" in2="o1" operator="in" result="g1"/>
+	<feFlood flood-color="#7fae6a" result="c2"/><feOffset in="SourceAlpha" dx="-0.1" dy="0" x="-0.25" y="0.56" width="0.6" height="0.03" result="o2"/><feComposite in="c2" in2="o2" operator="in" result="g2"/>
+	<feFlood flood-color="#d3ea72" result="c3"/><feOffset in="SourceAlpha" dx="0.14" dy="0" x="0.5" y="0.69" width="0.75" height="0.03" result="o3"/><feComposite in="c3" in2="o3" operator="in" result="g3"/>
+	<feFlood flood-color="#39e6f2" result="c4"/><feOffset in="SourceAlpha" dx="-0.14" dy="0" x="-0.25" y="0.74" width="0.7" height="0.018" result="o4"/><feComposite in="c4" in2="o4" operator="in" result="g4"/>
+	<feOffset in="SourceGraphic" dx="-0.02" dy="0" x="-.2" y="-0.1" width="1.4" height="0.27" result="s0"/>
+	<feOffset in="SourceGraphic" dx="-0.06" dy="0" x="-.2" y="0.17" width="1.4" height="0.07" result="s1"/>
+	<feOffset in="SourceGraphic" dx="0.008" dy="0" x="-.2" y="0.24" width="1.4" height="0.12" result="s2"/>
+	<feOffset in="SourceGraphic" dx="0.045" dy="0" x="-.2" y="0.36" width="1.4" height="0.04" result="s3"/>
+	<feOffset in="SourceGraphic" dx="0" dy="0" x="-.2" y="0.4" width="1.4" height="0.15" result="s4"/>
+	<feOffset in="SourceGraphic" dx="-0.03" dy="0" x="-.2" y="0.55" width="1.4" height="0.05" result="s5"/>
+	<feOffset in="SourceGraphic" dx="0.01" dy="0" x="-.2" y="0.6" width="1.4" height="0.09" result="s6"/>
+	<feOffset in="SourceGraphic" dx="0.065" dy="0" x="-.2" y="0.69" width="1.4" height="0.03" result="s7"/>
+	<feOffset in="SourceGraphic" dx="-0.008" dy="0" x="-.2" y="0.72" width="1.4" height="0.08" result="s8"/>
+	<feOffset in="SourceGraphic" dx="0.016" dy="0" x="-.2" y="0.8" width="1.4" height="0.4" result="s9"/>
+	<feOffset in="SourceGraphic" dx="-0.1" dy="-0.18" x="0.35" y="0.02" width="0.07" height="0.06" result="b0"/>
+	<feOffset in="SourceGraphic" dx="-0.22" dy="-0.1" x="-0.02" y="0.25" width="0.05" height="0.05" result="b1"/>
+	<feOffset in="SourceGraphic" dx="0.16" dy="0.2" x="0.86" y="0.82" width="0.06" height="0.05" result="b2"/>
+	<feOffset in="SourceGraphic" dx="-0.06" dy="0.2" x="0.29" y="0.9" width="0.05" height="0.05" result="b3"/>
+	<feMerge><feMergeNode in="g0"/><feMergeNode in="g1"/><feMergeNode in="g2"/><feMergeNode in="g3"/><feMergeNode in="g4"/><feMergeNode in="s0"/><feMergeNode in="s1"/><feMergeNode in="s2"/><feMergeNode in="s3"/><feMergeNode in="s4"/><feMergeNode in="s5"/><feMergeNode in="s6"/><feMergeNode in="s7"/><feMergeNode in="s8"/><feMergeNode in="s9"/><feMergeNode in="b0"/><feMergeNode in="b1"/><feMergeNode in="b2"/><feMergeNode in="b3"/></feMerge>
+</filter>
+</svg>
