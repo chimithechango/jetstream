@@ -812,6 +812,14 @@ html[data-theme="mw4"] {
 }
 html[data-theme="mw4"] h1 { font-weight: 900; font-stretch: 112%; text-transform: uppercase; letter-spacing: -.01em; }
 html[data-theme="mw4"] button.primary, html[data-theme="mw4"] a.btn-like { color: #141002; }
+html[data-theme="deathstranding"] {
+	--bg: #0a0f13; --panel: #141c22; --panel-2: #1d272e; --glass: rgba(20, 28, 34, 0.8); --glass-2: rgba(159, 216, 238, 0.06);
+	--line: rgba(190, 225, 240, 0.14); --line-strong: rgba(190, 225, 240, 0.34); --text: #eef5f8; --muted: #aebdc6; --radius: 2px;
+	--font: "Hind", "SST", "Helvetica Neue", Arial, sans-serif;
+}
+html[data-theme="deathstranding"] h1 { font-weight: 300; text-transform: uppercase; letter-spacing: .16em; }
+html[data-theme="deathstranding"]:not(.uf) h1 { font-family: "Montserrat", "Hind", sans-serif; }
+html[data-theme="deathstranding"] button.primary, html[data-theme="deathstranding"] a.btn-like { background: #f2c530; color: #1a1503; }
 html[data-theme="hitman"] {
 	--bg: #08090a; --panel: #121316; --panel-2: #1a1b1f; --glass: rgba(16, 17, 20, 0.8); --glass-2: rgba(255, 255, 255, 0.05);
 	--line: rgba(255, 255, 255, 0.12); --line-strong: rgba(255, 255, 255, 0.28); --text: #f4f4f5; --muted: #a5a8ae; --radius: 0px;
