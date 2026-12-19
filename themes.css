@@ -819,6 +819,26 @@ html[data-theme="borderlands"] :is(.search .go, button.primary) { color: #14100a
 	html[data-theme="borderlands"] #home::before { background: linear-gradient(rgba(5, 10, 30, 0.5), rgba(5, 10, 30, 0.4) 50%, rgba(5, 10, 30, 0.2) 85%); }
 }
 
+/* ---------- Boneworks: dark green halls; the clock is on the logo's torn hazard-stripe banner ---------- */
+html[data-theme="boneworks"] {
+	--bg: #080b08; --chrome: rgba(10, 13, 10, 0.84); --panel: #141914; --dialog: rgba(15, 19, 15, 0.98);
+	--line: rgba(190, 225, 185, 0.15); --line-strong: rgba(190, 225, 185, 0.34); --text: #f3f6f0; --muted: #b3c0af;
+	--glass: rgba(9, 12, 9, 0.74); --radius: 4px; --shadow: 0 14px 40px rgba(0, 0, 0, 0.55); --font: "Barlow Semi Condensed", "Bahnschrift", "Arial Narrow", sans-serif;
+}
+html[data-theme="boneworks"] #home::before { background: radial-gradient(ellipse 50% 56% at 50% 48%, rgba(5, 8, 5, 0.5), rgba(5, 8, 5, 0.25) 60%, transparent 90%); }
+html[data-theme="boneworks"] #clock-time {
+	position: relative; z-index: 0; font-family: "Outfit", "Century Gothic", sans-serif; font-weight: 500; font-variation-settings: normal;
+	letter-spacing: .15em; line-height: 1; font-size: clamp(46px, 8.4vw, 104px); margin: .5em 0 .46em; padding: 0 .25em 0 .4em; color: #fff;
+}
+html[data-theme="boneworks"] #clock-time::before { content: ""; position: absolute; z-index: -1; inset: -.56em -.4em; background: url("backgrounds/hazard-banner.svg") center / 100% 100% no-repeat; }
+html[data-theme="boneworks"] #clock-time .period { font-size: .34em; font-weight: 500; letter-spacing: .15em; margin-left: .1em; text-transform: uppercase; opacity: 1; font-variation-settings: normal; }
+html[data-theme="boneworks"] .hero-line { font-size: 17.5px; }
+html[data-theme="boneworks"] .tab.active { box-shadow: inset 0 -2px 0 var(--accent); }
+html[data-theme="boneworks"] :is(.search .go, button.primary) { color: #15100a; }
+/* Enlarged and moved left, so the null body stands beside the search box. */
+html[data-picture="boneworks"] #bg { background-position: 100% 100% !important; transform: scale(1.1); transform-origin: 100% 100%; }
+@media (max-aspect-ratio: 1/1) { html[data-picture="boneworks"] #bg { background-position: 34% center !important; transform: none; } }
+
 /* ---------- Hitman: black suit, red tie; a barcode beside the time ---------- */
 html[data-theme="hitman"] {
 	--bg: #08090a; --chrome: rgba(8, 9, 11, 0.8); --panel: #121316; --dialog: rgba(12, 13, 15, 0.97);
