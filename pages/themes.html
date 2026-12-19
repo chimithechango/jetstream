@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Themes</title>
+	<link rel="stylesheet" href="./pages.css" />
+	<style>
+		main.content { max-width: 1200px; margin: 0 auto; }
+		.top { display: flex; align-items: center; gap: 14px 20px; flex-wrap: wrap; margin-bottom: 22px; }
+		.top h1 { margin: 0; }
+		.views { display: flex; gap: 6px; margin-left: auto; }
+		.views button.on, .chips button.on { background: color-mix(in srgb, var(--accent) 22%, transparent); border-color: var(--accent); font-weight: 600; }
+		.bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+		.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+		.chips button { padding: 5px 13px; font-size: 13px; }
+		.bar input { margin-left: auto; width: 220px; border-radius: 999px; padding-left: 16px; }
+		h2 { margin: 26px 0 12px; }
+		.theme-grid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px; }
+		.theme-card { white-space: normal; position: relative; font-weight: 400; }
+		.theme-card .pv { height: 88px; background-color: #16202e; }
+		.mine { display: flex; flex-direction: column; gap: 6px; }
+		.mine .theme-card { flex: 1; }
+		.mine .acts { display: flex; gap: 6px; }
+		.mine .acts button { flex: 1; padding: 4px 8px; font-size: 12.5px; }
+		.new-card { align-items: center; justify-content: center; text-align: center; min-height: 148px; border-style: dashed; gap: 4px; }
+		.new-card svg { width: 26px; height: 26px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; }
+		.new-card small { margin: 0; }
+
+		/* Playground: the preview stays in view on the left, the parts and their choices are on the right. */
+		.pg { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+		.left { position: sticky; top: 16px; }
+		.stage { position: relative; aspect-ratio: 16 / 10; border-radius: min(var(--radius), 16px); overflow: hidden; border: 1px solid var(--line-strong); background: #10151e; box-shadow: var(--shadow); }
+		.stage iframe { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; border: 0; transform-origin: 0 0; }
+		.parts, .savebar { background: var(--glass); border: 1px solid var(--line-strong); border-radius: min(var(--radius), 16px); }
+		.parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 6px; margin-bottom: 18px; }
+		.parts button {
+			display: flex; flex-direction: column; padding: 7px 10px; border: 1px solid transparent; background: none; text-align: left; line-height: 1.35;
+			border-radius: min(var(--radius), 11px); box-shadow: none; min-width: 0;
+		}
+		.parts button:hover { background: var(--glass-2); }
+		.parts button.on { background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+		.parts button :is(b, span) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+		.parts button b { font-weight: 600; font-size: 13.5px; }
+		.parts button span { color: var(--muted); font-size: 12.5px; }
+		.savebar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; padding: 12px; }
+		.savebar label { display: flex; align-items: center; gap: 8px; font-weight: 600; flex: 1 1 100%; }
+		.savebar input { flex: 1; min-width: 0; }
+		.savebar select { flex: 1; min-width: 130px; }
+		.part-head { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; margin-bottom: 12px; }
+		.part-head h2 { margin: 0; }
+		.part-head p { margin: 0; color: var(--muted); font-size: 13px; }
+		.own { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+		.own .color-btn { font-size: 13px; padding-right: 12px; cursor: pointer; }
+		.opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+		.opt { position: relative; display: flex; flex-direction: column; gap: 7px; padding: 7px 7px 9px; border-radius: min(var(--radius), 14px); text-align: left; white-space: normal; background: rgba(255, 255, 255, 0.04); }
+		html[data-tone="light"] .opt { background: rgba(255, 255, 255, 0.6); }
+		.opt b { font-size: 13px; padding: 0 3px; }
+		.opt .s { position: relative; display: grid; place-items: center; height: 74px; border-radius: min(var(--radius), 9px); overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.1); background: #16202e center / cover; }
+		.opt .swatches { display: flex; }
+		.opt .swatches i { width: 24px; height: 24px; border-radius: 50%; margin-left: -6px; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.25); }
+		.opt .one { width: 34px; height: 34px; border-radius: 50%; }
+		.opt .line { padding: 0 10px; font-size: 12.5px; text-align: center; line-height: 1.35; }
+		.opt .aa { font-size: 25px; }
+		/* A theme's clock, small. Its own rules come from themes.css (lib/theme-mix.js). */
+		.opt .ck { white-space: nowrap; font-size: 31px !important; font-weight: 700; line-height: 1; margin: 0 !important; font-family: "Bricolage Grotesque", system-ui, sans-serif; }
+		.opt .ck .period { font-size: .34em; }
+		/* Shapes, tabs and search: a piece of the start page in miniature. */
+		.mini { width: 112px; height: 40px; display: flex; align-items: center; gap: 6px; padding: 6px; font-size: 11px; }
+		.mini .t { flex: 1; align-self: stretch; display: flex; align-items: center; padding: 0 8px; }
+		.mini .g { width: 24px; height: 24px; display: grid; place-items: center; margin-left: auto; }
+		:is(.theme-card, .opt).active::after {
+			content: ""; position: absolute; top: 14px; right: 14px; width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+			background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230d1117' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center / 13px no-repeat;
+		}
+		.opt.active { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+		@media (max-width: 900px) {
+			.pg { grid-template-columns: minmax(0, 1fr); }
+			/* Only the preview stays; the name and buttons scroll away with the page. */
+			.left { display: contents; }
+			.stage { position: sticky; top: 8px; z-index: 3; }
+			.savebar { margin: 0; }
+		}
+		@media (max-width: 760px) {
+			main.content { padding-top: 18px; }
+			.views { margin-left: 0; }
+			.bar input { margin-left: 0; width: 100%; }
+			.theme-grid, .opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		}
+	</style>
+</head>
+<body>
+	<main class="content">
+		<div class="top">
+			<h1 id="title">Themes</h1>
+			<div class="views">
+				<button type="button" data-view="browse">All themes</button>
+				<button type="button" data-view="play">Playground</button>
+			</div>
+		</div>
+
+		<div id="browse">
+			<div class="bar">
+				<div class="chips" id="cats"></div>
+				<input id="q" type="search" placeholder="Search themes" aria-label="Search themes" autocomplete="off" />
+			</div>
+			<section id="pictures-row" hidden>
+				<h2>Theme picture</h2>
+				<div class="gallery" id="pictures"></div>
+			</section>
+			<section id="mine-row">
+				<h2>Your themes</h2>
+				<div class="theme-grid" id="mine"></div>
+			</section>
+			<h2>Built-in themes</h2>
+			<div class="theme-grid" id="grid"></div>
+			<p class="empty" id="none" hidden>No themes match. Try another word or group.</p>
+		</div>
+
+		<div id="play" hidden>
+			<div class="pg">
+				<div class="left">
+				<div class="stage" id="stage"><iframe id="preview" title="Preview of your theme" src="./theme-preview.html" tabindex="-1"></iframe></div>
+				<div class="savebar">
+				<label>Name <input type="text" id="name" maxlength="30" placeholder="My theme" autocomplete="off" spellcheck="false" /></label>
+				<button type="button" class="primary" id="save">Save and use</button>
+				<button type="button" id="save-new" hidden>Save as a new theme</button>
+				<button type="button" id="random">Surprise me</button>
+				<select id="start" aria-label="Start from a theme"></select>
+				</div>
+				</div>
+				<div class="right">
+					<div class="parts" id="parts" aria-label="Parts of the theme"></div>
+					<div class="part-head">
+						<div><h2 id="part-name"></h2><p id="part-desc"></p></div>
+						<div class="own" id="own"></div>
+					</div>
+					<div class="opts" id="opts"></div>
+				</div>
+			</div>
+		</div>
+	</main>
+	<div class="toast" id="toast" role="status"></div>
+	<script src="../lib/liquid-glass.js"></script>
+	<script src="./pages.js"></script>
+	<script src="./themes.js"></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<title>Theme preview</title>
+	<!-- A still copy of the start page, shown small in the theme playground (themes.js). Paths are from the site's root. -->
+	<base href="../" />
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Silkscreen:wght@400;700&display=swap" />
+	<link rel="stylesheet" href="./style.css" />
+	<link rel="stylesheet" href="./themes.css" />
+	<style id="mix-css"></style>
+	<style>
+		body { pointer-events: none; user-select: none; }
+		/* style.css fades the start page in; here it is there at once. */
+		#home, #home :not(#clock-time) { animation-duration: 1ms !important; animation-delay: 0s !important; }
+	</style>
+</head>
+<body inert>
+	<div id="bg"></div>
+	<canvas id="fx" class="off"></canvas>
+	<div id="chrome">
+		<div id="tabstrip">
+			<div class="brand"><img class="brand-mark" src="./icons/jetstream-64.png" alt="" width="22" height="22" /><span class="brand-name">[jetstream]</span></div>
+			<div id="tabs">
+				<div class="tab active"><svg class="fav fav-fallback" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg><span class="title">new tab</span><button class="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button></div>
+				<div class="tab"><svg class="fav fav-fallback" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /></svg><span class="title">another tab</span><button class="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button></div>
+			</div>
+			<button id="tab-new" class="icon-btn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></button>
+		</div>
+		<div id="toolbar">
+			<button class="icon-btn"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></svg></button>
+			<button class="icon-btn"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6" /></svg></button>
+			<button class="icon-btn"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z" /></svg></button>
+			<form id="bar-form">
+				<svg class="bar-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
+				<input id="bar-input" type="text" placeholder="Search or enter address" aria-label="Address" />
+			</form>
+			<button class="icon-btn"><svg viewBox="0 0 24 24"><path d="M6 8h12a4 4 0 0 1 4 4v1a4 4 0 0 1-7 2.6L14 14h-4l-1 1.6A4 4 0 0 1 2 13v-1a4 4 0 0 1 4-4z" /></svg></button>
+			<button class="icon-btn"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.6-3.4 8.3-8 9-4.6-.7-8-4.4-8-9V6z" /></svg></button>
+		</div>
+	</div>
+	<div id="viewport">
+		<main id="home">
+			<div class="home-inner">
+				<div class="hero">
+					<div id="clock-time">9:41<small class="period">PM</small></div>
+					<div class="hero-line"><span id="greeting">Good evening</span><span id="clock-date">Friday, December 18</span></div>
+				</div>
+				<form id="home-form" class="glass search">
+					<svg class="search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+					<input id="home-input" type="text" placeholder="Search or type a URL" aria-label="Search" />
+					<button type="button" class="go" aria-label="Go"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
+				</form>
+				<section class="shortcuts"><div id="sc-grid"></div><button class="link sc-edit">Edit shortcuts</button></section>
+			</div>
+			<footer class="home-footer">
+				<nav class="quick"><span class="chip">games</span><span class="chip">ai</span><span class="chip">settings</span></nav>
+				<div class="foot-right"><button class="cz-open">Customize</button></div>
+			</footer>
+		</main>
+	</div>
+	<script src="./lib/fx.js"></script>
+</body>
+</html>

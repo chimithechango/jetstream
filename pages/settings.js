@@ -60,14 +60,9 @@ function fill() {
 	$("panic-record").textContent = s.panicKey || "Click to set";
 	$("cloak-preset").value = cloakPresetFor(s);
 	showCloakIcon(s);
-	renderThemeCards(s.layout);
+	$("theme-now").textContent = J.themeById(s.theme)?.name || "Custom";
 	paintFonts(s);
 	paintYtPreset(s.ytFrontend);
-	for (const c of document.querySelectorAll(".theme-card")) c.classList.toggle("active", c.dataset.theme === s.theme);
-	const pictures = J.themePictureButtons("");
-	$("theme-pictures-row").hidden = !pictures;
-	if ($("theme-pictures").dataset.theme !== s.theme) ($("theme-pictures").dataset.theme = s.theme), ($("theme-pictures").innerHTML = pictures);
-	for (const b of $("theme-pictures").children) b.classList.toggle("active", s.background === "image" && b.dataset.picture === s.bgImage);
 	for (const b of document.querySelectorAll("#gallery button")) b.classList.toggle("active", b.dataset.url === s.bgImage);
 	const photo = J.BG_GALLERY.find((p) => galleryValue(p) === s.bgImage);
 	if (photo) $("bg-source").textContent = "Gallery: " + photo.name;
@@ -159,37 +154,8 @@ function paintFonts(s) {
 	$("font-preview").querySelector(".fp-text").style.fontFamily = s.font && s.font !== "theme" ? fontStack(s.font, s) : "";
 }
 
-// ---------- Themes ----------
-// The cards preview each theme with your own layout, which a theme doesn't change.
-let themeCardsLayout = null;
-function renderThemeCards(layout) {
-	if (layout === themeCardsLayout) return;
-	themeCardsLayout = layout;
-	$("theme-grid").innerHTML = J.THEMES.map((t) => themeCard(t, layout)).join("");
-}
-const themeCard = (t, layout) => {
-	const [bg, bar, accent, text] = t.preview;
-	return `<button type="button" class="theme-card" data-theme="${t.id}">` +
-		`<span class="pv l-${layout}" style="background:${bg}">` +
-		`<span class="bar" style="background:${bar}"><i class="on" style="background:${accent}"></i><i style="background:${text}"></i></span>` +
-		`<span class="txt" style="color:${text}">Aa</span><span class="dot" style="background:${accent}"></span></span>` +
-		`<b>${escapeHtml(t.name)}</b><small>${escapeHtml(t.desc)}</small></button>`;
-};
-renderThemeCards(J.settings.layout);
-$("theme-pictures").addEventListener("click", async (e) => {
-	const b = e.target.closest("button");
-	if (!b) return;
-	await J.update({ background: "image", bgImage: b.dataset.picture });
-	fill();
-	toast("Theme picture: " + b.title + ".");
-});
-$("theme-grid").addEventListener("click", async (e) => {
-	const card = e.target.closest(".theme-card");
-	if (!card) return;
-	await J.applyTheme(card.dataset.theme);
-	fill();
-	toast(`Theme: ${card.querySelector("b").textContent}.`);
-});
+// ---------- Themes (their own page: jetstream://themes) ----------
+$("open-themes").addEventListener("click", () => J.open("jetstream://themes", { newTab: true }));
 
 // ---------- YouTube front-end ----------
 // The picker writes the address into ytFrontend; "Custom address" shows the address field.
@@ -266,7 +232,7 @@ function paintHero(s) {
 	if (J.usesPicture(s)) hero.style.background = `#1b2430 url("${pictureUrl}") center / cover`;
 	else if (s.background === "color") hero.style.background = $("mode-color").style.background;
 	else if (s.background === "none") hero.style.background = "var(--bg)";
-	const theme = J.THEMES.find((t) => t.id === s.theme);
+	const theme = J.themeById(s.theme);
 	const engine = document.querySelector(`[data-key="search"] option[value="${s.search}"]`)?.textContent.replace(/\s*\(.*\)$/, "") || s.search;
 	const pill = (href, k, v) => `<a href="${href}" class="pill"><small>${k}</small>${escapeHtml(v)}</a>`;
 	$("hero-now").innerHTML =

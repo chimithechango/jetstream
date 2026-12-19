@@ -95,13 +95,9 @@
 		<!-- ================= Appearance ================= -->
 		<section class="card" id="appearance">
 			<div class="card-head"><span class="card-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 16l5-5 4 4 3-3 6 6" /></svg></span><div><h2>Background &amp; look</h2><p>Themes, layout, backgrounds, colours and glass.</p></div></div>
-			<div class="setting wide">
-				<div class="label"><b>Theme</b><small>Colours, accent and background in one click. Your layout stays as it is. You can change any of them afterwards below.</small></div>
-				<div class="theme-grid" id="theme-grid"></div>
-			</div>
-			<div class="setting wide" id="theme-pictures-row" hidden>
-				<div class="label"><b>Theme picture</b><small>This theme comes with more than one. "Both in turn" changes it on each new start page.</small></div>
-				<div class="gallery" id="theme-pictures"></div>
+			<div class="setting">
+				<div class="label"><b>Theme: <span id="theme-now"></span></b><small>All the themes are on their own page, with a playground where you can build one from parts of others. Your layout stays as it is.</small></div>
+				<div class="control"><button id="open-themes" class="primary">Open themes</button></div>
 			</div>
 			<h3 class="sub">Layout</h3>
 			<div class="setting">
@@ -711,7 +707,7 @@
 		<section class="card" id="data">
 			<div class="card-head"><span class="card-icon"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg></span><div><h2>Backup &amp; reset</h2><p>Save your settings to a file or start over.</p></div></div>
 			<div class="setting">
-				<div class="label"><b>Export</b><small>Download your settings and shortcuts as a file.</small></div>
+				<div class="label"><b>Export</b><small>Download your settings, shortcuts and own themes as a file.</small></div>
 				<div class="control"><button id="export">Export…</button></div>
 			</div>
 			<div class="setting">
@@ -719,7 +715,7 @@
 				<div class="control"><button id="import">Import…</button><input type="file" id="import-file" accept="application/json,.json" hidden /></div>
 			</div>
 			<div class="setting">
-				<div class="label"><b>Reset settings</b><small>Puts every setting back to its default. Shortcuts and history are kept.</small></div>
+				<div class="label"><b>Reset settings</b><small>Puts every setting back to its default. Shortcuts, history and your own themes are kept.</small></div>
 				<div class="control"><button id="reset" class="danger">Reset</button></div>
 			</div>
 		</section>

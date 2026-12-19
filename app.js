@@ -168,6 +168,7 @@ const DEFAULT_SHORTCUTS = [
 const INTERNAL_PAGES = {
 	settings: { title: "Settings", file: "pages/settings.html", icon: "gear" },
 	history: { title: "History", file: "pages/history.html", icon: "clock" },
+	themes: { title: "Themes", file: "pages/themes.html", icon: "palette" },
 	games: { title: "Games", file: "pages/games.html", icon: "gamepad" },
 	emulators: { title: "Emulators", file: "pages/emulators.html", icon: "joystick" },
 	ai: { title: "AI", file: "pages/ai.html", icon: "sparkle" },
@@ -177,7 +178,7 @@ const INTERNAL_PAGES = {
 
 // ---------- Themes ----------
 // Each theme sets colours and fonts (themes.css), accent and background; the layout is a separate setting and
-// stays as it is. Everything a theme sets can still be changed afterwards. "preview" colours draw its card in Settings.
+// stays as it is. Everything a theme sets can still be changed afterwards. "preview" colours draw its card on the Themes page.
 const THEMES = [
 	{ id: "jetstream", name: "[jetstream]", desc: "Floating glass over the rain", tone: "dark", accent: "#8cc4ff", background: "rain", glass: true, liquidGlass: true, preview: ["#1d2a3a", "rgba(16,19,26,.8)", "#8cc4ff", "#e8edf4"] },
 	{ id: "classic", name: "Classic", desc: "A plain desktop browser", tone: "dark", accent: "#8ab4f8", background: "color", bgColor1: "#2b2c30", bgColor2: "#1b1c1f", glass: false, liquidGlass: false, preview: ["#2b2c30", "#35363a", "#8ab4f8", "#e8eaed"] },
@@ -236,15 +237,138 @@ const THEMES = [
 ];
 const LAYOUTS = ["floating", "classic", "compact", "bottom", "sidebar"];
 
+// ---------- Your own themes ----------
+// Made in the playground on the Themes page: parts of different themes put together. Saved as
+// { id, name, parts: { part: theme id }, colors: { accent, panel, text }, bg }, where bg holds the
+// background settings when the background is your own one (parts.background is "own").
+// lib/theme-mix.js turns them into styles.
+const BG_KEYS = Object.keys(DEFAULTS).filter((k) => /^(background|bg(?!ImageOwn)|rain|lightning|matrix|snow|fx|parallax|fluid|sw|lv|cloud|fog|tunnel|jelly)/.test(k));
+const currentBackground = () => Object.fromEntries(BG_KEYS.map((k) => [k, settings[k]]));
+function cleanTheme(d) {
+	if (!d || typeof d !== "object") return null;
+	const known = (id) => THEMES.some((t) => t.id === id);
+	const bg = {};
+	for (const k of BG_KEYS) if (typeof d.bg?.[k] === typeof DEFAULTS[k]) bg[k] = d.bg[k];
+	const parts = {};
+	for (const { id } of JetMix.PARTS) {
+		const v = d.parts?.[id];
+		parts[id] = known(v) || (id === "greeting" && v === "none") || (id === "background" && v === "own" && bg.background) ? v : "jetstream";
+	}
+	const colors = {};
+	for (const k of ["accent", "panel", "text"]) if (JetMix.isHex(d.colors?.[k])) colors[k] = d.colors[k];
+	const out = { id: /^my-[a-z0-9]{1,20}$/.test(d.id) ? d.id : "", name: String(d.name || "").trim().slice(0, 30) || "My theme", parts, colors };
+	if (parts.background === "own") out.bg = bg;
+	return out;
+}
+// The same shape as an entry in THEMES, so the rest of the app needn't know the difference.
+function mixedTheme(d) {
+	const from = (part) => THEMES.find((t) => t.id === d.parts[part]) || THEMES[0];
+	const b = from("background"), c = from("colors"), own = d.parts.background === "own" ? d.bg : null;
+	const accent = d.colors.accent || from("accent").accent;
+	const light = d.colors.panel ? JetMix.light(d.colors.panel) : c.tone === "light";
+	let shown = b.preview[0];
+	if (own) {
+		shown = own.background === "color" ? (own.bgGradient === false ? own.bgColor1 : `linear-gradient(160deg, ${own.bgColor1}, ${own.bgColor2})`)
+			: own.background === "image" && own.bgImage.startsWith("builtin:") ? `url(${builtinBgUrl(own.bgImage)}) center / cover` : "#16202e";
+	}
+	// An effect drawn in the accent colour keeps the colour it has in its own theme.
+	const extra = own || { ...b.extra, ...(b.extra?.fxUseAccent ? { fxUseAccent: false, fxColor: b.accent } : {}) };
+	return {
+		id: d.id, name: d.name, custom: d, tone: light ? "light" : "dark", accent,
+		background: own ? own.background : b.background, bgColor1: own ? "" : b.bgColor1, bgColor2: own ? "" : b.bgColor2,
+		glass: from("shape").glass, liquidGlass: from("shape").liquidGlass, greeting: d.parts.greeting,
+		preview: [shown, d.colors.panel || c.preview[1], accent, d.colors.text || c.preview[3]], extra,
+		mix: { light, darkBg: own ? own.background !== "color" || !JetMix.light(own.bgColor1) : b.tone !== "light", accent },
+	};
+}
+let customThemes = [loadJSON("jetstream:themes", [])].flat().map(cleanTheme).filter((d) => d?.id);
+const themeById = (id) => THEMES.find((t) => t.id === id) || customThemes.filter((d) => d.id === id).map(mixedTheme)[0];
+// The fonts its clock and text need, under its own name.
+function mixFonts(d, id = d.id) {
+	const list = JetFonts.THEME_FONTS;
+	list[id] = [...new Set([...(list[d.parts.text] || []), ...(list[d.parts.clock] || [])])];
+}
+customThemes.forEach((d) => mixFonts(d));
+function storeThemes() {
+	localStorage.setItem("jetstream:themes", JSON.stringify(customThemes));
+	customThemes.forEach((d) => mixFonts(d));
+}
+async function saveTheme(def) {
+	const d = cleanTheme(def);
+	d.id ||= "my-" + Date.now().toString(36);
+	const i = customThemes.findIndex((x) => x.id === d.id);
+	if (i < 0) customThemes.push(d);
+	else customThemes[i] = d;
+	storeThemes();
+	return d.id;
+}
+function deleteTheme(id) {
+	customThemes = customThemes.filter((d) => d.id !== id);
+	storeThemes();
+	if (settings.theme === id) return applyTheme("jetstream");
+}
+
+// Both stylesheets, read once; null if they can't be.
+let themeSheets = null;
+function loadThemeSheets() {
+	return (themeSheets ||= Promise.all(["themes.css", "pages/pages.css"].map(async (f) => {
+		const r = await fetch(BASE + f);
+		if (!r.ok) throw new Error(f + ": " + r.status);
+		return r.text();
+	})).then(([main, pages]) => ({ main, pages })).catch((e) => {
+		themeSheets = null;
+		throw e;
+	}));
+}
+const compileTheme = async (t) => JetMix.compile(await loadThemeSheets(), t.custom, t.mix);
+// The styles of the theme in use. The last ones are remembered, so they're there from the start;
+// they are built again each time in case the themes themselves changed.
+let mixCss = { key: "", main: "", pages: "" };
+function applyMix(t) {
+	let el = $("mix-css");
+	if (!t?.custom) return void el?.remove();
+	const key = JSON.stringify([t.custom.parts, t.custom.colors, t.mix]);
+	if (!el) {
+		el = document.createElement("style");
+		el.id = "mix-css";
+		document.head.appendChild(el);
+	}
+	if (mixCss.key !== key) {
+		const saved = loadJSON("jetstream:mixcss", {});
+		if (saved.key === key) mixCss = saved;
+	} else if (mixCss.fresh) {
+		if (el.textContent !== mixCss.main) el.textContent = mixCss.main;
+		return;
+	}
+	if (mixCss.key === key) el.textContent = mixCss.main;
+	compileTheme(t).then((css) => {
+		if (settings.theme !== t.id) return;
+		mixCss = { key, ...css };
+		localStorage.setItem("jetstream:mixcss", JSON.stringify(mixCss));
+		mixCss.fresh = true;
+		el.textContent = css.main;
+		themePages();
+	}).catch((e) => console.warn("Couldn't build your theme:", e));
+}
+// Built-in pages (Settings, Games, AI, History…) follow the theme straight away.
+function themePages() {
+	for (const t of tabs) {
+		if (!t.internal) continue;
+		try {
+			t.iframe.contentWindow.JetPages?.applyTheme(settings);
+		} catch {}
+	}
+}
+
 function applyTheme(id) {
-	const t = THEMES.find((x) => x.id === id);
+	const t = themeById(id);
 	if (!t) return;
 	const patch = { theme: t.id, accent: t.accent, background: t.background, glass: t.glass, liquidGlass: t.liquidGlass, bgGradient: true, font: "theme", clockFont: "theme" };
 	if (t.bgColor1) Object.assign(patch, { bgColor1: t.bgColor1, bgColor2: t.bgColor2 });
 	// Some themes also set up their background (snow colour, scene, code colour...).
 	if (t.extra) Object.assign(patch, t.extra);
 	// A theme's own picture doesn't replace yours for good: yours comes back with the next theme.
-	const shown = THEMES.find((x) => x.id === settings.theme)?.extra?.bgImage;
+	const shown = themeById(settings.theme)?.extra?.bgImage;
 	const ownShowing = !shown || (settings.bgImage !== shown && !themePictures().some((p) => p.value === settings.bgImage));
 	if (patch.bgImage && ownShowing) patch.bgImageOwn = settings.bgImage;
 	else if (!patch.bgImage && !ownShowing) patch.bgImage = settings.bgImageOwn;
@@ -316,7 +440,8 @@ function builtinName(v) {
 }
 // The pictures to choose from for a theme that has several: [{ value (for bgImage), name, urls }].
 function themePictures(id = settings.theme) {
-	const own = THEMES.find((t) => t.id === id)?.extra?.bgImage?.slice(8);
+	const t = themeById(id);
+	const own = t?.background === "image" && t.extra?.bgImage?.slice(8);
 	if (!own || !Object.hasOwn(PICTURE_SETS, own)) return [];
 	return [own, ...PICTURE_SETS[own]].map((name) => ({
 		value: "builtin:" + name,
@@ -433,6 +558,7 @@ const ICONS = {
 	code: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5" /></svg>',
 	sparkle: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>',
 	chat: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /><path d="M8.5 11h.01M12 11h.01M15.5 11h.01" /></svg>',
+	palette: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.6 0 2-1 1.6-2.1-.5-1.3.2-2.4 1.6-2.4H17a4 4 0 0 0 4-4c0-5.2-4-9.5-9-9.5z" /><path d="M7.5 12h.01M9.5 7.8h.01M14.5 7.8h.01" /></svg>',
 	joystick: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><path d="M12 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM12 9v6" /><rect x="4" y="15" width="16" height="5" rx="2" /><path d="M7.5 17.5h.01" /></svg>',
 	gamepad: '<svg class="fav fav-fallback" viewBox="0 0 24 24"><path d="M6 8h12a4 4 0 0 1 4 4v1a4 4 0 0 1-7 2.6L14 14h-4l-1 1.6A4 4 0 0 1 2 13v-1a4 4 0 0 1 4-4z" /><path d="M7 10.5v3M5.5 12h3" /><circle cx="16" cy="11" r=".6" /><circle cx="18" cy="13" r=".6" /></svg>',
 };
@@ -3459,7 +3585,7 @@ function nextGreeting(theme) {
 	return deck.pop();
 }
 function greetingText(h) {
-	const theme = settings.theme;
+	const theme = themeById(settings.theme)?.greeting ?? settings.theme;
 	const tab = activeTab && !activeTab.url ? activeTab : tabs.find((t) => !t.url);
 	if (tab && Object.hasOwn(JetGreetings, theme)) {
 		if (tab.greeting?.theme !== theme) tab.greeting = { theme, text: nextGreeting(theme) };
@@ -3626,7 +3752,7 @@ function fillCustomize() {
 	}
 	const pictures = themePictureButtons("cz-bg");
 	$("cz-theme").hidden = !pictures;
-	if ($("cz-pictures").dataset.theme !== settings.theme) ($("cz-pictures").dataset.theme = settings.theme), ($("cz-pictures").innerHTML = pictures);
+	if ($("cz-pictures").dataset.theme !== pictures) ($("cz-pictures").dataset.theme = pictures), ($("cz-pictures").innerHTML = pictures);
 	for (const b of $("cz-pictures").children) {
 		const on = settings.background === "image" && b.dataset.picture === settings.bgImage;
 		b.classList.toggle("on", on);
@@ -3697,6 +3823,10 @@ $("cz-more").addEventListener("click", () => {
 	closeCustomize(false);
 	openInternal("settings");
 });
+$("cz-themes").addEventListener("click", () => {
+	closeCustomize(false);
+	openInternal("themes");
+});
 // Close on Escape (focus returns to the button) or a click outside the panel.
 $("customize").addEventListener("keydown", (e) => e.key === "Escape" && (e.stopPropagation(), closeCustomize()));
 document.addEventListener("pointerdown", (e) => {
@@ -3731,20 +3861,15 @@ function applyLook() {
 	const root = document.documentElement;
 	applyDock();
 	// Theme colours and layout (themes.css). The default theme needs no attribute.
-	const theme = THEMES.find((t) => t.id === settings.theme);
-	if (theme && theme.id !== "jetstream") root.dataset.theme = theme.id;
+	const theme = themeById(settings.theme);
+	if (theme && theme.id !== "jetstream") root.dataset.theme = theme.custom ? "custom" : theme.id;
 	else delete root.dataset.theme;
+	applyMix(theme);
 	root.dataset.tone = theme?.tone || "dark";
 	root.dataset.layout = LAYOUTS.includes(settings.layout) ? settings.layout : "floating";
 	root.classList.toggle("lc", settings.lowercase !== false);
 	window.JetFonts?.apply(document, settings);
-	// Built-in pages (Settings, Games, AI, History) follow the theme straight away.
-	for (const t of tabs) {
-		if (!t.internal) continue;
-		try {
-			t.iframe.contentWindow.JetPages?.applyTheme(settings);
-		} catch {}
-	}
+	themePages();
 	root.classList.toggle("lite", isLite());
 	root.classList.toggle("no-glass", !settings.glass);
 	// Liquid glass is re-rendered with every rain frame, so it's skipped in Lite mode.
@@ -3894,6 +4019,9 @@ function pageImage(url) {
 
 window.Jetstream = {
 	VERSION, DEFAULTS, LANGUAGES, WISP_SERVERS, VPN_SERVERS, LOW_END_DEVICE, THEMES, LAYOUTS,
+	get customThemes() { return customThemes.map((d) => structuredClone(d)); },
+	themeById, mixedTheme, cleanTheme, saveTheme, deleteTheme, compileTheme, loadThemeSheets, mixFonts, currentBackground, fxOptions, FX_MODES,
+	mixCss: () => mixCss.pages,
 	applyTheme, themePictures, themePictureButtons, BG_GALLERY, galleryUrl, builtinBgUrl, usesPicture, backgroundImageUrl, SMARTTUBE_URL, DEFAULT_YT: DEFAULTS.ytFrontend,
 	get settings() { return { ...settings }; },
 	update: updateSettings,
@@ -3975,10 +4103,16 @@ window.Jetstream = {
 	panic,
 	openCloaked,
 	comboOf,
-	exportData: () => ({ app: "jetstream", version: VERSION, settings, shortcuts }),
+	exportData: () => ({ app: "jetstream", version: VERSION, settings, shortcuts, themes: customThemes }),
 	importData(data) {
 		if (!data || data.app !== "jetstream") throw new Error("This isn't a [jetstream] settings file.");
 		if (Array.isArray(data.shortcuts)) Jetstream.setShortcuts(data.shortcuts);
+		// Your own themes are added to the ones here (the same one is replaced).
+		if (Array.isArray(data.themes)) {
+			const added = data.themes.map(cleanTheme).filter((d) => d?.id);
+			customThemes = customThemes.filter((d) => !added.some((a) => a.id === d.id)).concat(added);
+			storeThemes();
+		}
 		return updateSettings({ ...DEFAULTS, ...data.settings });
 	},
 };

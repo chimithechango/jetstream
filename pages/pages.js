@@ -31,9 +31,20 @@
 
 	// Follow Jetstream's theme (colours in pages.css). Jetstream calls this again when it changes.
 	function applyTheme(st) {
-		const t = (J?.THEMES || []).find((x) => x.id === st.theme);
-		if (t && t.id !== "jetstream") root.dataset.theme = t.id;
+		const t = J?.themeById(st.theme);
+		if (t && t.id !== "jetstream") root.dataset.theme = t.custom ? "custom" : t.id;
 		else delete root.dataset.theme;
+		// Your own themes: the styles Jetstream put together (lib/theme-mix.js).
+		let mix = document.getElementById("mix-css");
+		if (!t?.custom) mix?.remove();
+		else {
+			if (!mix) {
+				mix = document.createElement("style");
+				mix.id = "mix-css";
+				document.head.appendChild(mix);
+			}
+			if (mix.textContent !== J.mixCss()) mix.textContent = J.mixCss();
+		}
 		root.dataset.tone = t?.tone || "dark";
 		if (st.accent) root.style.setProperty("--accent", st.accent);
 		root.classList.toggle("no-glow", st.pageGlow === false);
