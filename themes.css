@@ -109,8 +109,8 @@ html[data-tone="light"] .cc, html[data-tone="light"] .ping, html[data-tone="ligh
    Themes
    The game themes use the font of the game itself where it's free (Cyberpunk 2077 and 007 First Light:
    Rajdhani and Arya), or the closest free one: Inter Tight for Hitman's Neue Haas Grotesk, Passion One
-   for GTA's Pricedown, DIN faces for Half-Life, Archivo for Portal's Univers-like signs. Doom and
-   007 also have lettering drawn for them (make-doom-font.py, make-firstlight-font.py).
+   for GTA's Pricedown, DIN faces for Half-Life, Archivo for Portal's Univers-like signs. Doom,
+   Minecraft and 007 have lettering drawn for them (make-doom-font.py, make-blocks-font.py, make-firstlight-font.py).
    ===================================================================== */
 
 /* ---------- Classic: a plain dark-grey desktop browser ---------- */
@@ -690,6 +690,32 @@ html[data-picture="doom"] #bg { background-position: 0 center !important; }
 	html[data-picture="doom"] #bg { background-position: 52% center !important; }
 	html[data-theme="doom"] #home::before { background: linear-gradient(rgba(14, 2, 1, 0.7), rgba(14, 2, 1, 0.55) 45%, rgba(14, 2, 1, 0.2) 85%); }
 }
+
+/* ---------- Minecraft: pixel text with the game's hard shadow, bevelled blocks (make-blocks-font.py) ---------- */
+@font-face { font-family: "Jetstream Blocks"; src: url("lib/blocks.woff2") format("woff2"); font-display: swap; }
+html[data-theme="minecraft"] {
+	--bg: #171814; --chrome: rgba(24, 25, 21, 0.84); --panel: #2a2b27; --dialog: rgba(34, 35, 31, 0.98);
+	--line: rgba(255, 255, 255, 0.16); --line-strong: #000; --text: #fff; --muted: #c4c4bd;
+	--glass: rgba(20, 21, 17, 0.74); --radius: 0px; --shadow: 0 10px 30px rgba(0, 0, 0, 0.5); --font: "Jetstream Blocks", "Pixelify Sans", ui-monospace, monospace;
+	--bevel: inset 2px 2px 0 rgba(255, 255, 255, 0.24), inset -2px -2px 0 rgba(0, 0, 0, 0.5);
+	font-synthesis: none;
+}
+html[data-theme="minecraft"] :is(#chrome, .tab, .icon-btn, #bar-form, .glass, .sc .ico, button, input, dialog, #viewport, .chip, .recent-item, .customize, .cz-open, #dock, .dock-toggle) { border-radius: 0 !important; }
+html[data-theme="minecraft"] :is(#chrome, #home-form, #dock, .cz-open, .search .go, button.primary, .tab.active) { box-shadow: var(--bevel) !important; }
+html[data-theme="minecraft"] .sc .ico { box-shadow: 0 0 0 2px #000, inset 2px 2px 0 rgba(255, 255, 255, 0.5), inset -2px -2px 0 rgba(0, 0, 0, 0.25); }
+html[data-theme="minecraft"] .tab.active { background: #5b5c55; }
+html[data-theme="minecraft"] :is(.search .go, button.primary) { background: #4c8a2c; color: #fff; }
+html[data-theme="minecraft"] :is(.search .go, button.primary):hover { background: #5da336; }
+html[data-theme="minecraft"] #home::before { background: radial-gradient(ellipse 60% 62% at 50% 46%, rgba(10, 13, 16, 0.66), rgba(10, 13, 16, 0.4) 60%, rgba(10, 13, 16, 0.12)); }
+html[data-theme="minecraft"] #home :is(#clock, .hero-line, .sc) { text-shadow: .1em .1em 0 #2c2c2c; }
+/* One pixel of the font is a tenth of its size, so this shadow is exactly one pixel down and across. */
+html[data-theme="minecraft"] #clock-time {
+	font-family: "Jetstream Blocks", "Pixelify Sans", monospace; font-weight: 400; font-variation-settings: normal; letter-spacing: 0; line-height: 1.1; font-size: clamp(70px, 13vw, 160px);
+	color: #fff; text-shadow: .1em .1em 0 #23231f; filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.45));
+}
+html[data-theme="minecraft"] #clock-time .period { letter-spacing: 0; opacity: 1; text-shadow: .1em .1em 0 #23231f; }
+html[data-theme="minecraft"] #greeting { color: #ffff55; text-shadow: .1em .1em 0 #3f3f15; }
+@media (max-aspect-ratio: 1/1) { html[data-picture="minecraft"] #bg { background-position: 55% center !important; } }
 
 /* ---------- Hitman: black suit, red tie; a barcode beside the time ---------- */
 html[data-theme="hitman"] {

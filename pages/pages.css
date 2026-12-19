@@ -645,7 +645,7 @@ html[data-theme="prism"] {
 }
 html[data-theme="prism"] h1 { background: linear-gradient(90deg, #f472b6, #a78bfa, #38bdf8, #34d399); -webkit-background-clip: text; background-clip: text; color: transparent; }
 html[data-theme="prism"] button.primary, html[data-theme="prism"] a.btn-like { color: #111; }
-html:is([data-theme="pixel"], [data-theme="gameboy"], [data-theme="cyberpunk"]) body::before { background: var(--bg); }
+html:is([data-theme="pixel"], [data-theme="gameboy"], [data-theme="cyberpunk"], [data-theme="minecraft"]) body::before { background: var(--bg); }
 
 /* Your fonts (Settings → Fonts; lib/fonts.js) */
 html.uf :is(body, button:not(.font-tile), input, select, textarea) { font-family: var(--ufont) !important; font-variation-settings: normal; }
@@ -796,6 +796,15 @@ html[data-theme="doom"] {
 html[data-theme="doom"] h1 { width: fit-content; background: linear-gradient(#fff6cf 15%, #ffcf4a 38%, #ff8a1c 60%, #e0340c 88%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 html[data-theme="doom"]:not(.uf) h1 { font-family: "Jetstream Doom", Impact, sans-serif; font-weight: 400; letter-spacing: .01em; }
 html[data-theme="doom"] button.primary, html[data-theme="doom"] a.btn-like { background: linear-gradient(#ffb52e, #ff5a1f); color: #240602; }
+@font-face { font-family: "Jetstream Blocks"; src: url("../lib/blocks.woff2") format("woff2"); font-display: swap; }
+html[data-theme="minecraft"] {
+	--bg: #171814; --panel: #2a2b27; --panel-2: #383934; --glass: rgba(42, 43, 39, 0.86); --glass-2: rgba(255, 255, 255, 0.06);
+	--line: rgba(255, 255, 255, 0.15); --line-strong: rgba(255, 255, 255, 0.34); --text: #fff; --muted: #c4c4bd; --radius: 0px;
+	--font: "Jetstream Blocks", "Pixelify Sans", ui-monospace, monospace; font-synthesis: none;
+}
+html[data-theme="minecraft"] h1 { font-weight: 400; letter-spacing: 0; color: #ffff55; text-shadow: .1em .1em 0 #3f3f15; }
+html[data-theme="minecraft"] *, html[data-theme="minecraft"] *::before, html[data-theme="minecraft"] *::after { border-radius: 0 !important; }
+html[data-theme="minecraft"] button.primary, html[data-theme="minecraft"] a.btn-like { background: #4c8a2c; color: #fff; box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.28), inset -2px -2px 0 rgba(0, 0, 0, 0.4); }
 html[data-theme="hitman"] {
 	--bg: #08090a; --panel: #121316; --panel-2: #1a1b1f; --glass: rgba(16, 17, 20, 0.8); --glass-2: rgba(255, 255, 255, 0.05);
 	--line: rgba(255, 255, 255, 0.12); --line-strong: rgba(255, 255, 255, 0.28); --text: #f4f4f5; --muted: #a5a8ae; --radius: 0px;
