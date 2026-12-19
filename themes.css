@@ -798,10 +798,17 @@ html[data-theme="borderlands"] body { font-size-adjust: .52; }
 html[data-theme="borderlands"] #home::before { background: radial-gradient(ellipse 54% 60% at 50% 46%, rgba(5, 10, 30, 0.58), rgba(5, 10, 30, 0.34) 60%, transparent 92%), linear-gradient(transparent 60%, rgba(5, 10, 30, 0.62)); }
 html[data-theme="borderlands"] #clock-time {
 	font-family: "Anton", Impact, "Arial Narrow", sans-serif; font-weight: 400; font-variation-settings: normal; font-size-adjust: none; letter-spacing: .035em; line-height: 1.15; font-size: clamp(70px, 13vw, 160px);
-	color: #ffc21f; text-shadow: 0.042em 0em 0 #060a18, 0.039em 0.016em 0 #060a18, 0.03em 0.03em 0 #060a18, 0.016em 0.039em 0 #060a18, 0em 0.042em 0 #060a18, -0.016em 0.039em 0 #060a18, -0.03em 0.03em 0 #060a18, -0.039em 0.016em 0 #060a18, -0.042em 0em 0 #060a18, -0.039em -0.016em 0 #060a18, -0.03em -0.03em 0 #060a18, -0.016em -0.039em 0 #060a18, 0em -0.042em 0 #060a18, 0.016em -0.039em 0 #060a18, 0.03em -0.03em 0 #060a18, 0.039em -0.016em 0 #060a18, 0.085em 0.085em 0 #060a18;
+	/* Finished like the game's logo: scratched yellow paint with an orange edge, a black block behind, tilted up and growing to the right. */
+	background: url("backgrounds/worn-paint.svg") center / 100% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none;
+	filter: drop-shadow(.012em .016em 0 #c8590e) drop-shadow(0.026em 0 0 var(--ink)) drop-shadow(-0.026em 0 0 var(--ink)) drop-shadow(0 0.026em 0 var(--ink)) drop-shadow(0 -0.026em 0 var(--ink)) drop-shadow(0.022em 0.022em 0 var(--ink)) drop-shadow(0.022em 0.022em 0 var(--ink));
+	transform: perspective(5em) rotateY(-11deg) rotate(-4deg);
 }
-html[data-theme="borderlands"] #clock-time .period { letter-spacing: .03em; text-transform: uppercase; opacity: 1; color: #fff; text-shadow: 0.07em 0em 0 #060a18, 0.065em 0.027em 0 #060a18, 0.049em 0.049em 0 #060a18, 0.027em 0.065em 0 #060a18, 0em 0.07em 0 #060a18, -0.027em 0.065em 0 #060a18, -0.049em 0.049em 0 #060a18, -0.065em 0.027em 0 #060a18, -0.07em 0em 0 #060a18, -0.065em -0.027em 0 #060a18, -0.049em -0.049em 0 #060a18, -0.027em -0.065em 0 #060a18, 0em -0.07em 0 #060a18, 0.027em -0.065em 0 #060a18, 0.049em -0.049em 0 #060a18, 0.065em -0.027em 0 #060a18, 0.12em 0.12em 0 #060a18; }
-html[data-theme="borderlands"] .hero-line { font-size: 17.5px; }
+html[data-theme="borderlands"] #clock-time .period { letter-spacing: .03em; text-transform: uppercase; opacity: 1; font-size: .3em; }
+html[data-theme="borderlands"] .hero-line { font-size: 19px; }
+html[data-theme="borderlands"] :is(.hero-line span, .sc .name, .sc-edit, .home-footer .chip, .home-footer .links > *) { --ink: #060a18; text-shadow: 1.5px 0 0 var(--ink), -1.5px 0 0 var(--ink), 0 1.5px 0 var(--ink), 0 -1.5px 0 var(--ink), 1px 1px 0 var(--ink), -1px 1px 0 var(--ink), 1px -1px 0 var(--ink), -1px -1px 0 var(--ink), 2.5px 2.5px 0 var(--ink); }
+html[data-theme="borderlands"] #greeting { color: #ffd62b; font-weight: 800; }
+html[data-theme="borderlands"] :is(.hero-line #clock-date, .home-footer .links) { opacity: 1; }
+html[data-theme="borderlands"] :is(.sc .name, .sc-edit, .home-footer .chip, .home-footer .links > *) { color: #fff; font-weight: 700; }
 html[data-theme="borderlands"] :is(#chrome, #home-form, #dock, .cz-open, .customize) { border-color: var(--ink) !important; box-shadow: 0 0 0 2px var(--ink), 5px 5px 0 rgba(4, 8, 22, 0.7) !important; }
 html[data-theme="borderlands"] .sc .ico { box-shadow: 0 0 0 3px var(--ink), 5px 5px 0 rgba(4, 8, 22, 0.75); }
 html[data-theme="borderlands"] .tab.active { background: #ffc21f; color: #14100a; box-shadow: 0 0 0 2px var(--ink); }

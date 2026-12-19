@@ -835,7 +835,12 @@ html[data-theme="borderlands"] {
 	--font: "Sofia Sans Condensed", "Bahnschrift", "Arial Narrow", sans-serif;
 }
 html[data-theme="borderlands"] body { font-size-adjust: .52; }
-html[data-theme="borderlands"] h1 { color: #ffc21f; font-size-adjust: none; text-transform: uppercase; text-shadow: 0.06em 0em 0 #060a18, 0.055em 0.023em 0 #060a18, 0.042em 0.042em 0 #060a18, 0.023em 0.055em 0 #060a18, 0em 0.06em 0 #060a18, -0.023em 0.055em 0 #060a18, -0.042em 0.042em 0 #060a18, -0.055em 0.023em 0 #060a18, -0.06em 0em 0 #060a18, -0.055em -0.023em 0 #060a18, -0.042em -0.042em 0 #060a18, -0.023em -0.055em 0 #060a18, 0em -0.06em 0 #060a18, 0.023em -0.055em 0 #060a18, 0.042em -0.042em 0 #060a18, 0.055em -0.023em 0 #060a18, 0.1em 0.1em 0 #060a18; }
+html[data-theme="borderlands"] h1 {
+	--ink: #060a18; width: fit-content; font-size-adjust: none; text-transform: uppercase; text-shadow: none; padding-right: .1em;
+	background: url("../backgrounds/worn-paint.svg") center / 100% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+	filter: drop-shadow(.012em .016em 0 #c8590e) drop-shadow(0.035em 0 0 var(--ink)) drop-shadow(-0.035em 0 0 var(--ink)) drop-shadow(0 0.035em 0 var(--ink)) drop-shadow(0 -0.035em 0 var(--ink)) drop-shadow(0.03em 0.03em 0 var(--ink)) drop-shadow(0.03em 0.03em 0 var(--ink));
+	transform: rotate(-2.5deg); transform-origin: 0 100%;
+}
 html[data-theme="borderlands"]:not(.uf) h1 { font-family: "Anton", Impact, sans-serif; font-weight: 400; letter-spacing: .035em; }
 html[data-theme="borderlands"] button.primary, html[data-theme="borderlands"] a.btn-like { color: #14100a; box-shadow: 0 0 0 2px #060a18, 4px 4px 0 rgba(4, 8, 22, 0.7); }
 html[data-theme="hitman"] {
