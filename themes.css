@@ -787,6 +787,31 @@ html[data-picture="rdr2"] #bg { transform: scale(1.65); transform-origin: 0 80%;
 	html[data-theme="rdr2"] #home::before { background: linear-gradient(rgba(26, 9, 14, 0.6), rgba(26, 9, 14, 0.42) 50%, rgba(26, 9, 14, 0.15) 85%); }
 }
 
+/* ---------- Borderlands: northern lights, with thick comic ink round everything ---------- */
+html[data-theme="borderlands"] {
+	--bg: #070d22; --chrome: rgba(9, 18, 46, 0.86); --panel: #101d47; --dialog: rgba(13, 24, 60, 0.98);
+	--line: rgba(150, 195, 255, 0.2); --line-strong: #060a18; --text: #f6fbff; --muted: #b4c8ec;
+	--glass: rgba(9, 18, 46, 0.76); --radius: 5px; --shadow: 0 10px 30px rgba(2, 6, 20, 0.5); --font: "Sofia Sans Condensed", "Bahnschrift", "Arial Narrow", sans-serif;
+	--ink: #060a18;
+}
+html[data-theme="borderlands"] body { font-size-adjust: .52; }
+html[data-theme="borderlands"] #home::before { background: radial-gradient(ellipse 54% 60% at 50% 46%, rgba(5, 10, 30, 0.58), rgba(5, 10, 30, 0.34) 60%, transparent 92%), linear-gradient(transparent 60%, rgba(5, 10, 30, 0.62)); }
+html[data-theme="borderlands"] #clock-time {
+	font-family: "Anton", Impact, "Arial Narrow", sans-serif; font-weight: 400; font-variation-settings: normal; font-size-adjust: none; letter-spacing: .035em; line-height: 1.15; font-size: clamp(70px, 13vw, 160px);
+	color: #ffc21f; text-shadow: 0.042em 0em 0 #060a18, 0.039em 0.016em 0 #060a18, 0.03em 0.03em 0 #060a18, 0.016em 0.039em 0 #060a18, 0em 0.042em 0 #060a18, -0.016em 0.039em 0 #060a18, -0.03em 0.03em 0 #060a18, -0.039em 0.016em 0 #060a18, -0.042em 0em 0 #060a18, -0.039em -0.016em 0 #060a18, -0.03em -0.03em 0 #060a18, -0.016em -0.039em 0 #060a18, 0em -0.042em 0 #060a18, 0.016em -0.039em 0 #060a18, 0.03em -0.03em 0 #060a18, 0.039em -0.016em 0 #060a18, 0.085em 0.085em 0 #060a18;
+}
+html[data-theme="borderlands"] #clock-time .period { letter-spacing: .03em; text-transform: uppercase; opacity: 1; color: #fff; text-shadow: 0.07em 0em 0 #060a18, 0.065em 0.027em 0 #060a18, 0.049em 0.049em 0 #060a18, 0.027em 0.065em 0 #060a18, 0em 0.07em 0 #060a18, -0.027em 0.065em 0 #060a18, -0.049em 0.049em 0 #060a18, -0.065em 0.027em 0 #060a18, -0.07em 0em 0 #060a18, -0.065em -0.027em 0 #060a18, -0.049em -0.049em 0 #060a18, -0.027em -0.065em 0 #060a18, 0em -0.07em 0 #060a18, 0.027em -0.065em 0 #060a18, 0.049em -0.049em 0 #060a18, 0.065em -0.027em 0 #060a18, 0.12em 0.12em 0 #060a18; }
+html[data-theme="borderlands"] .hero-line { font-size: 17.5px; }
+html[data-theme="borderlands"] :is(#chrome, #home-form, #dock, .cz-open, .customize) { border-color: var(--ink) !important; box-shadow: 0 0 0 2px var(--ink), 5px 5px 0 rgba(4, 8, 22, 0.7) !important; }
+html[data-theme="borderlands"] .sc .ico { box-shadow: 0 0 0 3px var(--ink), 5px 5px 0 rgba(4, 8, 22, 0.75); }
+html[data-theme="borderlands"] .tab.active { background: #ffc21f; color: #14100a; box-shadow: 0 0 0 2px var(--ink); }
+html[data-theme="borderlands"] .tab.active :is(button, svg) { color: #14100a; }
+html[data-theme="borderlands"] :is(.search .go, button.primary) { color: #14100a; box-shadow: 0 0 0 2px var(--ink); }
+@media (max-aspect-ratio: 1/1) {
+	html[data-picture="borderlands"] #bg { background-position: 62% center !important; }
+	html[data-theme="borderlands"] #home::before { background: linear-gradient(rgba(5, 10, 30, 0.5), rgba(5, 10, 30, 0.4) 50%, rgba(5, 10, 30, 0.2) 85%); }
+}
+
 /* ---------- Hitman: black suit, red tie; a barcode beside the time ---------- */
 html[data-theme="hitman"] {
 	--bg: #08090a; --chrome: rgba(8, 9, 11, 0.8); --panel: #121316; --dialog: rgba(12, 13, 15, 0.97);

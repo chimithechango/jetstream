@@ -829,6 +829,15 @@ html[data-theme="rdr2"] {
 html[data-theme="rdr2"] h1 { color: #f5503f; }
 html[data-theme="rdr2"]:not(.uf) h1 { font-family: "Jetstream Frontier", Rockwell, Impact, sans-serif; font-weight: 400; letter-spacing: .01em; }
 html[data-theme="rdr2"] button.primary, html[data-theme="rdr2"] a.btn-like { background: #c41a1c; color: #fff3e2; }
+html[data-theme="borderlands"] {
+	--bg: #070d22; --panel: #101d47; --panel-2: #182858; --glass: rgba(16, 29, 71, 0.84); --glass-2: rgba(150, 195, 255, 0.08);
+	--line: rgba(150, 195, 255, 0.17); --line-strong: rgba(150, 195, 255, 0.38); --text: #f6fbff; --muted: #b4c8ec; --radius: 5px;
+	--font: "Sofia Sans Condensed", "Bahnschrift", "Arial Narrow", sans-serif;
+}
+html[data-theme="borderlands"] body { font-size-adjust: .52; }
+html[data-theme="borderlands"] h1 { color: #ffc21f; font-size-adjust: none; text-transform: uppercase; text-shadow: 0.06em 0em 0 #060a18, 0.055em 0.023em 0 #060a18, 0.042em 0.042em 0 #060a18, 0.023em 0.055em 0 #060a18, 0em 0.06em 0 #060a18, -0.023em 0.055em 0 #060a18, -0.042em 0.042em 0 #060a18, -0.055em 0.023em 0 #060a18, -0.06em 0em 0 #060a18, -0.055em -0.023em 0 #060a18, -0.042em -0.042em 0 #060a18, -0.023em -0.055em 0 #060a18, 0em -0.06em 0 #060a18, 0.023em -0.055em 0 #060a18, 0.042em -0.042em 0 #060a18, 0.055em -0.023em 0 #060a18, 0.1em 0.1em 0 #060a18; }
+html[data-theme="borderlands"]:not(.uf) h1 { font-family: "Anton", Impact, sans-serif; font-weight: 400; letter-spacing: .035em; }
+html[data-theme="borderlands"] button.primary, html[data-theme="borderlands"] a.btn-like { color: #14100a; box-shadow: 0 0 0 2px #060a18, 4px 4px 0 rgba(4, 8, 22, 0.7); }
 html[data-theme="hitman"] {
 	--bg: #08090a; --panel: #121316; --panel-2: #1a1b1f; --glass: rgba(16, 17, 20, 0.8); --glass-2: rgba(255, 255, 255, 0.05);
 	--line: rgba(255, 255, 255, 0.12); --line-strong: rgba(255, 255, 255, 0.28); --text: #f4f4f5; --muted: #a5a8ae; --radius: 0px;
